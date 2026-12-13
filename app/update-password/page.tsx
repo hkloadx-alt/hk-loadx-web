@@ -1,6 +1,7 @@
-﻿"use client";
+﻿
+"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function UpdatePasswordPage() {
@@ -9,29 +10,35 @@ export default function UpdatePasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("Verifying password reset link...");
   const [loading, setLoading] = useState(false);
+  const verificationStarted = useRef(false);
 
   useEffect(() => {
+    if (verificationStarted.current) return;
+    verificationStarted.current = true;
+
     async function verifyLink() {
       const supabase = createClient();
       const url = new URL(window.location.href);
-      const code = url.searchParams.get("code");
 
-      if (code) {
-        const { error } = await supabase.auth.exchangeCodeForSession(code);
+      const tokenHash = url.searchParams.get("token_hash");
+      const type = url.searchParams.get("type");
 
-        if (error) {
-          setMessage("This password reset link is invalid or expired. Please request a new one.");
-          return;
-        }
-      }
-
-      const { data, error } = await supabase.auth.getSession();
-
-      if (error || !data.session) {
-        setMessage("Password reset session not found. Please request a new reset email.");
+      if (!tokenHash || type !== "recovery") {
+        setMessage("Invalid password reset link. Please request a new one.");
         return;
       }
 
+      const { error } = await supabase.auth.verifyOtp({
+        token_hash: tokenHash,
+        type: "recovery",
+      });
+
+      if (error) {
+        setMessage("This password reset link is invalid or expired. Please request a new one.");
+        return;
+      }
+
+      window.history.replaceState({}, document.title, "/update-password");
       setReady(true);
       setMessage("");
     }
@@ -72,14 +79,24 @@ export default function UpdatePasswordPage() {
   return (
     <main className="min-h-screen flex items-center justify-center bg-[#071426] px-4 py-10">
       <div className="w-full max-w-md rounded-2xl border border-[#c9a45c]/30 bg-[#10223a] p-8 shadow-2xl">
-        <h1 className="text-center text-3xl font-bold text-[#d8b56d]">HK LOADX</h1>
-        <h2 className="mt-6 text-center text-xl font-semibold text-white">Reset Your Password</h2>
-        <p className="mt-2 text-center text-sm text-gray-300">Create a new secure password.</p>
+        <h1 className="text-center text-3xl font-bold text-[#d8b56d]">
+          HK LOADX
+        </h1>
 
-        {ready ? (
+        <h2 className="mt-6 text-center text-xl font-semibold text-white">
+          Reset Your Password
+        </h2>
+
+        <p className="mt-2 text-center text-sm text-gray-300">
+          Create a new secure password.
+        </p>
+
+        {ready && (
           <form onSubmit={handleSubmit} className="mt-7 space-y-5">
             <div>
-              <label className="mb-2 block text-sm text-gray-200">New Password</label>
+              <label className="mb-2 block text-sm text-gray-200">
+                New Password
+              </label>
               <input
                 type="password"
                 autoComplete="new-password"
@@ -93,7 +110,9 @@ export default function UpdatePasswordPage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm text-gray-200">Confirm New Password</label>
+              <label className="mb-2 block text-sm text-gray-200">
+                Confirm New Password
+              </label>
               <input
                 type="password"
                 autoComplete="new-password"
@@ -114,11 +133,13 @@ export default function UpdatePasswordPage() {
               {loading ? "Updating..." : "Update Password"}
             </button>
           </form>
-        ) : null}
+        )}
 
-        {message ? (
-          <p role="status" className="mt-5 text-center text-sm text-gray-200">{message}</p>
-        ) : null}
+        {message && (
+          <p role="status" className="mt-5 text-center text-sm text-gray-200">
+            {message}
+          </p>
+        )}
       </div>
     </main>
   );
