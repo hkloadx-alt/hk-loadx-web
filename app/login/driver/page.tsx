@@ -12,11 +12,14 @@ export default function DriverLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
 
   async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
+    setMessage("");
     setLoading(true);
 
     const supabase = createClient();
@@ -51,6 +54,39 @@ export default function DriverLoginPage() {
       setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleForgotPassword() {
+    setError("");
+    setMessage("");
+
+    if (!email.trim()) {
+      setError("Please enter your registered email address first.");
+      return;
+    }
+
+    setResetLoading(true);
+
+    try {
+      const supabase = createClient();
+
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        email.trim(),
+        {
+          redirectTo: `${window.location.origin}/update-password`,
+        }
+      );
+
+      if (error) {
+        setError(error.message);
+      } else {
+        setMessage("Password reset email sent. Please check your inbox.");
+      }
+    } catch {
+      setError("Unable to send reset email. Please try again.");
+    } finally {
+      setResetLoading(false);
     }
   }
 
@@ -90,12 +126,32 @@ export default function DriverLoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full rounded-lg border border-gray-600 bg-[#071426] px-4 py-3 text-white outline-none focus:border-[#d4af57]"
-              placeholder="Enter your password"
+              placeholder="Enter password"
             />
           </div>
 
+          <div className="text-right">
+            <button
+              type="button"
+              onClick={handleForgotPassword}
+              disabled={resetLoading}
+              className="text-sm text-[#d4af57] hover:text-[#e5c575] disabled:opacity-60"
+            >
+              {resetLoading ? "Sending..." : "Forgot Password?"}
+            </button>
+          </div>
+
+          {message && (
+            <p className="text-sm text-green-400" role="status">
+              {message}
+            </p>
+          )}
+
           {error && (
-            <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+            <p
+              className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300"
+              role="alert"
+            >
               {error}
             </p>
           )}
