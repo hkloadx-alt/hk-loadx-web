@@ -1,0 +1,193 @@
+
+import { redirect } from "next/navigation";
+import { createClient } from "../../lib/supabase/server";
+export const instant = false;
+async function logout() {
+  "use server";
+
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+
+  redirect("/login/driver");
+}
+
+export default async function DriverDashboard() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login/driver");
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name, phone, role")
+    .eq("id", user.id)
+    .single();
+
+  if (profile?.role !== "driver") {
+    redirect("/login/driver");
+  }
+
+  const { data: driver, error: driverError } = await supabase
+    .from("drivers")
+    .select(`
+      id,
+      licence_number,
+      availability,
+      verification_status,
+      account_status,
+      vehicles (
+        id,
+        vehicle_type,
+        registration_number,
+        capacity_tonnes,
+        verification_status
+      )
+    `)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const status = driver?.verification_status || "pending";
+
+  return (
+    <main className="min-h-screen bg-[#071426] px-4 py-10 text-white">
+      <div className="mx-auto max-w-5xl">
+
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#d4af57]/30 pb-6">
+          <div>
+            <h1 className="text-2xl font-bold">
+              HK <span className="text-[#d4af57]">LOADX</span>
+            </h1>
+            <p className="mt-1 text-sm text-gray-400">
+              Driver Dashboard
+            </p>
+          </div>
+
+          <form action={logout}>
+            <button className="rounded-lg border border-[#d4af57]/50 px-5 py-2 text-sm text-[#d4af57] hover:bg-[#d4af57] hover:text-[#071426]">
+              Logout
+            </button>
+          </form>
+        </header>
+
+        <section className="mt-8 rounded-2xl border border-[#d4af57]/30 bg-[#10233b] p-6">
+          <p className="text-sm text-gray-400">Welcome Driver</p>
+
+          <h2 className="mt-2 text-2xl font-bold">
+            {profile.full_name || "HK LOADX Driver"}
+          </h2>
+
+          <p className="mt-2 text-sm text-gray-300">
+            {profile.phone || "Phone not added"}
+          </p>
+
+          <p className="mt-1 text-sm text-gray-400">
+            {user.email}
+          </p>
+        </section>
+
+        <section className="mt-6 grid gap-5 sm:grid-cols-2">
+          <div className="rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
+            <h3 className="font-semibold text-gray-300">
+              Verification Status
+            </h3>
+
+            <p className="mt-3 text-xl font-bold capitalize text-[#d4af57]">
+              {status.replaceAll("_", " ")}
+            </p>
+
+            <p className="mt-2 text-sm text-gray-400">
+              Your documents are subject to Admin verification.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
+            <h3 className="font-semibold text-gray-300">
+              Account Status
+            </h3>
+
+            <p className="mt-3 text-xl font-bold capitalize text-[#d4af57]">
+              {driver?.account_status || "Not available"}
+            </p>
+
+            <p className="mt-2 text-sm text-gray-400">
+              Contact HK LOADX Admin for account assistance.
+            </p>
+          </div>
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
+          <h3 className="text-xl font-bold">Driver Information</h3>
+
+          {driverError ? (
+            <p className="mt-4 text-sm text-red-300">
+              Unable to load driver information. Please contact support.
+            </p>
+          ) : driver ? (
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <div>
+                <p className="text-sm text-gray-400">Driving Licence</p>
+                <p className="mt-1 font-medium">
+                  {driver.licence_number || "Not added"}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-400">Availability</p>
+                <p className="mt-1 font-medium">
+                  {driver.availability ? "Available" : "Unavailable"}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-4 text-sm text-yellow-300">
+              Driver registration record is not available yet.
+              Please contact HK LOADX Admin.
+            </p>
+          )}
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
+          <h3 className="text-xl font-bold">My Vehicles</h3>
+
+          {driver?.vehicles && driver.vehicles.length > 0 ? (
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              {driver.vehicles.map((vehicle) => (
+                <div
+                  key={vehicle.id}
+                  className="rounded-xl border border-gray-700 bg-[#071426] p-4"
+                >
+                  <p className="font-semibold">
+                    {vehicle.registration_number}
+                  </p>
+                  <p className="mt-1 text-sm text-gray-300">
+                    {vehicle.vehicle_type}
+                  </p>
+                  <p className="mt-1 text-sm text-gray-400">
+                    Capacity: {vehicle.capacity_tonnes ?? "Not added"} tonnes
+                  </p>
+                  <p className="mt-2 text-sm text-[#d4af57] capitalize">
+                    Verification: {vehicle.verification_status}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-gray-400">
+              No vehicles registered yet.
+            </p>
+          )}
+        </section>
+
+        <p className="mt-8 text-center text-xs text-gray-500">
+          Connecting India. Delivering Trust.
+        </p>
+
+      </div>
+    </main>
+  );
+}

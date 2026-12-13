@@ -1,0 +1,116 @@
+
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "../../lib/supabase/client";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+
+    const supabase = createClient();
+
+    try {
+      const { data, error: loginError } =
+        await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+      if (loginError || !data.user) {
+        setError("Invalid email or password.");
+        return;
+      }
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", data.user.id)
+        .single();
+
+      if (profileError || profile?.role !== "admin") {
+        await supabase.auth.signOut();
+        setError("Admin access is not authorized.");
+        return;
+      }
+
+      router.push("/admin");
+      router.refresh();
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="min-h-screen flex items-center justify-center bg-[#071426] px-4">
+      <div className="w-full max-w-md rounded-2xl border border-[#c9a44c]/30 bg-[#10233b] p-8 shadow-2xl">
+        <h1 className="text-center text-3xl font-bold text-white">
+          HK <span className="text-[#d4af57]">LOADX</span>
+        </h1>
+
+        <p className="mt-2 text-center text-sm text-gray-300">
+          Admin Portal Login
+        </p>
+
+        <form onSubmit={handleLogin} className="mt-8 space-y-5">
+          <div>
+            <label className="mb-2 block text-sm text-white">
+              Email Address
+            </label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full rounded-lg border border-gray-600 bg-[#071426] px-4 py-3 text-white outline-none focus:border-[#d4af57]"
+              placeholder="Enter your email"
+            />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm text-white">
+              Password
+            </label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full rounded-lg border border-gray-600 bg-[#071426] px-4 py-3 text-white outline-none focus:border-[#d4af57]"
+              placeholder="Enter your password"
+            />
+          </div>
+
+          {error && (
+            <p className="text-sm text-red-400" role="alert">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-[#d4af57] py-3 font-bold text-[#071426] transition hover:bg-[#e5c575] disabled:opacity-60"
+          >
+            {loading ? "Signing in..." : "Secure Admin Login"}
+          </button>
+        </form>
+
+        <p className="mt-6 text-center text-xs text-gray-400">
+          Authorized HK LOADX administrators only.
+        </p>
+      </div>
+    </main>
+  );
+}

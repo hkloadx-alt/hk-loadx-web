@@ -1,0 +1,309 @@
+
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { createClient } from "../../../lib/supabase/client";
+
+export default function CompanyRegistrationPage() {
+  const supabase = createClient();
+
+  const [companyName, setCompanyName] = useState("");
+  const [contactPerson, setContactPerson] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [gstin, setGstin] = useState("");
+  const [address, setAddress] = useState("");
+  const [language, setLanguage] = useState("en");
+
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setMessage("");
+    setErrorMessage("");
+
+    if (!/^[0-9]{10}$/.test(phone.trim())) {
+      setErrorMessage("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+
+    if (password.length < 8) {
+      setErrorMessage("Password must contain at least 8 characters.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/login`,
+          data: {
+            full_name: contactPerson.trim(),
+            phone: phone.trim(),
+            preferred_language: language,
+            account_type: "company",
+            company_name: companyName.trim(),
+            gstin: gstin.trim(),
+            address: address.trim(),
+          },
+        },
+      });
+
+      if (error) throw error;
+
+      setMessage(
+        "Registration submitted successfully! Please check your email and confirm your email address. Your company account is pending verification and approval by HK LOADX Admin."
+      );
+
+      setCompanyName("");
+      setContactPerson("");
+      setPhone("");
+      setEmail("");
+      setPassword("");
+      setGstin("");
+      setAddress("");
+      setLanguage("en");
+    } catch (error: unknown) {
+      setErrorMessage(
+        error instanceof Error ? error.message : "Registration failed. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main style={{
+      minHeight: "100vh",
+      background: "#061426",
+      color: "#fff",
+      padding: "45px 18px",
+      fontFamily: "Arial, sans-serif"
+    }}>
+      <div style={{
+        maxWidth: "620px",
+        margin: "0 auto",
+        background: "#0b1d33",
+        border: "1px solid rgba(212,175,55,.35)",
+        borderRadius: "16px",
+        padding: "30px 24px",
+        boxShadow: "0 15px 45px rgba(0,0,0,.3)"
+      }}>
+        <div style={{ textAlign: "center", marginBottom: "28px" }}>
+          <div style={{
+            color: "#d4af37",
+            fontSize: "28px",
+            fontWeight: 800,
+            letterSpacing: "2px"
+          }}>
+            HK LOADX
+          </div>
+          <h1 style={{ fontSize: "25px", margin: "12px 0 8px" }}>
+            Company Registration
+          </h1>
+          <p style={{ color: "#aab8c9", fontSize: "14px" }}>
+            Register your company with HK LOADX
+          </p>
+        </div>
+
+        {message && (
+          <div style={{
+            background: "#123b2d",
+            border: "1px solid #27966a",
+            color: "#b8f5d5",
+            padding: "14px",
+            borderRadius: "9px",
+            marginBottom: "18px",
+            lineHeight: 1.6
+          }}>
+            {message}
+          </div>
+        )}
+
+        {errorMessage && (
+          <div style={{
+            background: "#451d25",
+            border: "1px solid #c65b68",
+            color: "#ffd1d5",
+            padding: "13px",
+            borderRadius: "9px",
+            marginBottom: "18px"
+          }}>
+            {errorMessage}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit}>
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "1fr",
+            gap: "15px"
+          }}>
+            {[
+              {
+                label: "Company Name *",
+                value: companyName,
+                set: setCompanyName,
+                placeholder: "Enter registered company name"
+              },
+              {
+                label: "Contact Person Name *",
+                value: contactPerson,
+                set: setContactPerson,
+                placeholder: "Enter contact person name"
+              },
+              {
+                label: "Mobile Number *",
+                value: phone,
+                set: setPhone,
+                placeholder: "10-digit mobile number"
+              },
+              {
+                label: "Email Address *",
+                value: email,
+                set: setEmail,
+                placeholder: "company@example.com",
+                type: "email"
+              },
+              {
+                label: "Password *",
+                value: password,
+                set: setPassword,
+                placeholder: "Minimum 8 characters",
+                type: "password"
+              },
+              {
+                label: "GSTIN (Optional)",
+                value: gstin,
+                set: setGstin,
+                placeholder: "Enter GSTIN if available"
+              }
+            ].map((field) => (
+              <label key={field.label} style={{
+                display: "block",
+                color: "#e8edf4",
+                fontSize: "14px",
+                fontWeight: 600
+              }}>
+                {field.label}
+                <input
+                  type={field.type || "text"}
+                  value={field.value}
+                  onChange={(e) => field.set(
+                    field.label.startsWith("GSTIN")
+                      ? e.target.value.toUpperCase()
+                      : e.target.value
+                  )}
+                  placeholder={field.placeholder}
+                  required={!field.label.includes("Optional")}
+                  minLength={field.type === "password" ? 8 : undefined}
+                  maxLength={field.label.startsWith("Mobile") ? 10 : undefined}
+                  inputMode={field.label.startsWith("Mobile") ? "numeric" : undefined}
+                  style={inputStyle}
+                />
+              </label>
+            ))}
+
+            <label style={{
+              display: "block",
+              color: "#e8edf4",
+              fontSize: "14px",
+              fontWeight: 600
+            }}>
+              Business Address *
+              <textarea
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="Enter complete business address"
+                required
+                rows={3}
+                style={{ ...inputStyle, resize: "vertical" }}
+              />
+            </label>
+
+            <label style={{
+              display: "block",
+              color: "#e8edf4",
+              fontSize: "14px",
+              fontWeight: 600
+            }}>
+              Preferred Language
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                style={inputStyle}
+              >
+                <option value="en">English</option>
+                <option value="hi">Hindi</option>
+                <option value="mr">Marathi</option>
+                <option value="gu">Gujarati</option>
+                <option value="pa">Punjabi</option>
+                <option value="bn">Bengali</option>
+                <option value="ta">Tamil</option>
+                <option value="te">Telugu</option>
+                <option value="kn">Kannada</option>
+                <option value="ml">Malayalam</option>
+                <option value="or">Odia</option>
+                <option value="as">Assamese</option>
+              </select>
+            </label>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            style={{
+              width: "100%",
+              marginTop: "24px",
+              padding: "15px",
+              border: "none",
+              borderRadius: "9px",
+              background: loading ? "#8c783c" : "#d4af37",
+              color: "#071426",
+              fontSize: "16px",
+              fontWeight: 800,
+              cursor: loading ? "not-allowed" : "pointer"
+            }}
+          >
+            {loading ? "Submitting..." : "Register Company"}
+          </button>
+        </form>
+
+        <div style={{
+          textAlign: "center",
+          marginTop: "22px",
+          fontSize: "14px",
+          color: "#aab8c9",
+          lineHeight: 2
+        }}>
+          Already registered? <Link href="/login" style={{ color: "#e3bd50" }}>Login</Link>
+          <br />
+          <Link href="/register" style={{ color: "#e3bd50" }}>
+            Back to Registration Options
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+const inputStyle: React.CSSProperties = {
+  display: "block",
+  width: "100%",
+  boxSizing: "border-box",
+  marginTop: "7px",
+  padding: "13px",
+  background: "#071629",
+  color: "#fff",
+  border: "1px solid #34465c",
+  borderRadius: "8px",
+  fontSize: "14px",
+  outline: "none"
+};
