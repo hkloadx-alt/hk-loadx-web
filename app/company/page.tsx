@@ -1,7 +1,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "../../lib/supabase/server";
-
+import OrderForm from "./OrderForm";
 export const instant = false;
 
 async function logout() {
@@ -228,13 +228,17 @@ export default async function CompanyDashboard() {
           </div>
         </section>
 
-        <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
-          <h3 className="text-xl font-bold">My Transport Orders</h3>
-          <p className="mt-3 text-sm text-gray-400">
-            Your transport order management section will be available
-            in the next development stage.
-          </p>
-        </section>
+       <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
+  <h3 className="text-xl font-bold text-[#d4af57]">
+    My Transport Orders
+  </h3>
+
+  <p className="mt-2 text-sm text-gray-300">
+    Submit your transport requirements to HK LOADX.
+  </p>
+
+  <OrderForm />
+</section>
 
         <p className="mt-8 text-center text-xs text-gray-500">
           Connecting India. Delivering Trust.

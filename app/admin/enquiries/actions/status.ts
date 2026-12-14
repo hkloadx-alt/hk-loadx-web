@@ -7,8 +7,8 @@ import { createClient } from "../../../../lib/supabase/server";
 const allowedStatuses = [
   "new",
   "contacted",
-  "in_progress",
-  "completed",
+  "approved",
+  "rejected",
 ] as const;
 
 type EnquiryStatus = (typeof allowedStatuses)[number];

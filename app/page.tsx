@@ -1,16 +1,16 @@
 export const instant = false;import Image from "next/image";import EnquiryForm from "./EnquiryForm";import { createClient } from "../lib/supabase/server";
 
 const trustItems = [
-  { icon: "▰", title: "Company-led orders", detail: "Load requests coordinated by HK LOADX" },
+  { icon: "◆", title: "Company-led orders", detail: "Load requests coordinated by HK LOADX" },
   { icon: "✓", title: "Verified network", detail: "Driver and vehicle verification workflow" },
-  { icon: "⌖", title: "Trip visibility", detail: "Authorized updates for active shipments" },
+  { icon: "◎", title: "Trip visibility", detail: "Authorized updates for active shipments" },
   { icon: "₹", title: "Clear settlements", detail: "Rates, invoices and payment records" },
 ];
 
 const features = [
-  { icon: "ϟ", title: "Fast & Reliable", detail: "A coordinated process from load request to delivery" },
-  { icon: "♢", title: "Trusted Network", detail: "Registered drivers, vehicles and transport partners" },
-  { icon: "⌖", title: "Smart Tracking", detail: "Trip visibility designed around order-level access" },
+  { icon: "✦", title: "Fast & Reliable", detail: "A coordinated process from load request to delivery" },
+  { icon: "♛", title: "Trusted Network", detail: "Registered drivers, vehicles and transport partners" },
+  { icon: "◎", title: "Smart Tracking", detail: "Trip visibility designed around order-level access" },
   { icon: "₹", title: "Transparent Pricing", detail: "Admin-managed offers, rates and settlements" },
 ];
 
@@ -23,13 +23,13 @@ const services = [
   },
   {
     number: "02",
-    icon: "🚛",
+    icon: "🚚",
     title: "Driver & Transporter Network",
     detail: "A managed network for registered drivers, vehicle owners and transporter partners.",
   },
   {
     number: "03",
-    icon: "⌖",
+    icon: "◎",
     title: "Shipment Visibility",
     detail: "Trip progress and authorized location visibility for the company’s own active order.",
   },
@@ -88,24 +88,82 @@ export default async function Home() {  const supabase = await createClient();
         .lx-contactbar .lx-top-note { color:#c1ccda; }
 
         /* Main navigation */
-        .lx-header { position:sticky; top:0; z-index:50; background:rgba(4,15,29,.96); border-bottom:1px solid var(--lx-line); box-shadow:0 12px 35px rgba(0,0,0,.2); backdrop-filter:blur(18px); }
-        .lx-nav { min-height:112px; display:grid; grid-template-columns: minmax(300px,350px) minmax(0,1fr) auto; align-items:center; gap:20px; }
+        @keyframes lxHeaderReveal { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:translateY(0); } }
+        .lx-header { animation:lxHeaderReveal .85s ease-out both; position:sticky; top:0; z-index:50; background:rgba(4,15,29,.96); border-bottom:1px solid var(--lx-line); box-shadow:0 12px 35px rgba(0,0,0,.2); backdrop-filter:blur(18px); }
+        .lx-nav { min-height:112px; display:grid; grid-template-columns: minmax(390px,440px) minmax(0,1fr) auto; align-items:center; gap:20px; }
         .lx-brand { display:flex; align-items:center; gap:13px; width:100%; min-width:0; height:auto; overflow:visible; border-radius:0; filter:none; }
-        .lx-brand-emblem { position:relative; display:block; flex:0 0 78px; width:78px; height:78px; overflow:hidden; border-radius:13px; border:1px solid rgba(239,189,79,.58); background:linear-gradient(145deg,#16304d,#030d1b); box-shadow:0 7px 22px rgba(0,0,0,.34),0 0 20px rgba(239,189,79,.15); }
-        .lx-brand-emblem img { object-fit:cover; object-position:center; }
+        .lx-brand-emblem { position:relative; display:block; flex:0 0 100px; width:100px; height:86px; overflow:hidden; border-radius:13px; border:1px solid rgba(239,189,79,.58); background:#ffffff; box-shadow:0 7px 22px rgba(0,0,0,.34),0 0 20px rgba(239,189,79,.15); }
+        .lx-brand-emblem img { object-fit:contain; object-position:center; padding:6px; box-sizing:border-box; }
+        @keyframes lxLogoReveal {
+          from { opacity:0; transform:translateY(9px) scale(.96); filter:brightness(.85); }
+          to { opacity:1; transform:translateY(0) scale(1); filter:brightness(1); }
+        }
+        @keyframes lxLogoShine {
+          0%,65% { left:-120%; opacity:0; }
+          72% { opacity:1; }
+          100% { left:140%; opacity:0; }
+        }
+        .lx-brand-emblem,
+        .lx-footer-logo-tile {
+          position:relative;
+          isolation:isolate;
+          animation:lxLogoReveal 1s cubic-bezier(.2,.75,.25,1) both;
+          box-shadow:0 8px 24px rgba(0,0,0,.25),0 0 16px rgba(239,189,79,.22),inset 0 0 0 1px rgba(255,255,255,.35);
+          transition:transform .45s ease,box-shadow .45s ease,border-color .45s ease;
+        }
+        .lx-brand-emblem::after,
+        .lx-footer-logo-tile::after {
+          content:"";
+          position:absolute;
+          z-index:3;
+          top:-30%;
+          left:-120%;
+          width:48%;
+          height:160%;
+          pointer-events:none;
+          transform:skewX(-22deg);
+          background:linear-gradient(90deg,transparent,rgba(255,255,255,.88),rgba(239,189,79,.42),transparent);
+          animation:lxLogoShine 6s ease-in-out 1.2s infinite;
+        }
+        .lx-brand-emblem img,
+        .lx-footer-logo-tile img {
+          transition:transform .5s ease,filter .5s ease;
+        }
+        @media (hover:hover) {
+          .lx-brand-emblem:hover,
+          .lx-footer-logo-tile:hover {
+            transform:translateY(-3px) perspective(500px) rotateX(3deg);
+            border-color:#f1bf4e;
+            box-shadow:0 13px 30px rgba(0,0,0,.3),0 0 25px rgba(239,189,79,.42),inset 0 0 0 1px rgba(255,255,255,.5);
+          }
+          .lx-brand-emblem:hover img,
+          .lx-footer-logo-tile:hover img {
+            transform:scale(1.045);
+            filter:drop-shadow(0 2px 5px rgba(180,125,25,.25));
+          }
+        }
+        @media (prefers-reduced-motion:reduce) {
+          .lx-brand-emblem,
+          .lx-footer-logo-tile,
+          .lx-brand-emblem::after,
+          .lx-footer-logo-tile::after {
+            animation:none !important;
+            transition:none !important;
+          }
+        }
         .lx-brand-copy { display:flex; min-width:0; flex-direction:column; justify-content:center; gap:2px; }
         .lx-brand-name { display:flex; align-items:baseline; gap:7px; white-space:nowrap; font-size:29px; line-height:1; font-weight:950; letter-spacing:.45px; }
         .lx-brand-hk { color:#f5f7fb; text-shadow:0 2px 12px rgba(255,255,255,.13); }
         .lx-brand-loadx { color:#f1bf4e; background:linear-gradient(100deg,#fff0b5 0%,#e3aa31 42%,#ffe19a 72%,#c98d23 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; filter:drop-shadow(0 2px 7px rgba(239,189,79,.24)); }
         .lx-brand-subtitle { color:#e8edf4; font-size:11px; line-height:1.1; font-weight:850; letter-spacing:3px; }
         .lx-brand-tagline { color:#e4b94f; font-size:9px; line-height:1.25; font-weight:700; letter-spacing:.12px; white-space:nowrap; }
-        .lx-navlinks { display:flex; align-items:center; justify-content:center; gap:clamp(18px,2vw,32px); white-space:nowrap; }
-.lx-navlinks a { position:relative; color:#edf1f6; font-size:17px; font-weight:700; letter-spacing:.25px; transition:color .2s ease; }
+        .lx-navlinks { display:flex; align-items:center; justify-content:center; gap:clamp(12px,1.15vw,19px); white-space:nowrap; }
+.lx-navlinks a { position:relative; color:#edf1f6; font-size:14px; font-weight:800; letter-spacing:.35px; transition:color .25s ease, transform .25s ease, text-shadow .25s ease; }
         .lx-navlinks a::after { content:""; position:absolute; left:0; bottom:-9px; width:0; height:2px; background:var(--lx-gold); transition:width .25s ease; }
-        .lx-navlinks a:hover { color:var(--lx-gold-light); }
+        .lx-navlinks a:hover { color:var(--lx-gold-light); transform:translateY(-2px); text-shadow:0 0 12px rgba(239,189,79,.55); }
         .lx-navlinks a:hover::after { width:100%; }
-        .lx-navactions { display:flex; align-items:center; gap:10px; }
-        .lx-btn { min-height:47px; display:inline-flex; align-items:center; justify-content:center; gap:9px; padding:0 20px; border-radius:999px; font-size:14px; font-weight:850; white-space:nowrap; border:1px solid transparent; transition:transform .25s ease, box-shadow .25s ease, background .25s ease; }
+        .lx-navactions { display:flex; align-items:center; gap:7px; }
+        .lx-btn { min-height:47px; display:inline-flex; align-items:center; justify-content:center; gap:9px; padding:0 12px; border-radius:999px; font-size:12px; font-weight:850; white-space:nowrap; border:1px solid transparent; transition:transform .25s ease, box-shadow .25s ease, background .25s ease; }
         .lx-btn:hover { transform:translateY(-3px); box-shadow:0 12px 28px rgba(239,189,79,.2); }
         .lx-btn-gold { color:#131c29; background:linear-gradient(110deg,#dfa92f,#ffe38f 58%,#e6b447); }
         .lx-btn-outline { color:#fff; background:rgba(255,255,255,.025); border-color:var(--lx-gold); }
@@ -121,6 +179,27 @@ export default async function Home() {  const supabase = await createClient();
         .lx-hero { position:relative; isolation:isolate; min-height:515px; display:flex; align-items:center; background:linear-gradient(100deg,#06152a 0%,rgba(6,21,42,.97) 25%,rgba(6,21,42,.65) 48%,rgba(6,21,42,.04) 100%); }
         .lx-hero-art { position:absolute; inset:0; z-index:-2; overflow:hidden; }
         .lx-hero-art img { object-fit:cover; object-position:30% center; filter:saturate(1.30) brightness(1.16) contrast(1.07); }
+        @keyframes lxCinematicZoom {
+          0%,100% { transform:scale(1); }
+          50% { transform:scale(1.035); }
+        }
+        @keyframes lxHeroReveal {
+          from { opacity:0; transform:translateY(22px); }
+          to { opacity:1; transform:translateY(0); }
+        }
+        .lx-hero-art img {
+          animation:lxCinematicZoom 18s ease-in-out infinite;
+          will-change:transform;
+        }
+        .lx-hero-title { animation:lxHeroReveal 1s ease-out both; }
+        .lx-hero-subtitle { animation:lxHeroReveal 1s ease-out .18s both; }
+        .lx-hero-copy { animation:lxHeroReveal 1s ease-out .32s both; }
+        .lx-hero-actions { animation:lxHeroReveal 1s ease-out .48s both; }
+        @media(prefers-reduced-motion:reduce) {
+          .lx-hero-art img,.lx-hero-title,.lx-hero-subtitle,.lx-hero-copy,.lx-hero-actions {
+            animation:none !important;
+          }
+        }
         /* Animated warm glow over the India network area, inspired by the original logo */
         .lx-hero-art::after { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse 25% 62% at 29% 49%,rgba(255,192,70,.30) 0%,rgba(255,177,47,.15) 34%,rgba(255,177,47,.045) 58%,transparent 78%); mix-blend-mode:screen; opacity:.82; animation:lxNetworkPulse 4.6s ease-in-out infinite; }
         .lx-hero::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,rgba(4,16,32,.94) 0%,rgba(4,16,32,.82) 18%,rgba(4,16,32,.46) 35%,rgba(4,16,32,.16) 54%,rgba(4,16,32,.035) 76%,transparent 100%),linear-gradient(0deg,rgba(4,16,32,.14),transparent 45%); }
@@ -166,6 +245,23 @@ export default async function Home() {  const supabase = await createClient();
         .lx-hero-actions { display:flex; flex-wrap:wrap; gap:14px; margin-top:29px; }
         .lx-hero-actions .lx-btn { min-height:54px; padding:0 27px; font-size:15px; }
         .lx-hero-actions .lx-btn-gold { box-shadow:0 8px 30px rgba(238,181,65,.24); }
+        .lx-hero-actions .lx-btn {
+          position:relative;
+          overflow:hidden;
+          transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s ease,filter .35s ease;
+        }
+        .lx-hero-actions .lx-btn:hover {
+          transform:translateY(-5px) scale(1.025);
+          box-shadow:0 16px 38px rgba(239,189,79,.34),0 0 18px rgba(255,216,132,.16);
+          filter:brightness(1.08);
+        }
+        .lx-hero-actions .lx-btn:active {
+          transform:translateY(-1px) scale(.99);
+        }
+        @media(prefers-reduced-motion:reduce) {
+          .lx-hero-actions .lx-btn { transition:none !important; }
+          .lx-hero-actions .lx-btn:hover,.lx-hero-actions .lx-btn:active { transform:none !important; }
+        }
         .lx-light-sweep { position:absolute; left:-20%; bottom:13%; width:80%; height:2px; pointer-events:none; background:linear-gradient(90deg,transparent,rgba(255,216,132,.8),transparent); filter:blur(.5px); animation:lxSweep 5s ease-in-out infinite; }
         .lx-sparkles { position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; }
         .lx-sparkles i {
@@ -177,7 +273,7 @@ export default async function Home() {  const supabase = await createClient();
   box-shadow:
     0 0 8px 2px rgba(255,226,142,.75),
     0 0 22px 5px rgba(239,189,79,.35);
-  animation:lxSparkle 7s ease-in-out infinite;
+  animation:lxSparkle 9s ease-in-out infinite;
   will-change:transform,opacity;
 }
         .lx-sparkles i:nth-child(1){left:8%;top:76%;animation-delay:-1s}.lx-sparkles i:nth-child(2){left:18%;top:34%;animation-delay:-4s}.lx-sparkles i:nth-child(3){left:35%;top:84%;animation-delay:-2s}.lx-sparkles i:nth-child(4){left:48%;top:16%;animation-delay:-6s}.lx-sparkles i:nth-child(5){left:67%;top:79%;animation-delay:-3s}.lx-sparkles i:nth-child(6){left:82%;top:24%;animation-delay:-5s}.lx-sparkles i:nth-child(7){left:94%;top:66%;animation-delay:-7s}.lx-sparkles i:nth-child(8){left:57%;top:55%;animation-delay:-8s}
@@ -190,12 +286,61 @@ export default async function Home() {  const supabase = await createClient();
         .lx-trust-icon { color:var(--lx-gold); font-size:31px; font-weight:900; line-height:1; text-shadow:0 0 18px rgba(239,189,79,.22); }
         .lx-trust-item strong { display:block; color:#fff; font-size:16px; line-height:1.2; margin-bottom:5px; }
         .lx-trust-item small { display:block; color:#c5d0de; font-size:12px; line-height:1.4; }
+        @keyframes lxTrustReveal {
+          from { opacity:0; transform:translateY(16px); }
+          to { opacity:1; transform:translateY(0); }
+        }
+        .lx-trust-item {
+          animation:lxTrustReveal .8s ease-out both;
+          transition:transform .35s ease,background .35s ease,box-shadow .35s ease;
+        }
+        .lx-trust-item:nth-child(2) { animation-delay:.12s; }
+        .lx-trust-item:nth-child(3) { animation-delay:.24s; }
+        .lx-trust-item:nth-child(4) { animation-delay:.36s; }
+        .lx-trust-item:hover {
+          transform:translateY(-4px);
+          background:rgba(239,189,79,.07);
+          box-shadow:inset 0 0 22px rgba(239,189,79,.06);
+        }
+        .lx-trust-icon {
+          transition:transform .35s ease,text-shadow .35s ease;
+        }
+        .lx-trust-item:hover .lx-trust-icon {
+          transform:scale(1.14);
+          text-shadow:0 0 22px rgba(239,189,79,.55);
+        }
+        @media(prefers-reduced-motion:reduce) {
+          .lx-trust-item { animation:none !important; transition:none !important; }
+          .lx-trust-item:hover { transform:none !important; }
+          .lx-trust-item:hover .lx-trust-icon { transform:none !important; }
+        }
 
         /* First-row feature cards */
         .lx-feature-section { padding:27px 0 76px; background:linear-gradient(180deg,#06172b,#081a2e); }
         .lx-feature-row { display:grid; grid-template-columns:repeat(4,1fr) 1.45fr; gap:16px; align-items:stretch; }
         .lx-feature-card { min-height:142px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:19px 14px; border:1px solid rgba(177,198,221,.25); border-radius:16px; background:linear-gradient(145deg,rgba(19,46,75,.88),rgba(5,19,35,.94)); box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 12px 26px rgba(0,0,0,.15); transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease; }
         .lx-feature-card:hover { transform:translateY(-7px); border-color:rgba(239,189,79,.75); box-shadow:0 18px 40px rgba(0,0,0,.25),0 0 25px rgba(239,189,79,.10); }
+        .lx-feature-card {
+          transform-style:preserve-3d;
+          will-change:transform;
+        }
+        .lx-feature-card:hover {
+          transform:perspective(900px) translateY(-9px) rotateX(2deg) scale(1.015);
+          border-color:rgba(255,218,137,.95);
+          box-shadow:0 22px 48px rgba(0,0,0,.32),0 0 30px rgba(239,189,79,.18),inset 0 1px 0 rgba(255,255,255,.09);
+        }
+        .lx-feature-icon {
+          transition:transform .4s ease,text-shadow .4s ease;
+        }
+        .lx-feature-card:hover .lx-feature-icon {
+          transform:translateY(-3px) scale(1.12);
+          text-shadow:0 0 25px rgba(239,189,79,.58);
+        }
+        @media(prefers-reduced-motion:reduce) {
+          .lx-feature-card { transition:none !important; }
+          .lx-feature-card:hover { transform:none !important; }
+          .lx-feature-card:hover .lx-feature-icon { transform:none !important; }
+        }
         .lx-feature-icon { color:var(--lx-gold); font-size:33px; line-height:1; margin-bottom:12px; text-shadow:0 0 18px rgba(239,189,79,.23); }
         .lx-feature-card h3 { margin:0 0 7px; font-size:17px; color:#fff; }
         .lx-feature-card p { margin:0; max-width:240px; color:#c5cfdd; font-size:13px; line-height:1.5; }
@@ -232,6 +377,29 @@ export default async function Home() {  const supabase = await createClient();
   box-shadow:0 25px 55px rgba(0,0,0,.4),0 0 25px rgba(239,189,79,.16);
 }
         .lx-service-card:hover::before { left:130%; }
+        .lx-service-card {
+          transform-style:preserve-3d;
+          will-change:transform;
+        }
+        .lx-service-card:nth-child(2) { animation:lxServiceReveal .75s ease-out .12s both; }
+        .lx-service-card:nth-child(3) { animation:lxServiceReveal .75s ease-out .24s both; }
+        .lx-service-card:nth-child(4) { animation:lxServiceReveal .75s ease-out .36s both; }
+        @keyframes lxServiceReveal {
+          from { opacity:0; transform:translateY(20px); }
+          to { opacity:1; transform:translateY(0); }
+        }
+        .lx-service-icon {
+          transition:transform .4s ease,box-shadow .4s ease,text-shadow .4s ease;
+        }
+        .lx-service-card:hover .lx-service-icon {
+          transform:translateY(-4px) scale(1.1) rotate(-3deg);
+          box-shadow:0 0 24px rgba(239,189,79,.2);
+          text-shadow:0 0 15px rgba(239,189,79,.55);
+        }
+        @media(prefers-reduced-motion:reduce) {
+          .lx-service-card { animation:none !important; transition:none !important; }
+          .lx-service-card:hover .lx-service-icon { transform:none !important; }
+        }
         .lx-service-num { color:#d9b766; font-size:12px; font-weight:900; letter-spacing:2px; }
         .lx-service-icon { width:58px; height:58px; display:grid; place-items:center; margin:23px 0 19px; border:1px solid rgba(239,189,79,.38); border-radius:14px; color:var(--lx-gold); background:rgba(239,189,79,.09); font-size:28px; }
         .lx-service-card h3 { margin:0 0 11px; color:#fff; font-size:19px; line-height:1.3; }
@@ -263,7 +431,28 @@ export default async function Home() {  const supabase = await createClient();
 }
         .lx-step h3 { margin:0 0 10px; color:white; font-size:19px; }
         .lx-step p { margin:0; color:#c2ccda; font-size:15px; line-height:1.65; }
-        .lx-portal-panel {
+        @keyframes lxWorkflowReveal {
+          from { opacity:0; transform:translateY(22px); }
+          to { opacity:1; transform:translateY(0); }
+        }
+        .lx-step {
+          animation:lxWorkflowReveal .8s ease-out both;
+          transition:transform .35s ease,background .35s ease,border-color .35s ease,box-shadow .35s ease;
+        }
+        .lx-step:nth-child(2) { animation-delay:.12s; }
+        .lx-step:nth-child(3) { animation-delay:.24s; }
+        .lx-step:nth-child(4) { animation-delay:.36s; }
+        .lx-step strong {
+          transition:transform .35s ease,text-shadow .35s ease;
+        }
+        @media(prefers-reduced-motion:reduce) {
+          .lx-step { animation:none !important; transition:none !important; }
+          .lx-step strong { transition:none !important; }
+        }
+        @keyframes lxPortalReveal {
+  from { opacity:0; transform:translateY(20px); }
+  to { opacity:1; transform:translateY(0); }
+}.lx-portal-panel {
   position:relative;
   overflow:hidden;
   padding:59px 30px;
@@ -274,10 +463,10 @@ export default async function Home() {  const supabase = await createClient();
     radial-gradient(ellipse at 50% 115%,rgba(214,156,49,.32),transparent 58%),
     linear-gradient(120deg,#153452,#091b30);
   box-shadow:0 0 25px rgba(239,189,79,.10);
-  transition:border-color .4s ease,box-shadow .4s ease;
+  transition:transform .35s ease,border-color .4s ease,box-shadow .4s ease; animation:lxPortalReveal .85s ease-out both;
 }
 
-.lx-portal-panel:hover {
+.lx-portal-panel:hover { transform:translateY(-6px);
   border-color:#ffd778;
   box-shadow:0 0 35px rgba(239,189,79,.25),
              0 20px 55px rgba(0,0,0,.3);
@@ -311,8 +500,14 @@ export default async function Home() {  const supabase = await createClient();
 }
         .lx-portal-panel h2 { max-width:810px; margin:15px auto; font-size:clamp(33px,4vw,51px); line-height:1.08; }
         .lx-portal-panel p { max-width:720px; margin:0 auto 25px; color:#c7d1df; font-size:16px; line-height:1.75; }
-        .lx-contact-panel {
+        @keyframes lxContactReveal {
+  from { opacity:0; transform:translateY(22px); }
+  to { opacity:1; transform:translateY(0); }
+}
+
+.lx-contact-panel {
   display:grid;
+  animation:lxContactReveal .9s ease-out both;
   grid-template-columns:1fr 1fr;
   gap:30px;
   padding:35px;
@@ -325,6 +520,10 @@ export default async function Home() {  const supabase = await createClient();
 .lx-contact-info,
 .lx-contact-form-area {
   padding:25px;
+  animation:lxContactReveal .9s ease-out both;
+}
+.lx-contact-form-area {
+  animation-delay:.18s;
 }
 
 .lx-contact-info h3,
@@ -433,8 +632,13 @@ export default async function Home() {  const supabase = await createClient();
   box-shadow:0 8px 28px rgba(239,189,79,.25);
   transform:translateY(-2px);
 }
+@keyframes lxFooterReveal {
+  from { opacity:0; transform:translateY(18px); }
+  to { opacity:1; transform:translateY(0); }
+}
         .lx-footer {
   position:relative;
+  animation:lxFooterReveal .9s ease-out both;
   overflow:hidden;
   padding:35px 0;
   border-top:1px solid rgba(239,189,79,.45);
@@ -467,6 +671,8 @@ export default async function Home() {  const supabase = await createClient();
   color:#ffd778;
   text-shadow:0 0 10px rgba(239,189,79,.4);
 }
+        .lx-footer-logo-tile { width:160px; height:105px; display:flex; align-items:center; justify-content:center; overflow:hidden; border:1px solid rgba(239,189,79,.65); border-radius:12px; background:#fff; box-shadow:0 7px 22px rgba(0,0,0,.28); }
+        .lx-footer-logo-tile img { width:100% !important; height:100% !important; object-fit:contain; padding:7px; box-sizing:border-box; }
         .lx-footer-brand {
   color:#fff;
   font-size:22px;
@@ -620,17 +826,17 @@ export default async function Home() {  const supabase = await createClient();
 
 @keyframes lxNetworkPulse {
   0%,100% {
-    opacity:.52;
-    transform:scale(.98);
+    opacity:.62;
+    transform:scale(1);
   }
   50% {
     opacity:1;
-    transform:scale(1.045);
+    transform:scale(1.025);
   }
 }
         @media(max-width:1220px) {
-          .lx-nav { grid-template-columns:minmax(270px,315px) minmax(0,1fr) auto; gap:12px; }
-          .lx-brand { gap:10px; }
+          .lx-nav { grid-template-columns:minmax(370px,390px) minmax(0,1fr) auto; gap:10px; }
+          .lx-brand { gap:7px; }
           .lx-brand-emblem { flex-basis:68px; width:68px; height:68px; }
           .lx-brand-name { font-size:25px; }
         }
@@ -680,7 +886,7 @@ export default async function Home() {  const supabase = await createClient();
           .lx-trust-item strong { font-size:13px; }
           .lx-trust-item small { font-size:10px; }
           .lx-feature-section { padding:18px 0 60px; }
-          .lx-feature-row { grid-template-columns:1fr 1fr; gap:10px; }
+          .lx-feature-row { grid-template-columns:1fr 1fr; gap:7px; }
           .lx-feature-card { min-height:135px; padding:16px 9px; }
           .lx-feature-card h3 { font-size:14px; }
           .lx-feature-card p { font-size:11px; }
@@ -723,28 +929,78 @@ export default async function Home() {  const supabase = await createClient();
     
       <header className="lx-header">
         <div className="lx-shell lx-nav">
-          <a className="lx-brand" href="#home" aria-label="HK LOADX India Transport Logistics home">
-            <span className="lx-brand-emblem">
-              <Image src="/hk-loadx-header-mark.webp" alt="" fill priority sizes="78px" />
-            </span>
-            <span className="lx-brand-copy">
-              <span className="lx-brand-name"><span className="lx-brand-hk">HK</span><span className="lx-brand-loadx">LOADX</span></span>
-              <span className="lx-brand-subtitle">TRANSPORT & LOGISTICS INDIA</span>
-              <span className="lx-brand-tagline">Connecting India. Delivering Trust.</span>
-            </span>
-          </a>
+          
+<a
+  className="lx-brand"
+  href="#home"
+  aria-label="HK LOADX India Transport Logistics home"
+  style={{
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+    textDecoration: "none"
+  }}
+>
+  <span
+    className="lx-brand-emblem"
+    style={{
+      position: "relative",
+      display: "block",
+      flex: "0 0 125px",
+      width: "125px",
+      height: "84px",
+      background: "#ffffff",
+      borderRadius: "10px",
+      overflow: "hidden"
+    }}
+  >
+    <Image
+      src="/hk-loadx-new-logo-transparent.png"
+      alt="HK LOADX Logo"
+      fill
+      priority
+      sizes="125px"
+      style={{ objectFit: "contain" }}
+    />
+  </span>
+
+  <span style={{
+    display: "flex",
+    flexDirection: "column",
+    gap: "6px",
+    minWidth: 0
+  }}>
+    <span style={{
+      color: "#E9BC59",
+      fontSize: "15px",
+      fontWeight: 900,
+      letterSpacing: "1px", whiteSpace: "nowrap",
+      lineHeight: 1.3
+    }}>
+      TRANSPORT & LOGISTICS INDIA
+    </span>
+    <span style={{
+      color: "#FFFFFF",
+      fontSize: "11px",
+      fontWeight: 700
+    }}>
+      Connecting India. Delivering Trust.
+    </span>
+  </span>
+</a>
+
           <nav className="lx-navlinks" aria-label="Main navigation">
-            <a href="#home">⌂ Home</a>
+            <a href="#home">Home</a>
             <a href="#about">About</a>
-            <a href="#services">Services⌄</a>
-            <a href="#companies">For Companies⌄</a>
-            <a href="#drivers">For Drivers⌄</a>
+            <a href="#services">Services</a>
+            <a href="#companies">For Companies</a>
+            <a href="#drivers">For Drivers</a>
             <a href="#tracking">Track Order</a>
             <a href="#contact">Contact</a>
           </nav>
           <div className="lx-navactions">
-            <a className="lx-btn lx-btn-outline" href="#portal">♙ Login</a>
-           <a className="lx-btn lx-btn-gold" href="/register">♟ Register</a>
+            <a className="lx-btn lx-btn-outline" href="#portal">Login</a>
+           <a className="lx-btn lx-btn-gold" href="/register">Register</a>
           </div>
           <details className="lx-mobile-nav">
             <summary>☰ Menu</summary>
@@ -760,7 +1016,7 @@ export default async function Home() {  const supabase = await createClient();
           <Image src="/hk-loadx-hero.webp" alt="Golden HK LOADX freight truck, illuminated India map and global logistics network" fill priority sizes="100vw" />
         </div>
         <div className="lx-sparkles" aria-hidden="true">{Array.from({ length: 8 }).map((_, i) => <i key={i} />)}</div>
-        <div className="lx-light-sweep" />
+        
         <div className="lx-hero-inner">
           <div className="lx-kicker"><i /> SMART LOGISTICS. SMARTER INDIA.</div>
           <h1 className="lx-hero-title">
@@ -771,7 +1027,7 @@ export default async function Home() {  const supabase = await createClient();
           <p className="lx-hero-copy">A modern logistics platform to connect companies with trusted drivers and transport partners for coordinated, reliable freight movement.</p>
           <div className="lx-hero-actions">
             <a className="lx-btn lx-btn-gold" href="mailto:info@hkloadx.com?subject=Transport%20Enquiry">🚚 Book a Load <span>→</span></a>
-            <a className="lx-btn lx-btn-outline" href="#services">◉ Explore Services</a>
+            <a className="lx-btn lx-btn-outline" href="#services">◎ Explore Services</a>
           </div>
         </div>
       </section>
@@ -797,7 +1053,7 @@ export default async function Home() {  const supabase = await createClient();
             </article>
           ))}
           <a className="lx-feature-promo" href="#portal">
-            <span className="lx-promo-art">🚛</span>
+            <span className="lx-promo-art">🚚</span>
             <span><strong>Your Logistics Partner for a Better Tomorrow</strong><small>Move forward with HK LOADX</small></span>
             <span className="lx-promo-arrow">→</span>
           </a>
@@ -891,8 +1147,19 @@ export default async function Home() {  const supabase = await createClient();
       <footer className="lx-footer">
         <div className="lx-shell lx-footer-inner">
          <div>
-  <div className="lx-footer-brand">HK <span>LOADX</span></div>
-  <p className="lx-footer-tagline">Connecting India. Delivering Trust.</p>
+  <div className="lx-footer-logo-tile">
+  <Image
+    src="/hk-loadx-new-logo-transparent.png"
+    alt="HK LOADX Logo"
+    width={160}
+    height={105}
+    style={{
+      width: "160px",
+      height: "105px",
+      objectFit: "contain"
+    }}
+  />
+  </div>
 </div>
           <div>Transport • Logistics • Network</div>
           <a href="mailto:info@hkloadx.com">info@hkloadx.com</a>{isAdmin && (
@@ -910,3 +1177,24 @@ export default async function Home() {  const supabase = await createClient();
     </main>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

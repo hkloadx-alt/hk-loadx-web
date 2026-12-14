@@ -64,8 +64,8 @@ export default function EnquiryFilters({ enquiries }: Props) {
           <option value="all">All Statuses</option>
           <option value="new">New</option>
           <option value="contacted">Contacted</option>
-          <option value="in_progress">In Progress</option>
-          <option value="completed">Completed</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
         </select>
       </div>
 

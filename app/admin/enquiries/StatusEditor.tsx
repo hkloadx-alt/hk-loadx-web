@@ -7,8 +7,8 @@ import { updateEnquiryStatus } from "./actions/status";
 type EnquiryStatus =
   | "new"
   | "contacted"
-  | "in_progress"
-  | "completed";
+  | "approved"
+  | "rejected";
 
 type Props = {
   enquiryId: string;
@@ -18,8 +18,8 @@ type Props = {
 const statuses: { value: EnquiryStatus; label: string }[] = [
   { value: "new", label: "New" },
   { value: "contacted", label: "Contacted" },
-  { value: "in_progress", label: "In Progress" },
-  { value: "completed", label: "Completed" },
+  { value: "approved", label: "Approved" },
+  { value: "rejected", label: "Rejected" },
 ];
 
 export default function StatusEditor({
