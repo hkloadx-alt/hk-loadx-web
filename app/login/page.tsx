@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "../../lib/supabase/client";
 
 export default function LoginPage() {
@@ -92,11 +93,24 @@ export default function LoginPage() {
           HK <span className="text-[#d4af57]">LOADX</span>
         </h1>
 
-        <p className="mt-2 text-center text-sm text-gray-300">
-          Admin Portal Login
+                <p className="mt-2 text-center text-sm text-gray-300">
+          Choose Your Login Portal
         </p>
 
-        <form onSubmit={handleLogin} className="mt-8 space-y-5">
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <Link href="/login/company" className="rounded-xl border border-[#c9a44c]/40 bg-[#071426] p-4 text-center text-white transition hover:border-[#d4af57] hover:bg-[#172d47]">
+            <span className="block text-lg font-bold text-[#d4af57]">Company</span>
+            <span className="mt-1 block text-xs text-gray-300">Company Login</span>
+          </Link>
+          <Link href="/login/driver" className="rounded-xl border border-[#c9a44c]/40 bg-[#071426] p-4 text-center text-white transition hover:border-[#d4af57] hover:bg-[#172d47]">
+            <span className="block text-lg font-bold text-[#d4af57]">Driver</span>
+            <span className="mt-1 block text-xs text-gray-300">Driver Login</span>
+          </Link>
+        </div>
+
+        <p className="mt-7 text-center text-sm font-semibold text-[#d4af57]">Admin Secure Login</p>
+
+        <form onSubmit={handleLogin} className="mt-5 space-y-5">
           <div>
             <label className="mb-2 block text-sm text-white">
               Email Address
