@@ -1,6 +1,8 @@
 
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "../../lib/supabase/server";
+import VehicleRegistrationForm from "./VehicleRegistrationForm";
 export const instant = false;
 async function logout() {
   "use server";
@@ -12,6 +14,7 @@ async function logout() {
 }
 
 export default async function DriverDashboard() {
+  await connection();
   const supabase = await createClient();
 
   const {
@@ -153,6 +156,7 @@ export default async function DriverDashboard() {
 
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
           <h3 className="text-xl font-bold">My Vehicles</h3>
+          <VehicleRegistrationForm />
 
           {driver?.vehicles && driver.vehicles.length > 0 ? (
             <div className="mt-5 grid gap-4 sm:grid-cols-2">

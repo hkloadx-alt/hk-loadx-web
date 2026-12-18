@@ -25,7 +25,7 @@ export default function DeleteButton({ enquiryId }: Props) {
       const result = await deleteEnquiry(enquiryId);
 
       if (result.success) {
-        setMessage("Deleted ✓");
+        setMessage("Deleted");
         window.location.reload();
       } else {
         setMessage(result.message);

@@ -32,14 +32,16 @@ export default async function AdminDashboard() {
     companiesResult,
     driversResult,
     loadsResult,
+    pendingLoadsResult,
     recentEnquiriesResult,
   ] = await Promise.all([
     supabase.from("enquiries").select("id", { count: "exact", head: true }),
-    supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("status", "New"),
+    supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("status", "new"),
     supabase.from("companies").select("id", { count: "exact", head: true }),
     supabase.from("drivers").select("id", { count: "exact", head: true }),
     supabase.from("loads").select("id", { count: "exact", head: true }),
-    supabase.from("enquiries").select("id, status").limit(6),
+    supabase.from("loads").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    supabase.from("enquiries").select("id, status").order("created_at", { ascending: false }).limit(6),
   ]);
 
   const stats = [
@@ -48,6 +50,7 @@ export default async function AdminDashboard() {
     { title: "Total Companies", value: companiesResult.count ?? 0 },
     { title: "Total Drivers", value: driversResult.count ?? 0 },
     { title: "Total Loads", value: loadsResult.count ?? 0 },
+    { title: "Pending Loads", value: pendingLoadsResult.count ?? 0 },
   ];
 
   const cards = [
@@ -104,7 +107,7 @@ export default async function AdminDashboard() {
         </section>
 
         {/* Dashboard Statistics */}
-        <section className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+        <section className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
           {stats.map((stat) => (
             <div
               key={stat.title}

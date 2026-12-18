@@ -47,7 +47,7 @@ export default function StatusEditor({
       const result = await updateEnquiryStatus(enquiryId, value);
 
       if (result.success) {
-        setMessage("Saved ✓");
+        setMessage("Saved");
       } else {
         setStatus(previousStatus);
         setMessage(result.message);
@@ -74,7 +74,7 @@ export default function StatusEditor({
 
       <p
         className={`mt-1 text-xs ${
-          message === "Saved ✓" ? "text-green-400" : "text-red-400"
+          message === "Saved" ? "text-green-400" : "text-red-400"
         }`}
       >
         {isPending ? "Saving..." : message}

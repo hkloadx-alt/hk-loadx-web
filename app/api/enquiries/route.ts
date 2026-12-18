@@ -24,7 +24,7 @@ export async function POST(request: Request) {
           mobile: mobile,
           email: email || null,
 message: message,
-status: "New",
+status: "new",
         },
       ]);
 

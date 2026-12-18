@@ -34,7 +34,7 @@ export default async function DriversPage() {
       verification_status,
       account_status,
       created_at,
-      profiles (
+      profiles:profiles!drivers_user_id_fkey (
         full_name,
         phone
       ),
@@ -43,11 +43,20 @@ export default async function DriversPage() {
         vehicle_type,
         registration_number,
         capacity_tonnes,
+        rc_document_path,
+        vehicle_photo_path,
         verification_status
       )
     `)
     .order("created_at", { ascending: false });
 
+  const driverUserIds = (drivers || []).map((driver) => driver.user_id);
+  const profileRows = driverUserIds.length ? (await supabase.from("profiles").select("id, full_name, phone").in("id", driverUserIds)).data || [] : [];
+  const profilesByUserId = new Map(profileRows.map((profile) => [profile.id, profile]));
+  const driversWithProfiles = (drivers || []).map((driver) => ({
+    ...driver,
+    profiles: profilesByUserId.has(driver.user_id) ? [profilesByUserId.get(driver.user_id)!] : [],
+  }));
   const total = drivers?.length || 0;
   const pending =
     drivers?.filter((d) => d.verification_status === "pending").length || 0;
@@ -92,7 +101,7 @@ export default async function DriversPage() {
               ))}
             </div>
 
-            <DriverFilters drivers={drivers || []} />
+            <DriverFilters drivers={driversWithProfiles} />
           </>
         )}
       </div>

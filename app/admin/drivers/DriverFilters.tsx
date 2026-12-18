@@ -4,12 +4,16 @@
 import { useMemo, useState } from "react";
 import DriverStatusEditor from "./DriverStatusEditor";
 import DriverAccountStatusEditor from "./DriverAccountStatusEditor";
+import VehicleStatusEditor from "./VehicleStatusEditor";
+import VehicleDocuments from "./VehicleDocuments";
 
 type Vehicle = {
   id: string;
   vehicle_type: string;
   registration_number: string;
   capacity_tonnes: number | null;
+  rc_document_path: string | null;
+  vehicle_photo_path: string | null;
   verification_status: string;
 };
 
@@ -253,6 +257,9 @@ export default function DriverFilters({
                       <p className="text-sm text-slate-400">
                         Verification: {vehicle.verification_status}
                       </p>
+                      <VehicleStatusEditor vehicleId={vehicle.id} currentStatus={vehicle.verification_status} />
+                      <VehicleDocuments vehicleId={vehicle.id} rcPath={vehicle.rc_document_path} photoPath={vehicle.vehicle_photo_path} />
+
                     </div>
                   ))}
                 </div>
