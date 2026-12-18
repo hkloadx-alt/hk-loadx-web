@@ -840,6 +840,12 @@ export default async function Home() {  const supabase = await createClient();
           .lx-brand-emblem { flex-basis:88px; width:88px; height:78px; }
           .lx-brand-name { font-size:25px; }
         }
+        @media(max-width:1100px) {
+          .lx-hero { min-height:680px; align-items:flex-start; }
+          .lx-hero-art { inset:0; }
+          .lx-hero-art img { object-fit:contain !important; object-position:center bottom !important; animation:none !important; }
+          .lx-hero-inner { padding:55px 0 300px; }
+        }
         @media(max-width:920px) {
           .lx-shell,.lx-hero-inner { width:min(100% - 42px,760px); }
           .lx-nav { min-height:94px; grid-template-columns:1fr auto; }
@@ -936,6 +942,16 @@ export default async function Home() {  const supabase = await createClient();
           .lx-feature-card { min-height:115px; padding:16px; }
           .lx-feature-promo { grid-column:1; }
         }
+        /* Final hero sizing for mobile and phone desktop mode */
+        @media(max-width:920px) {
+          .lx-hero { min-height:680px; align-items:flex-start; }
+          .lx-hero-art img { object-fit:contain !important; object-position:center bottom !important; animation:none !important; }
+          .lx-hero-inner { padding:55px 0 300px; }
+        }
+        @media(max-width:560px) {
+          .lx-hero { min-height:680px; }
+          .lx-hero-inner { padding:57px 0 300px; }
+        }
         @media(prefers-reduced-motion:reduce) {
           *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
         }
@@ -987,7 +1003,7 @@ export default async function Home() {  const supabase = await createClient();
           <details className="lx-mobile-nav">
             <summary>☰ Menu</summary>
             <nav aria-label="Mobile navigation">
-              <a href="#home">Home</a><a href="#about">About</a><a href="#services">Services</a><a href="#companies">For Companies</a><a href="#drivers">For Drivers</a><a href="#tracking">Track Order</a><a href="#contact">Contact</a><a href="#portal">Login / Register</a>
+              <a href="#home">Home</a><a href="#about">About</a><a href="#services">Services</a><a href="#companies">For Companies</a><a href="#drivers">For Drivers</a><a href="#tracking">Track Order</a><a href="#contact">Contact</a><a href="/login">Login</a>
             </nav>
           </details>
         </div>
