@@ -1,4 +1,6 @@
 export const instant = false;import Image from "next/image";import EnquiryForm from "./EnquiryForm";import { createClient } from "../lib/supabase/server";
+import IndiaNetworkVisual from "./IndiaNetworkVisual";
+import { connection } from "next/server";
 
 const trustItems = [
   { icon: "◆", title: "Company-led orders", detail: "Load requests coordinated by HK LOADX" },
@@ -10,7 +12,7 @@ const trustItems = [
 const features = [
   { icon: "✦", title: "Fast & Reliable", detail: "A coordinated process from load request to delivery" },
   { icon: "♛", title: "Trusted Network", detail: "Registered drivers, vehicles and transport partners" },
-  { icon: "◎", title: "Smart Tracking", detail: "Trip visibility designed around order-level access" },
+  { icon: "◎", title: "Trip Visibility", detail: "Authorized trip progress updates for active orders" },
   { icon: "₹", title: "Transparent Pricing", detail: "Admin-managed offers, rates and settlements" },
 ];
 
@@ -48,7 +50,9 @@ const workflow = [
   { n: "04", title: "Close & settle", detail: "Delivery, invoice and settlement records are managed in the workflow." },
 ];
 
-export default async function Home() {  const supabase = await createClient();
+export default async function Home() {
+  await connection();
+  const supabase = await createClient();
 
   const {
     data: { user },
@@ -1021,8 +1025,8 @@ export default async function Home() {  const supabase = await createClient();
   <span className="lx-hk-mark">HK</span>{" "}
   <span className="gold">LOADX</span>
 </h1>
-          <div className="lx-hero-subtitle">Global Logistics</div>
-          <p className="lx-hero-copy">A modern logistics platform to connect companies with trusted drivers and transport partners for coordinated, reliable freight movement.</p>
+
+          <p className="lx-hero-copy">HK LOADX is a transport and logistics coordination platform connecting businesses with transport partners and registered drivers for reliable goods movement across India.</p>
           <div className="lx-hero-actions">
             <a className="lx-btn lx-btn-gold" href="mailto:info@hkloadx.com?subject=Transport%20Enquiry">🚚 Book a Load <span>→</span></a>
             <a className="lx-btn lx-btn-outline" href="#services">◎ Explore Services</a>
@@ -1077,6 +1081,8 @@ export default async function Home() {  const supabase = await createClient();
           </div>
         </div>
       </section>
+
+      <IndiaNetworkVisual />
 
       <section className="lx-section lx-section-alt" id="companies">
         <div className="lx-shell">
