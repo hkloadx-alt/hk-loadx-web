@@ -96,7 +96,7 @@ export default async function Home() {
         .lx-header { animation:lxHeaderReveal .85s ease-out both; position:sticky; top:0; z-index:50; background:rgba(4,15,29,.96); border-bottom:1px solid var(--lx-line); box-shadow:0 12px 35px rgba(0,0,0,.2); backdrop-filter:blur(18px); }
         .lx-nav { min-height:118px; display:grid; grid-template-columns:minmax(350px,1fr) minmax(0,2fr) auto; align-items:center; gap:clamp(10px,1.2vw,18px); }
         .lx-brand { display:flex; align-items:center; gap:13px; width:100%; min-width:0; height:auto; overflow:visible; border-radius:0; filter:none; }
-        .lx-brand-emblem { position:relative; display:block; flex:0 0 128px; width:128px; height:106px; overflow:visible; border:0; border-radius:0; background:transparent; box-shadow:none; }
+        .lx-brand-emblem { position:relative; display:block; flex:0 0 150px; width:150px; height:124px; overflow:visible; border:0; border-radius:0; background:transparent; box-shadow:none; animation:none !important; transition:none !important; }
         .lx-brand-emblem img { object-fit:contain; object-position:center; padding:6px; box-sizing:border-box; }
         @keyframes lxLogoReveal {
           from { opacity:0; transform:translateY(9px) scale(.96); filter:brightness(.85); }
@@ -140,7 +140,10 @@ export default async function Home() {
             border-color:transparent;
             box-shadow:none;
           }
-          .lx-brand-emblem:hover img,
+          .lx-brand-emblem:hover img {
+            transform:none;
+            filter:none;
+          }
           .lx-footer-logo-tile:hover img {
             transform:scale(1.045);
             filter:drop-shadow(0 2px 5px rgba(180,125,25,.25));
@@ -209,10 +212,13 @@ export default async function Home() {
         .lx-hero::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,rgba(4,16,32,.94) 0%,rgba(4,16,32,.82) 18%,rgba(4,16,32,.46) 35%,rgba(4,16,32,.16) 54%,rgba(4,16,32,.035) 76%,transparent 100%),linear-gradient(0deg,rgba(4,16,32,.14),transparent 45%); }
         .lx-hero::after { content:""; position:absolute; left:0; right:0; bottom:0; height:2px; background:linear-gradient(90deg,transparent,var(--lx-gold),transparent); opacity:.8; }
         .lx-hero-inner { width:min(1500px,calc(100% - 64px)); margin:0 auto; padding:65px 0 72px; position:relative; z-index:2; }
+        @media(min-width:921px) {
+          .lx-hero-inner { transform:translateX(-90px); }
+        }
         .lx-kicker { display:inline-flex; align-items:center; gap:10px; padding:10px 15px; border:1px solid rgba(239,189,79,.54); border-radius:999px; background:rgba(239,189,79,.10); color:#ffe09a; font-size:12px; font-weight:900; letter-spacing:1.8px; }
         .lx-kicker i { width:8px; height:8px; border-radius:50%; background:#ffcf66; box-shadow:0 0 14px #ffbd45; animation:lxPulse 1.8s infinite; }
         .lx-hero-title { max-width:720px; margin:25px 0 0; font-size:clamp(48px,5.8vw,82px); line-height:.98; letter-spacing:-2.8px; font-weight:950; text-shadow:0 5px 30px rgba(0,0,0,.35); }
-        .lx-hero-title .gold { display:inline-block; color:#efbd4f; background:linear-gradient(90deg,#fff0bd,#eab545 50%,#fff0b8); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }.lx-hk-mark {
+        .lx-hero-title .gold { display:inline-block; color:#F8C000; background:linear-gradient(90deg,#F8A000 0%,#F8C000 25%,#FFD84A 45%,#F8A800 70%,#F86000 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }.lx-hk-mark {
   display:inline-block;
   position:relative;
   color:#fff;
@@ -720,7 +726,7 @@ export default async function Home() {
 
 @keyframes lxFooterGold {
   to { background-position:200% center; }
-} 
+}
         .lx-footer p { margin:7px 0 0; }.lx-footer-tagline {
   margin:8px 0 0;
   color:#d9e3ef;
@@ -786,11 +792,12 @@ export default async function Home() {
   display:inline-block;
   background:linear-gradient(
     110deg,
-    #ffffff 0%,
-    #9fb1c7 25%,
-    #ffffff 45%,
-    #d5e2f0 65%,
-    #ffffff 100%
+    #F8C000 0%,
+    #F8A800 22%,
+    #FFD84A 42%,
+    #F8A000 62%,
+    #F86000 82%,
+    #F8B800 100%
   );
   background-size:250% 100%;
   -webkit-background-clip:text;
@@ -865,7 +872,8 @@ export default async function Home() {
         @media(max-width:1100px) {
           .lx-hero { min-height:680px; align-items:flex-start; }
           .lx-hero-art { inset:0; }
-          .lx-hero-art img { object-fit:contain !important; object-position:center bottom !important; animation:none !important; }
+          .lx-hero-art img { object-fit:contain !important; object-position:center 65% !important;
+            mix-blend-mode:lighten !important; }
           .lx-hero-inner { padding:55px 0 300px; }
         }
         @media(max-width:920px) {
@@ -957,7 +965,7 @@ export default async function Home() {
           .lx-brand-subtitle { font-size:clamp(7px,2vw,9px); letter-spacing:.7px; white-space:normal; }
           .lx-brand-tagline { font-size:7px; white-space:normal; }
           .lx-mobile-nav summary { padding:8px 10px; }
-          .lx-hero-art img { object-fit:contain !important; object-position:center top !important; animation:none !important; }
+          .lx-hero-art img { object-fit:contain !important; object-position:center top !important; }
         }
         @media(max-width:400px) {
           .lx-feature-row { grid-template-columns:1fr; gap:12px; }
@@ -967,22 +975,202 @@ export default async function Home() {
         /* Final hero sizing for mobile and phone desktop mode */
         @media(max-width:920px) {
           .lx-hero { min-height:680px; align-items:flex-start; }
-          .lx-hero-art img { object-fit:contain !important; object-position:center bottom !important; animation:none !important; }
+          .lx-hero-art img { object-fit:contain !important; object-position:center 65% !important;
+            mix-blend-mode:lighten !important; }
           .lx-hero-inner { padding:55px 0 300px; }
         }
         @media(max-width:560px) {
           .lx-hero { min-height:680px; }
           .lx-hero-inner { padding:57px 0 300px; }
         }
+        @media(max-width:920px) {
+          .lx-hero-art {
+            background:#06152a;
+          }
+          .lx-hero-art img {
+            object-fit:contain !important;
+            object-position:center 65% !important;
+            mix-blend-mode:lighten !important;
+          }
+        }
         @media(prefers-reduced-motion:reduce) {
           *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
         }
-`}
-</style>
-    
+/* HK LOADX responsive footer layout */
+.lx-footer-inner {
+  display:grid;
+  grid-template-columns:minmax(180px,1fr) minmax(240px,1.2fr) minmax(190px,1fr);
+  align-items:center;
+  justify-content:stretch;
+  gap:22px 34px;
+}
+
+.lx-footer-inner > div:first-child {
+  grid-column:1;
+  grid-row:1 / span 3;
+  justify-self:center;
+}
+
+.lx-footer-inner > .lx-footer-legal {
+  grid-column:2;
+  grid-row:1 / span 3;
+  justify-self:start;
+}
+
+.lx-footer-inner > div:nth-of-type(3) {
+  grid-column:3;
+  grid-row:1;
+  justify-self:start;
+}
+
+.lx-footer-inner > a[href^="mailto:"] {
+  grid-column:3;
+  grid-row:2;
+  justify-self:start;
+}
+
+.lx-footer-inner > a[href="/admin"] {
+  grid-column:3;
+  grid-row:3;
+  justify-self:start;
+}
+
+.lx-footer-inner > div:last-child {
+  grid-column:1 / -1;
+  grid-row:4;
+  width:100%;
+  padding-top:16px;
+  border-top:1px solid rgba(239,189,79,.2);
+  text-align:center;
+}
+
+@media(max-width:760px) {
+  .lx-footer {
+    padding:28px 0 24px;
+  }
+
+  .lx-footer-inner {
+    grid-template-columns:minmax(0,1fr);
+    justify-items:center;
+    align-items:center;
+    gap:17px;
+    text-align:center;
+  }
+
+  .lx-footer-inner > div:first-child,
+  .lx-footer-inner > .lx-footer-legal,
+  .lx-footer-inner > div:nth-of-type(3),
+  .lx-footer-inner > a[href^="mailto:"],
+  .lx-footer-inner > a[href="/admin"],
+  .lx-footer-inner > div:last-child {
+    grid-column:1;
+    grid-row:auto;
+    justify-self:center;
+    width:100%;
+  }
+
+  .lx-footer-logo-tile {
+    width:170px;
+    height:112px;
+    margin:0 auto;
+  }
+
+  .lx-footer-legal {
+    min-width:0;
+    align-items:center;
+    gap:11px;
+  }
+
+  .lx-footer-legal strong {
+    font-size:17px;
+  }
+
+  .lx-footer-legal a {
+    max-width:100%;
+    font-size:13px;
+    line-height:1.5;
+    overflow-wrap:anywhere;
+  }
+
+  .lx-footer-inner > div:last-child {
+    padding-top:15px;
+  }
+}
+        /* HK LOADX MOBILE HERO FINAL */
+        @media(max-width:920px) {
+          .lx-hero {
+            min-height:740px !important;
+            align-items:flex-start !important;
+          }
+          .lx-hero-art {
+            inset:0 !important;
+            background:#03070d !important;
+          }
+          .lx-hero-art::before {
+            content:"";
+            position:absolute;
+            inset:-20px;
+            background:url('/hk-loadx-hero.webp') center / cover no-repeat;
+            filter:blur(18px) brightness(.48) saturate(1.25);
+            transform:scale(1.08);
+          }
+          .lx-hero-art img {
+            object-fit:contain !important;
+            object-position:center 65% !important;
+            -webkit-mask-image:linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,.75) 84%, transparent 100%);
+            mask-image:linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,.75) 84%, transparent 100%);
+            z-index:1;
+          }
+          .lx-hero-art::after {
+            z-index:2;
+          }
+          .lx-hero-inner {
+            padding:28px 0 360px !important;
+          }
+        }
+
+        /* HK LOADX MOBILE BUTTONS BELOW IMAGE */
+        @media(max-width:920px) {
+          .lx-hero-inner {
+            padding-bottom:150px !important;
+          }
+          .lx-hero-actions {
+            position:absolute;
+            top:625px;
+            left:0;
+            right:0;
+            width:100%;
+            margin:0 auto !important;
+            display:flex;
+            flex-direction:row !important;
+            flex-wrap:wrap;
+            justify-content:center;
+            align-items:center;
+            gap:12px;
+          }
+          .lx-hero-actions .lx-btn {
+            width:auto !important;
+            min-height:48px;
+            padding:0 17px;
+            font-size:13px;
+          }
+        }
+        @media(max-width:560px) {
+          .lx-hero-actions {
+            top:625px;
+            gap:10px;
+          }
+          .lx-hero-actions .lx-btn {
+            padding:0 13px;
+            font-size:12px;
+          }
+        }
+        `}
+        </style>
+
       <header className="lx-header">
         <div className="lx-shell lx-nav">
-          
+
 <a
   className="lx-brand"
   href="#home"
@@ -1034,9 +1222,10 @@ export default async function Home() {
       <section className="lx-hero" id="home">
         <div className="lx-hero-art">
           <Image src="/hk-loadx-hero.webp" alt="Golden HK LOADX freight truck, illuminated India map and global logistics network" fill priority sizes="100vw" />
+
         </div>
         <div className="lx-sparkles" aria-hidden="true">{Array.from({ length: 8 }).map((_, i) => <i key={i} />)}</div>
-        
+
         <div className="lx-hero-inner">
           <div className="lx-kicker"><i /> SMART LOGISTICS. SMARTER INDIA.</div>
           <h1 className="lx-hero-title">
@@ -1130,7 +1319,7 @@ export default async function Home() {
         </div>
       </section>
 
-      
+
 <section className="lx-contact-section" id="contact">
   <div className="lx-shell">
     <div className="lx-section-head">
@@ -1156,12 +1345,12 @@ export default async function Home() {
         </div>
       </div>
 
-    
+
 <div className="lx-contact-form-area">
   <h3>Send an Enquiry</h3>
   <p>Share your requirements with HK LOADX.</p>
 <EnquiryForm />
- 
+
 </div></div>
 </div>
 </section>
