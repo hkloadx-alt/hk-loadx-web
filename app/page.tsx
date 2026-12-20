@@ -664,6 +664,24 @@ export default async function Home() {
   0%,100% { left:-100%; }
   60% { left:150%; }
 }
+        .lx-footer-legal {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:9px;
+  min-width:190px;
+  font-size:13px;
+}
+.lx-footer-legal strong {
+  color:#fff0bd;
+  font-size:16px;
+  font-weight:900;
+  margin-bottom:3px;
+}
+.lx-footer-legal a {
+  font-size:13px;
+  font-weight:650;
+}
         .lx-footer-inner { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:24px; color:#c1ccda; font-size:15px; }.lx-footer-inner > div:last-child {
   color:#8999ad;
   font-size:14px;
@@ -1165,7 +1183,17 @@ export default async function Home() {
   />
   </div>
 </div>
-          <div>Transport • Logistics • Network</div>
+          <div className="lx-footer-legal">
+            <strong>Legal &amp; Policies</strong>
+            <a href="/terms">Terms &amp; Conditions</a>
+            <a href="/privacy">Privacy Policy</a>
+            <a href="/payment-policy">Payment Policy</a>
+            <a href="/cancellation-refund">Cancellation &amp; Refund Policy</a>
+            <a href="/company-agreement">Company Service Agreement</a>
+            <a href="/transporter-agreement">Driver / Transporter Agreement</a>
+            <a href="/service-terms">Additional Service Terms</a>
+          </div>
+          <div>Transport | Logistics | Network</div>
           <a href="mailto:info@hkloadx.com">info@hkloadx.com</a>{isAdmin && (
   <a
     href="/admin"

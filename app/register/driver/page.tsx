@@ -12,6 +12,7 @@ export default function DriverRegistrationPage() {
   const [password, setPassword] = useState("");
   const [licenceNumber, setLicenceNumber] = useState("");
   const [language, setLanguage] = useState("en");
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -20,6 +21,11 @@ export default function DriverRegistrationPage() {
     e.preventDefault();
     setError("");
     setMessage("");
+
+    if (!acceptedPolicies) {
+      setError("Please accept the Terms & Conditions and Privacy Policy.");
+      return;
+    }
     setLoading(true);
 
     const supabase = createClient();
@@ -34,7 +40,12 @@ export default function DriverRegistrationPage() {
             full_name: fullName.trim(),
             phone: phone.trim(),
             preferred_language: language,
-            account_type: "driver",licence_number: licenceNumber.trim(),
+            account_type: "driver",
+            licence_number: licenceNumber.trim(),
+            accepted_terms: true,
+            accepted_privacy_policy: true,
+            accepted_policies_at: new Date().toISOString(),
+            accepted_policies_version: "2026-12-19",
           },
         },
       });
@@ -55,6 +66,7 @@ export default function DriverRegistrationPage() {
       setEmail("");
       setPassword("");
       setLicenceNumber("");
+      setAcceptedPolicies(false);
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
@@ -173,6 +185,25 @@ export default function DriverRegistrationPage() {
             </p>
           )}
 
+          <label className="flex items-start gap-3 text-sm leading-6 text-gray-300">
+            <input
+              type="checkbox"
+              checked={acceptedPolicies}
+              onChange={(e) => setAcceptedPolicies(e.target.checked)}
+              required
+              className="mt-1 accent-[#d4af57]"
+            />
+            <span>
+              I agree to the{" "}
+              <Link href="/terms" target="_blank" className="text-[#e5c575] underline">
+                Terms &amp; Conditions
+              </Link>
+              {" "}and{" "}
+              <Link href="/privacy" target="_blank" className="text-[#e5c575] underline">
+                Privacy Policy
+              </Link>.
+            </span>
+          </label>
           <button
             type="submit"
             disabled={loading}

@@ -16,6 +16,7 @@ export default function CompanyRegistrationPage() {
   const [gstin, setGstin] = useState("");
   const [address, setAddress] = useState("");
   const [language, setLanguage] = useState("en");
+  const [acceptedPolicies, setAcceptedPolicies] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -26,6 +27,10 @@ export default function CompanyRegistrationPage() {
     setMessage("");
     setErrorMessage("");
 
+    if (!acceptedPolicies) {
+      setErrorMessage("Please accept the Terms & Conditions and Privacy Policy.");
+      return;
+    }
     if (!/^[0-9]{10}$/.test(phone.trim())) {
       setErrorMessage("Please enter a valid 10-digit mobile number.");
       return;
@@ -52,6 +57,10 @@ export default function CompanyRegistrationPage() {
             company_name: companyName.trim(),
             gstin: gstin.trim(),
             address: address.trim(),
+            accepted_terms: true,
+            accepted_privacy_policy: true,
+            accepted_policies_at: new Date().toISOString(),
+            accepted_policies_version: "2026-12-19",
           },
         },
       });
@@ -70,6 +79,7 @@ export default function CompanyRegistrationPage() {
       setGstin("");
       setAddress("");
       setLanguage("en");
+      setAcceptedPolicies(false);
     } catch (error: unknown) {
       setErrorMessage(
         error instanceof Error ? error.message : "Registration failed. Please try again."
@@ -256,6 +266,35 @@ export default function CompanyRegistrationPage() {
             </label>
           </div>
 
+          <label style={{
+            display: "flex",
+            alignItems: "flex-start",
+            gap: "10px",
+            marginTop: "20px",
+            marginBottom: "18px",
+            color: "#dbe4ef",
+            fontSize: "13px",
+            lineHeight: 1.7,
+            cursor: "pointer"
+          }}>
+            <input
+              type="checkbox"
+              checked={acceptedPolicies}
+              onChange={(e) => setAcceptedPolicies(e.target.checked)}
+              required
+              style={{ marginTop: "4px", accentColor: "#d4af37" }}
+            />
+            <span>
+              I agree to the{" "}
+              <Link href="/terms" target="_blank" style={{ color: "#e3bd50", textDecoration: "underline" }}>
+                Terms &amp; Conditions
+              </Link>
+              {" "}and{" "}
+              <Link href="/privacy" target="_blank" style={{ color: "#e3bd50", textDecoration: "underline" }}>
+                Privacy Policy
+              </Link>.
+            </span>
+          </label>
           <button
             type="submit"
             disabled={loading}
