@@ -195,7 +195,7 @@ export default async function Home() {
           to { opacity:1; transform:translateY(0); }
         }
         .lx-hero-art img {
-          animation:lxCinematicZoom 18s ease-in-out infinite;
+          animation:lxCinematicZoom 7s ease-in-out infinite;
           will-change:transform;
         }
         .lx-hero-title { animation:lxHeroReveal 1s ease-out both; }
@@ -1096,47 +1096,50 @@ export default async function Home() {
     padding-top:15px;
   }
 }
-        /* HK LOADX MOBILE HERO FINAL */
+        @keyframes lxMobileHeroMotion {
+          0%,100% { transform:scale(1.65) translateX(-2%); }
+          50% { transform:scale(1.82) translateX(2%); }
+        }
+        /* HK LOADX MOBILE HERO CLEAN */
         @media(max-width:920px) {
           .lx-hero {
-            min-height:740px !important;
+            min-height:660px !important;
             align-items:flex-start !important;
           }
           .lx-hero-art {
             inset:0 !important;
-            background:#03070d !important;
+            background:#06152a !important;
           }
           .lx-hero-art::before {
-            content:"";
-            position:absolute;
-            inset:-20px;
-            background:url('/hk-loadx-hero.webp') center / cover no-repeat;
-            filter:blur(18px) brightness(.48) saturate(1.25);
-            transform:scale(1.08);
-          }
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg,rgba(6,21,42,.12),rgba(6,21,42,.55));
+}
           .lx-hero-art img {
             object-fit:contain !important;
-            object-position:center 65% !important;
-            -webkit-mask-image:linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,.75) 84%, transparent 100%);
-            mask-image:linear-gradient(to bottom, #000 0%, #000 68%, rgba(0,0,0,.75) 84%, transparent 100%);
+            object-position:center 74% !important;
+            animation:lxMobileHeroMotion 6s ease-in-out infinite !important;
+            transform-origin:62% 74% !important;
+            filter:brightness(1.4) saturate(1.3) contrast(1.12) !important;
+            mix-blend-mode:normal !important;
+            -webkit-mask-image:none !important;
+            mask-image:none !important;
             z-index:1;
           }
-          .lx-hero-art::after {
-            z-index:2;
+          .lx-hero-art::after { z-index:2; }
+          .lx-hero::before {
+            background:linear-gradient(180deg,rgba(4,16,32,.12),rgba(4,16,32,.04) 55%,rgba(4,16,32,.25)) !important;
           }
           .lx-hero-inner {
-            padding:28px 0 360px !important;
-          }
-        }
-
-        /* HK LOADX MOBILE BUTTONS BELOW IMAGE */
-        @media(max-width:920px) {
-          .lx-hero-inner {
-            padding-bottom:150px !important;
+            height:660px;
+            box-sizing:border-box;
+            padding:24px 0 0 !important;
           }
           .lx-hero-actions {
             position:absolute;
-            top:625px;
+            top:auto;
+            bottom:32px;
             left:0;
             right:0;
             width:100%;
@@ -1146,21 +1149,11 @@ export default async function Home() {
             flex-wrap:wrap;
             justify-content:center;
             align-items:center;
-            gap:12px;
+            gap:10px;
           }
           .lx-hero-actions .lx-btn {
             width:auto !important;
             min-height:48px;
-            padding:0 17px;
-            font-size:13px;
-          }
-        }
-        @media(max-width:560px) {
-          .lx-hero-actions {
-            top:625px;
-            gap:10px;
-          }
-          .lx-hero-actions .lx-btn {
             padding:0 13px;
             font-size:12px;
           }
@@ -1221,7 +1214,7 @@ export default async function Home() {
 
       <section className="lx-hero" id="home">
         <div className="lx-hero-art">
-          <Image src="/hk-loadx-hero.webp" alt="Golden HK LOADX freight truck, illuminated India map and global logistics network" fill priority sizes="100vw" />
+          <Image src="/hk-loadx-hero.webp" alt="Golden HK LOADX freight truck, illuminated India map and global logistics network" fill priority sizes="(max-width: 920px) 165vw, 100vw" />
 
         </div>
         <div className="lx-sparkles" aria-hidden="true">{Array.from({ length: 8 }).map((_, i) => <i key={i} />)}</div>
