@@ -212,7 +212,10 @@ export default async function Home() {
         .lx-hero::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,rgba(4,16,32,.94) 0%,rgba(4,16,32,.82) 18%,rgba(4,16,32,.46) 35%,rgba(4,16,32,.16) 54%,rgba(4,16,32,.035) 76%,transparent 100%),linear-gradient(0deg,rgba(4,16,32,.14),transparent 45%); }
         .lx-hero::after { content:""; position:absolute; left:0; right:0; bottom:0; height:2px; background:linear-gradient(90deg,transparent,var(--lx-gold),transparent); opacity:.8; }
         .lx-hero-inner { width:min(1500px,calc(100% - 64px)); margin:0 auto; padding:65px 0 72px; position:relative; z-index:2; }
-        @media(min-width:921px) {
+        @media(min-width:921px) and (max-width:1400px) {
+          .lx-hero-inner { transform:translateX(0); }
+        }
+        @media(min-width:1401px) {
           .lx-hero-inner { transform:translateX(-90px); }
         }
         .lx-kicker { display:inline-flex; align-items:center; gap:10px; padding:10px 15px; border:1px solid rgba(239,189,79,.54); border-radius:999px; background:rgba(239,189,79,.10); color:#ffe09a; font-size:12px; font-weight:900; letter-spacing:1.8px; }
@@ -1097,13 +1100,219 @@ export default async function Home() {
   }
 }
         @keyframes lxMobileHeroMotion {
-          0%,100% { transform:scale(1.65) translateX(-2%); }
-          50% { transform:scale(1.82) translateX(2%); }
+          0%,100% { transform:scale(1) translateX(-0.3%); }
+          50% { transform:scale(1.025) translateX(0.3%); }
         }
+        /* MOBILE HEADER VISIBILITY FIX */
+        @media(max-width:920px) {
+          .lx-header {
+            height:auto !important;
+            min-height:0 !important;
+            overflow:visible !important;
+          }
+          .lx-nav {
+            height:auto !important;
+            min-height:94px !important;
+            padding:8px 0 !important;
+            box-sizing:border-box !important;
+            align-items:center !important;
+          }
+          .lx-brand {
+            height:auto !important;
+            min-height:78px;
+            align-items:center !important;
+            overflow:visible !important;
+          }
+        }
+        @media(max-width:560px) {
+          .lx-nav {
+            min-height:84px !important;
+            padding:8px 0 !important;
+          }
+          .lx-brand {
+            min-height:62px;
+          }
+          .lx-brand-emblem {
+            width:62px !important;
+            height:62px !important;
+          }
+        }
+        .lx-desktop-process,.lx-desktop-highlights { display:none; }
+
+        @media(min-width:921px) {
+          .lx-desktop-process {
+            width:min(1180px,calc(100% - 80px));
+            margin:26px auto 18px;
+            padding:22px 30px;
+            display:grid;
+            grid-template-columns:repeat(4,minmax(0,1fr));
+            gap:18px;
+            position:relative;
+            overflow:hidden;
+            border:1px solid rgba(239,189,79,.28);
+            border-radius:18px;
+            background:linear-gradient(110deg,rgba(10,31,55,.96),rgba(6,21,42,.94));
+            box-shadow:0 12px 35px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.04);
+          }
+          .lx-desktop-process::before {
+            content:"";
+            position:absolute;
+            left:12%; right:12%; top:39px;
+            height:1px;
+            background:linear-gradient(90deg,transparent,rgba(239,189,79,.55),transparent);
+            background-size:200% 100%;
+            animation:lxDesktopLine 4s linear infinite;
+          }
+          .lx-desktop-process-step {
+            position:relative;
+            z-index:1;
+            display:flex;
+            align-items:center;
+            gap:13px;
+            min-width:0;
+            color:#fff;
+            font-size:14px;
+            font-weight:800;
+          }
+          .lx-desktop-process-icon {
+            flex:0 0 36px;
+            width:36px; height:36px;
+            display:grid; place-items:center;
+            border:1px solid rgba(239,189,79,.7);
+            border-radius:50%;
+            color:#f8c65b;
+            background:#0a2039;
+            box-shadow:0 0 12px rgba(239,189,79,.16);
+            animation:lxDesktopGlow 3s ease-in-out infinite;
+          }
+          .lx-desktop-process-step:nth-child(2) .lx-desktop-process-icon { animation-delay:.4s; }
+          .lx-desktop-process-step:nth-child(3) .lx-desktop-process-icon { animation-delay:.8s; }
+          .lx-desktop-process-step:nth-child(4) .lx-desktop-process-icon { animation-delay:1.2s; }
+          .lx-desktop-process-icon svg {
+            width:17px; height:17px; fill:none; stroke:currentColor;
+            stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;
+          }
+          .lx-desktop-highlights {
+            width:min(1180px,calc(100% - 80px));
+            margin:0 auto 30px;
+            display:grid;
+            grid-template-columns:repeat(3,minmax(0,1fr));
+            gap:16px;
+          }
+          .lx-desktop-highlight {
+            min-height:76px;
+            padding:14px 20px;
+            display:flex;
+            align-items:center;
+            gap:15px;
+            border:1px solid rgba(239,189,79,.22);
+            border-radius:14px;
+            background:linear-gradient(120deg,rgba(13,39,66,.92),rgba(6,21,42,.9));
+            box-shadow:0 8px 24px rgba(0,0,0,.14);
+            animation:lxDesktopRise .75s ease-out both;
+            transition:border-color .3s ease,transform .3s ease,box-shadow .3s ease;
+          }
+          .lx-desktop-highlight:nth-child(2) { animation-delay:.14s; }
+          .lx-desktop-highlight:nth-child(3) { animation-delay:.28s; }
+          .lx-desktop-highlight:hover {
+            transform:translateY(-3px);
+            border-color:rgba(239,189,79,.55);
+            box-shadow:0 12px 28px rgba(0,0,0,.22),0 0 18px rgba(239,189,79,.08);
+          }
+          .lx-desktop-highlight-icon {
+            flex:0 0 38px;
+            width:38px; height:38px;
+            display:grid; place-items:center;
+            border:1px solid rgba(239,189,79,.45);
+            border-radius:12px;
+            color:#f8c65b;
+            font-size:22px;
+            text-shadow:0 0 12px rgba(239,189,79,.5);
+            animation:lxDesktopGlow 3.2s ease-in-out infinite;
+          }
+          .lx-desktop-highlight strong { color:#fff; font-size:14px; }
+          .lx-desktop-highlight small { display:block; margin-top:3px; color:#c5d0de; font-size:12px; }
+          @keyframes lxDesktopGlow {
+            0%,100% { box-shadow:0 0 5px rgba(239,189,79,.12); }
+            50% { box-shadow:0 0 16px rgba(239,189,79,.42); }
+          }
+          @keyframes lxDesktopLine {
+            from { background-position:100% 0; }
+            to { background-position:-100% 0; }
+          }
+          @keyframes lxDesktopRise {
+            from { opacity:0; transform:translateY(10px); }
+            to { opacity:1; transform:translateY(0); }
+          }
+        }
+        @media(prefers-reduced-motion:reduce) {
+          .lx-desktop-process-icon,.lx-desktop-highlight-icon,
+          .lx-desktop-process::before,.lx-desktop-highlight {
+            animation:none !important;
+          }
+        }
+        .lx-mobile-highlights { display:none; }
+
+        @keyframes lxMobileHighlightIn {
+          from { opacity:0; transform:translateY(10px); }
+          to { opacity:1; transform:translateY(0); }
+        }
+
+        @media(max-width:920px) {
+          .lx-mobile-highlights {
+            display:grid;
+            grid-template-columns:repeat(3,minmax(0,1fr));
+            gap:8px;
+            padding:15px 15px 17px;
+            background:linear-gradient(110deg,#06152a,#0b2340,#06152a);
+            border-top:1px solid rgba(239,189,79,.28);
+            border-bottom:1px solid rgba(239,189,79,.28);
+          }
+          .lx-mobile-highlight {
+            min-width:0;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:center;
+            gap:4px;
+            padding:10px 3px;
+            text-align:center;
+            border:1px solid rgba(239,189,79,.25);
+            border-radius:12px;
+            background:linear-gradient(145deg,rgba(19,46,75,.82),rgba(5,19,35,.94));
+            animation:lxMobileHighlightIn .7s ease-out both;
+          }
+          .lx-mobile-highlight:nth-child(2) { animation-delay:.12s; }
+          .lx-mobile-highlight:nth-child(3) { animation-delay:.24s; }
+          .lx-mobile-highlight-icon {
+            color:#f8c65b;
+            font-size:23px;
+            line-height:1.2;
+            text-shadow:0 0 14px rgba(239,189,79,.35);
+          }
+          .lx-mobile-highlight-icon {
+            display:inline-block;
+            animation:lxHighlightGlow 3.2s ease-in-out infinite;
+          }
+          .lx-mobile-highlight:nth-child(2) .lx-mobile-highlight-icon { animation-delay:.45s; }
+          .lx-mobile-highlight:nth-child(3) .lx-mobile-highlight-icon { animation-delay:.9s; }
+          @keyframes lxHighlightGlow {
+            0%,100% { transform:translateY(0); filter:drop-shadow(0 0 2px rgba(239,189,79,.18)); }
+            50% { transform:translateY(-3px); filter:drop-shadow(0 0 9px rgba(239,189,79,.65)); }
+          }
+          .lx-mobile-highlight strong { color:#fff; font-size:11px; line-height:1.25; }
+          .lx-mobile-highlight small { color:#c5d0de; font-size:10px; line-height:1.2; }
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+          .lx-mobile-highlight { animation:none !important; }
+          .lx-mobile-highlight-icon,.lx-mobile-process-icon,.lx-mobile-process-step::after { animation:none !important; }
+        }
+        .lx-mobile-process { display:none; }
         /* HK LOADX MOBILE HERO CLEAN */
         @media(max-width:920px) {
           .lx-hero {
-            min-height:660px !important;
+            min-height:560px !important;
             align-items:flex-start !important;
           }
           .lx-hero-art {
@@ -1114,14 +1323,16 @@ export default async function Home() {
   content:"";
   position:absolute;
   inset:0;
-  background:linear-gradient(180deg,rgba(6,21,42,.12),rgba(6,21,42,.55));
+  background:linear-gradient(180deg,#06152a 0%,rgba(6,21,42,.88) 22%,rgba(6,21,42,.42) 36%,transparent 48%);
+  z-index:2;
+  pointer-events:none;
 }
           .lx-hero-art img {
             object-fit:contain !important;
-            object-position:center 74% !important;
+            object-position:center 50% !important;
             animation:lxMobileHeroMotion 6s ease-in-out infinite !important;
-            transform-origin:62% 74% !important;
-            filter:brightness(1.4) saturate(1.3) contrast(1.12) !important;
+            transform-origin:50% 74% !important;
+            filter:none !important;
             mix-blend-mode:normal !important;
             -webkit-mask-image:none !important;
             mask-image:none !important;
@@ -1132,14 +1343,136 @@ export default async function Home() {
             background:linear-gradient(180deg,rgba(4,16,32,.12),rgba(4,16,32,.04) 55%,rgba(4,16,32,.25)) !important;
           }
           .lx-hero-inner {
-            height:660px;
+            height:560px;
             box-sizing:border-box;
             padding:24px 0 0 !important;
+          }
+          .lx-mobile-process {
+            position:absolute;
+            left:12px;
+            right:12px;
+            bottom:148px;
+            height:52px;
+            display:grid;
+            grid-template-columns:repeat(4,minmax(0,1fr));
+            align-items:start;
+            z-index:2;
+            padding:5px 3px;
+            border:1px solid rgba(230,185,99,.24);
+            border-radius:12px;
+            background:linear-gradient(105deg,rgba(5,20,38,.76),rgba(15,35,55,.58),rgba(5,20,38,.76));
+            box-shadow:0 4px 18px rgba(0,0,0,.18),inset 0 0 14px rgba(235,185,85,.05);
+            backdrop-filter:blur(5px);
+          }
+          .lx-mobile-process-step {
+            position:relative;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:4px;
+            min-width:0;
+            color:#f7e7c4;
+            font-size:9px;
+            font-weight:700;
+            letter-spacing:.1px;
+            text-align:center;
+            white-space:nowrap;
+          }
+          .lx-mobile-process-step:not(:last-child)::after {
+            content:"";
+            position:absolute;
+            top:10px;
+            left:65%;
+            width:70%;
+            height:1px;
+            background:linear-gradient(90deg,rgba(235,190,104,.12),#f5c56c,rgba(235,190,104,.12));
+            background-size:200% 100%;
+            animation:lxProcessLineFlow 2.4s linear infinite;
+          }
+          .lx-mobile-process-icon {
+            display:grid;
+            place-items:center;
+            width:21px;
+            height:21px;
+            border:1px solid rgba(245,197,108,.8);
+            border-radius:50%;
+            color:#ffe0a0;
+            background:#102943;
+            box-shadow:0 0 9px rgba(245,190,90,.2);
+            font-size:10px;
+          }
+          @keyframes lxProcessIconGlow {
+            0%,100% { box-shadow:0 0 5px rgba(245,190,90,.16); transform:translateY(0); }
+            50% { box-shadow:0 0 15px rgba(245,190,90,.55); transform:translateY(-2px); }
+          }
+          @keyframes lxProcessLineFlow {
+            from { background-position:100% 0; }
+            to { background-position:-100% 0; }
+          }
+          .lx-mobile-process-icon svg {
+            width:13px;
+            height:13px;
+            fill:none;
+            stroke:currentColor;
+            stroke-width:1.7;
+            stroke-linecap:round;
+            stroke-linejoin:round;
+          }          .lx-mobile-process-step span:last-child {
+            overflow:hidden;
+            max-width:100%;
+            text-overflow:ellipsis;
+          }
+          .lx-hero-inner::before {
+            content:"";
+            position:absolute;
+            left:50%;
+            bottom:112px;
+            width:min(48%,260px);
+            height:24px;
+            transform:translateX(-50%);
+            pointer-events:none;
+            z-index:1;
+            background:
+              radial-gradient(circle at 8% 55%,#ffe2a3 0 2px,transparent 5px),
+              radial-gradient(circle at 30% 25%,rgba(255,202,105,.9) 0 1.5px,transparent 4px),
+              radial-gradient(circle at 50% 70%,#ffe2a3 0 2px,transparent 5px),
+              radial-gradient(circle at 70% 25%,rgba(255,202,105,.9) 0 1.5px,transparent 4px),
+              radial-gradient(circle at 92% 55%,#ffe2a3 0 2px,transparent 5px),
+              linear-gradient(90deg,transparent,rgba(255,190,75,.45),transparent);
+            filter:drop-shadow(0 0 6px rgba(255,184,65,.55));
+            opacity:.65;
+            animation:lxMobileNetworkPulse 3.2s ease-in-out infinite;
+          }
+          @keyframes lxMobileNetworkPulse {
+            0%,100% { opacity:.35; transform:translateX(-50%) scale(.96); }
+            50% { opacity:1; transform:translateX(-50%) scale(1.04); }
+          }          .lx-hero-inner::after {
+            content:"";
+            position:absolute;
+            left:50%;
+            bottom:82px;
+            width:min(64%,360px);
+            height:22px;
+            transform:translateX(-50%);
+            pointer-events:none;
+            z-index:1;
+            background:
+              radial-gradient(circle at 12% 50%,#ffe0a0 0 2px,transparent 7px),
+              radial-gradient(circle at 50% 50%,#ffe0a0 0 2px,transparent 7px),
+              radial-gradient(circle at 88% 50%,#ffe0a0 0 2px,transparent 7px),
+              linear-gradient(90deg,transparent,rgba(255,190,75,.8),transparent);
+            filter:drop-shadow(0 0 7px rgba(255,184,65,.65));
+            opacity:.8;
+            animation:lxMobileRouteGlow 3.8s ease-in-out infinite;
+          }
+          @keyframes lxMobileRouteGlow {
+            0%,100% { opacity:.4; }
+            50% { opacity:1; }
           }
           .lx-hero-actions {
             position:absolute;
             top:auto;
-            bottom:32px;
+            bottom:18px;
             left:0;
             right:0;
             width:100%;
@@ -1149,6 +1482,7 @@ export default async function Home() {
             flex-wrap:wrap;
             justify-content:center;
             align-items:center;
+            z-index:3;
             gap:10px;
           }
           .lx-hero-actions .lx-btn {
@@ -1158,6 +1492,23 @@ export default async function Home() {
             font-size:12px;
           }
         }
+        /* HK LOADX DESKTOP HERO - seamless website blend */
+        @media(min-width:1101px) {
+          .lx-hero-art {
+            background:#06152a;
+          }
+          .lx-hero-art::before {
+            content:"";
+            position:absolute;
+            inset:0;
+            z-index:2;
+            pointer-events:none;
+            background:
+              linear-gradient(180deg,#06152a 0%,rgba(6,21,42,.72) 5%,transparent 19%,transparent 78%,rgba(6,21,42,.72) 94%,#06152a 100%),
+              linear-gradient(90deg,#06152a 0%,rgba(6,21,42,.58) 5%,transparent 19%,transparent 81%,rgba(6,21,42,.58) 95%,#06152a 100%);
+          }
+        }
+
         `}
         </style>
 
@@ -1227,6 +1578,12 @@ export default async function Home() {
 </h1>
 
           <p className="lx-hero-copy">HK LOADX is a transport and logistics coordination platform connecting businesses with transport partners and registered drivers for reliable goods movement across India.</p>
+          <div className="lx-mobile-process" aria-label="HK LOADX load process">
+            <div className="lx-mobile-process-step"><span className="lx-mobile-process-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9M7.5 5.2l9 4.6" /></svg></span><span>Request</span></div>
+            <div className="lx-mobile-process-step"><span className="lx-mobile-process-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 11h2m4 0h2M8 15h2m4 0h2M8 18h8" /></svg></span><span>Rate</span></div>
+            <div className="lx-mobile-process-step"><span className="lx-mobile-process-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" /></svg></span><span>Vehicle</span></div>
+            <div className="lx-mobile-process-step"><span className="lx-mobile-process-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h3m-3 4 2 2 4-5" /></svg></span><span>Delivery</span></div>
+          </div>
           <div className="lx-hero-actions">
             <a className="lx-btn lx-btn-gold" href="mailto:info@hkloadx.com?subject=Transport%20Enquiry">🚚 Book a Load <span>→</span></a>
             <a className="lx-btn lx-btn-outline" href="#services">◎ Explore Services</a>
@@ -1234,6 +1591,34 @@ export default async function Home() {
         </div>
       </section>
 
+      <section className="lx-desktop-process" aria-label="HK LOADX load workflow">
+        <div className="lx-desktop-process-step"><span className="lx-desktop-process-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9" /></svg></span><span>Load Request</span></div>
+        <div className="lx-desktop-process-step"><span className="lx-desktop-process-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 11h2m4 0h2M8 15h2m4 0h2" /></svg></span><span>Rate Confirmation</span></div>
+        <div className="lx-desktop-process-step"><span className="lx-desktop-process-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" /></svg></span><span>Vehicle Assignment</span></div>
+        <div className="lx-desktop-process-step"><span className="lx-desktop-process-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h3m-3 4 2 2 4-5" /></svg></span><span>Delivery</span></div>
+      </section>
+      <section className="lx-desktop-highlights" aria-label="HK LOADX network highlights">
+        <div className="lx-desktop-highlight"><span className="lx-desktop-highlight-icon">⌖</span><div><strong>Pan-India</strong><small>Network</small></div></div>
+        <div className="lx-desktop-highlight"><span className="lx-desktop-highlight-icon">↗</span><div><strong>Transport</strong><small>Coordination</small></div></div>
+        <div className="lx-desktop-highlight"><span className="lx-desktop-highlight-icon">✓</span><div><strong>Registered</strong><small>Partners</small></div></div>
+      </section>
+      <section className="lx-mobile-highlights" aria-label="HK LOADX highlights">
+        <div className="lx-mobile-highlight">
+          <span className="lx-mobile-highlight-icon">⌖</span>
+          <strong>Pan-India</strong>
+          <small>Network</small>
+        </div>
+        <div className="lx-mobile-highlight">
+          <span className="lx-mobile-highlight-icon">↗</span>
+          <strong>Transport</strong>
+          <small>Coordination</small>
+        </div>
+        <div className="lx-mobile-highlight">
+          <span className="lx-mobile-highlight-icon">✓</span>
+          <strong>Registered</strong>
+          <small>Partners</small>
+        </div>
+      </section>
       <section className="lx-trustbar" id="about">
         <div className="lx-shell lx-trust-grid">
           {trustItems.map((item) => (
