@@ -37,8 +37,15 @@ export default async function LoadsPage() {
       weight,
       pickup_date,
       company_rate,
+      final_company_rate,
+      company_offer_rate,
+      rate_negotiation_status,
+      negotiation_rounds,
       status,
+      driver_response,
+      driver_response_at,
       assigned_to,
+      assigned_vehicle_id,
       created_at,
       companies (
         company_name,
@@ -47,6 +54,117 @@ export default async function LoadsPage() {
     `)
     .order("created_at", { ascending: false });
 
+  const loadRows = loads || [];
+
+  type NegotiationEvent = {
+    id: string;
+    load_id: string;
+    actor_role: string;
+    event_type: string;
+    offered_rate: number | null;
+    message: string | null;
+    round_no: number;
+    created_at: string;
+  };
+
+  const negotiationHistoryByLoad: Record<string, NegotiationEvent[]> = {};
+  const negotiationLoadIds = loadRows.map((load) => load.id);
+
+  if (negotiationLoadIds.length > 0) {
+    const { data: negotiationEvents } = await supabase
+      .from("load_rate_negotiations")
+      .select("id, load_id, actor_role, event_type, offered_rate, message, round_no, created_at")
+      .in("load_id", negotiationLoadIds)
+      .order("created_at", { ascending: true });
+
+    for (const event of (negotiationEvents || []) as NegotiationEvent[]) {
+      if (!negotiationHistoryByLoad[event.load_id]) {
+        negotiationHistoryByLoad[event.load_id] = [];
+      }
+      negotiationHistoryByLoad[event.load_id].push(event);
+    }
+  }
+
+  const assignedDriverIds = [...new Set(
+    loadRows.map((load) => load.assigned_to).filter(Boolean)
+  )] as string[];
+
+  const assignedVehicleIds = [...new Set(
+    loadRows.map((load) => load.assigned_vehicle_id).filter(Boolean)
+  )] as string[];
+
+  const { data: assignedProfiles } = assignedDriverIds.length
+    ? await supabase
+        .from("profiles")
+        .select("id, full_name, phone")
+        .in("id", assignedDriverIds)
+    : { data: [] };
+
+  const { data: assignedVehicles } = assignedVehicleIds.length
+    ? await supabase
+        .from("vehicles")
+        .select("id, vehicle_type, registration_number, capacity_tonnes")
+        .in("id", assignedVehicleIds)
+    : { data: [] };
+
+  const assignedProfilesById = new Map(
+    (assignedProfiles || []).map((profile) => [profile.id, profile])
+  );
+
+  const assignedVehiclesById = new Map(
+    (assignedVehicles || []).map((vehicle) => [vehicle.id, vehicle])
+  );
+
+  const loadsWithAssignmentDetails = loadRows.map((load) => ({
+    ...load,
+    negotiationHistory: negotiationHistoryByLoad[load.id] || [],
+    assignedDriver: load.assigned_to
+      ? assignedProfilesById.get(load.assigned_to) || null
+      : null,
+    assignedVehicle: load.assigned_vehicle_id
+      ? assignedVehiclesById.get(load.assigned_vehicle_id) || null
+      : null,
+  }));
+  const { data: eligibleDrivers } = await supabase
+    .from("drivers")
+    .select(`
+      id,
+      user_id,
+      availability,
+      verification_status,
+      account_status,
+      vehicles (
+        id,
+        vehicle_type,
+        registration_number,
+        capacity_tonnes,
+        verification_status
+      )
+    `)
+    .eq("verification_status", "approved")
+    .eq("account_status", "active")
+    .eq("availability", true);
+
+  const driverUserIds = (eligibleDrivers || []).map((driver) => driver.user_id);
+
+  const { data: driverProfiles } = driverUserIds.length
+    ? await supabase
+        .from("profiles")
+        .select("id, full_name, phone")
+        .in("id", driverUserIds)
+    : { data: [] };
+
+  const profilesById = new Map(
+    (driverProfiles || []).map((profile) => [profile.id, profile])
+  );
+
+  const driversWithProfiles = (eligibleDrivers || []).map((driver) => ({
+    ...driver,
+    profiles: profilesById.get(driver.user_id) || null,
+    vehicles: (driver.vehicles || []).filter(
+      (vehicle) => vehicle.verification_status === "approved"
+    ),
+  }));
   const total = loads?.length || 0;
   const pending =
     loads?.filter((load) => load.status === "pending").length || 0;
@@ -91,7 +209,7 @@ export default async function LoadsPage() {
               ))}
             </div>
 
-            <LoadFilters loads={loads || []} />
+            <LoadFilters loads={loadsWithAssignmentDetails} drivers={driversWithProfiles} />
           </>
         )}
       </div>

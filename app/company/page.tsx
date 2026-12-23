@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "../../lib/supabase/server";
 import OrderForm from "./OrderForm";
+import CompanyRateNegotiation from "./CompanyRateNegotiation";
 export const instant = false;
 
 async function logout() {
@@ -125,6 +126,55 @@ export default async function CompanyDashboard() {
     );
   }
 
+  const { data: transportOrders, error: ordersError } = await supabase
+    .from("loads")
+    .select(`
+      id,
+      pickup_city,
+      drop_city,
+      material_type,
+      truck_type,
+      weight,
+      pickup_date,
+      company_rate,
+      final_company_rate,
+      company_offer_rate,
+      rate_negotiation_status,
+      negotiation_rounds,
+      status,
+      created_at
+    `)
+    .eq("company_id", company.id)
+    .order("created_at", { ascending: false });
+
+  type NegotiationEvent = {
+    id: string;
+    load_id: string;
+    actor_role: string;
+    event_type: string;
+    offered_rate: number | null;
+    message: string | null;
+    round_no: number;
+    created_at: string;
+  };
+
+  const negotiationHistoryByLoad: Record<string, NegotiationEvent[]> = {};
+  const orderIds = (transportOrders || []).map((order) => order.id);
+
+  if (orderIds.length > 0) {
+    const { data: negotiationEvents } = await supabase
+      .from("load_rate_negotiations")
+      .select("id, load_id, actor_role, event_type, offered_rate, message, round_no, created_at")
+      .in("load_id", orderIds)
+      .order("created_at", { ascending: true });
+
+    for (const event of (negotiationEvents || []) as NegotiationEvent[]) {
+      if (!negotiationHistoryByLoad[event.load_id]) {
+        negotiationHistoryByLoad[event.load_id] = [];
+      }
+      negotiationHistoryByLoad[event.load_id].push(event);
+    }
+  }
   return (
     <main className="min-h-screen bg-[#071426] px-4 py-10 text-white">
       <div className="mx-auto max-w-5xl">
@@ -238,6 +288,50 @@ export default async function CompanyDashboard() {
   </p>
 
   <OrderForm />
+
+          <div className="mt-6 border-t border-[#d4af57]/20 pt-5">
+            <h4 className="text-lg font-semibold text-white">Submitted Requests</h4>
+
+            {ordersError ? (
+              <p className="mt-3 text-sm text-red-300">
+                Unable to load transport orders. Please refresh or contact HK LOADX support.
+              </p>
+            ) : transportOrders && transportOrders.length > 0 ? (
+              <div className="mt-4 grid gap-3">
+                {transportOrders.map((order) => (
+                  <div key={order.id} className="rounded-xl border border-white/10 bg-[#071426] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="font-semibold">{order.pickup_city} → {order.drop_city}</p>
+                      <span className="rounded-full bg-[#d4af57]/15 px-3 py-1 text-xs font-semibold capitalize text-[#d4af57]">
+                        {order.status.replaceAll("_", " ")}
+                      </span>
+                    </div>
+                    <div className="mt-3 grid gap-2 text-sm text-gray-300 sm:grid-cols-2">
+                      <p>Order ID: {order.id.slice(0, 8)}</p>
+                      <p>Material: {order.material_type || "Not specified"}</p>
+                      <p>Truck Type: {order.truck_type || "Not specified"}</p>
+                      <p>Weight: {order.weight || "Not specified"}</p>
+                      <p>Pickup Date: {order.pickup_date ? new Date(`${order.pickup_date}T00:00:00`).toLocaleDateString("en-IN") : "Not specified"}</p>
+                      <p>Request Date: {new Date(order.created_at).toLocaleDateString("en-IN")}</p>
+                      <p>HK LOADX Rate: {order.company_rate != null ? `₹${Number(order.company_rate).toLocaleString("en-IN")}` : "Awaiting Admin rate"}</p>
+                    </div>
+
+                    <CompanyRateNegotiation
+                      loadId={order.id}
+                      quote={order.company_rate}
+                      companyOffer={order.company_offer_rate}
+                      finalRate={order.final_company_rate}
+                      negotiationStatus={order.rate_negotiation_status}
+                      rounds={order.negotiation_rounds}
+                      history={negotiationHistoryByLoad[order.id] || []}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-gray-400">No transport orders submitted yet.</p>
+            )}
+          </div>
 </section>
 
         <p className="mt-8 text-center text-xs text-gray-500">

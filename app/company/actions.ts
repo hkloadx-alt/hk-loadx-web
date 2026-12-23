@@ -1,5 +1,7 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
 import { createClient } from "../../lib/supabase/server";
 
 export async function createTransportOrder(formData: FormData) {
@@ -58,5 +60,62 @@ export async function createTransportOrder(formData: FormData) {
     return { success: false, message: error.message };
   }
 
+  revalidatePath("/company");
   return { success: true, message: "Transport order submitted successfully." };
+}
+
+export async function companyRespondToRate(
+  loadId: string,
+  action: "accept" | "offer" | "reject",
+  offerRate?: number,
+  message?: string
+) {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return { success: false, message: "Please login again." };
+  }
+
+  if (!loadId || !["accept", "offer", "reject"].includes(action)) {
+    return { success: false, message: "Invalid negotiation request." };
+  }
+
+  if (
+    action === "offer" &&
+    (typeof offerRate !== "number" ||
+      !Number.isFinite(offerRate) ||
+      offerRate <= 0)
+  ) {
+    return { success: false, message: "Enter a valid offer rate." };
+  }
+
+  const { error } = await supabase.rpc("company_respond_to_rate", {
+    p_load_id: loadId,
+    p_action: action,
+    p_offer_rate: action === "offer" ? offerRate : null,
+    p_message: message?.trim() || null,
+  });
+
+  if (error) {
+    return { success: false, message: error.message };
+  }
+
+  revalidatePath("/company");
+  revalidatePath("/admin/loads");
+  revalidatePath("/admin");
+
+  return {
+    success: true,
+    message:
+      action === "accept"
+        ? "HK LOADX rate accepted. Final rate agreed."
+        : action === "offer"
+          ? "Your counter offer has been sent to HK LOADX."
+          : "Rate offer rejected.",
+  };
 }

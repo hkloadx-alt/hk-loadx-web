@@ -34,9 +34,53 @@ export async function setCompanyRate(
     return { success: false, message: "Enter a valid rate greater than zero." };
   }
 
+  const { error } = await supabase.rpc("admin_set_initial_rate", {
+    p_load_id: loadId,
+    p_rate: rateValue,
+    p_message: null,
+  });
+
+  if (error) {
+    return { success: false, message: error.message };
+  }
+
+  revalidatePath("/admin/loads");
+  revalidatePath("/admin");
+  revalidatePath("/company");
+
+  return { success: true, message: "Initial company quote sent successfully." };
+}
+export async function assignDriverToLoad(
+  loadId: string,
+  driverUserId: string,
+  vehicleId: string,
+  allowVehicleTypeOverride: boolean = false
+) {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return { success: false, message: "Please login again." };
+  }
+
+  const { data: isAdmin, error: adminError } =
+    await supabase.rpc("is_hkloadx_admin");
+
+  if (adminError || isAdmin !== true) {
+    return { success: false, message: "Admin access required." };
+  }
+
+  if (!loadId || !driverUserId || !vehicleId) {
+    return { success: false, message: "Invalid assignment details." };
+  }
+
   const { data: load, error: loadError } = await supabase
     .from("loads")
-    .select("id, assigned_to")
+    .select("id, truck_type, weight, final_company_rate, rate_negotiation_status, status, assigned_to, assigned_vehicle_id")
     .eq("id", loadId)
     .maybeSingle();
 
@@ -44,18 +88,114 @@ export async function setCompanyRate(
     return { success: false, message: "Transport order not found." };
   }
 
-  if (load.assigned_to) {
+  if (
+    load.assigned_to ||
+    load.assigned_vehicle_id ||
+    load.status !== "pending"
+  ) {
+    return { success: false, message: "This order is not available for assignment." };
+  }
+
+  if (
+    load.rate_negotiation_status !== "agreed" ||
+    load.final_company_rate === null ||
+    load.final_company_rate <= 0
+  ) {
     return {
       success: false,
-      message: "Rate cannot be changed after driver assignment.",
+      message: "The company and HK LOADX must agree on the final rate before driver assignment.",
     };
+  }
+
+  const weightText = (load.weight || "").trim().toLowerCase();
+  const weightMatch = weightText.match(/^(\d+(?:\.\d+)?)\s*(?:t|ton|tons|tonne|tonnes)?$/);
+  const requiredWeight = weightMatch ? Number(weightMatch[1]) : NaN;
+
+  if (
+    !Number.isFinite(requiredWeight) ||
+    requiredWeight <= 0 ||
+    !load.truck_type?.trim()
+  ) {
+    return {
+      success: false,
+      message: "Truck type or numeric load weight needs review before assignment.",
+    };
+  }
+
+  const { data: driver, error: driverError } = await supabase
+    .from("drivers")
+    .select(`
+      id,
+      user_id,
+      availability,
+      verification_status,
+      account_status,
+      vehicles (
+        id,
+        vehicle_type,
+        capacity_tonnes,
+        verification_status
+      )
+    `)
+    .eq("user_id", driverUserId)
+    .maybeSingle();
+
+  if (driverError || !driver) {
+    return { success: false, message: "Driver not found." };
+  }
+
+  if (
+    driver.verification_status !== "approved" ||
+    driver.account_status !== "active" ||
+    driver.availability !== true
+  ) {
+    return { success: false, message: "Driver is not approved, active and available." };
+  }
+
+  const vehicles = Array.isArray(driver.vehicles)
+    ? driver.vehicles
+    : driver.vehicles
+      ? [driver.vehicles]
+      : [];
+
+  const vehicle = vehicles.find((item) => item.id === vehicleId);
+
+  if (!vehicle || vehicle.verification_status !== "approved") {
+    return { success: false, message: "Approved vehicle not found for this driver." };
+  }
+
+  if (
+    vehicle.vehicle_type.trim().toLowerCase() !==
+      load.truck_type.trim().toLowerCase() &&
+    allowVehicleTypeOverride !== true
+  ) {
+    return {
+      success: false,
+      message: "Vehicle truck type does not match. Use Manual Compatible mode after checking suitability.",
+    };
+  }
+
+  if (
+    vehicle.capacity_tonnes === null ||
+    vehicle.capacity_tonnes < requiredWeight
+  ) {
+    return { success: false, message: "Vehicle capacity is insufficient for this order." };
   }
 
   const { data: updatedLoad, error: updateError } = await supabase
     .from("loads")
-    .update({ company_rate: rateValue })
+    .update({
+      assigned_to: driverUserId,
+      assigned_vehicle_id: vehicleId,
+      status: "assigned",
+      driver_response: "pending",
+      driver_response_at: null,
+    })
     .eq("id", loadId)
+    .eq("status", "pending")
     .is("assigned_to", null)
+    .is("assigned_vehicle_id", null)
+    .not("final_company_rate", "is", null)
     .select("id")
     .maybeSingle();
 
@@ -66,12 +206,73 @@ export async function setCompanyRate(
   if (!updatedLoad) {
     return {
       success: false,
-      message: "Rate was not saved. The order may have been assigned to a driver.",
+      message: "Assignment was not saved. Please refresh and check the order.",
     };
   }
 
   revalidatePath("/admin/loads");
   revalidatePath("/admin");
+  revalidatePath("/driver");
 
-  return { success: true, message: "Company rate saved successfully." };
+  return { success: true, message: "Driver assigned successfully. Awaiting driver response." };
+}
+
+export async function adminRespondToCompanyOffer(
+  loadId: string,
+  action: "accept" | "counter" | "reject",
+  rate?: number,
+  message?: string
+) {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return { success: false, message: "Please login again." };
+  }
+
+  const { data: isAdmin, error: adminError } =
+    await supabase.rpc("is_hkloadx_admin");
+
+  if (adminError || isAdmin !== true) {
+    return { success: false, message: "Admin access required." };
+  }
+
+  if (!loadId || !["accept", "counter", "reject"].includes(action)) {
+    return { success: false, message: "Invalid negotiation action." };
+  }
+
+  if (action === "counter" &&
+    (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0)
+  ) {
+    return { success: false, message: "Enter a valid counter rate." };
+  }
+
+  const { error } = await supabase.rpc("admin_respond_to_company_offer", {
+    p_load_id: loadId,
+    p_action: action,
+    p_rate: action === "counter" ? rate : null,
+    p_message: message?.trim() || null,
+  });
+
+  if (error) {
+    return { success: false, message: error.message };
+  }
+
+  revalidatePath("/admin/loads");
+  revalidatePath("/admin");
+  revalidatePath("/company");
+
+  return {
+    success: true,
+    message:
+      action === "accept"
+        ? "Company offer accepted. Final rate agreed."
+        : action === "counter"
+          ? "Counter rate sent to company."
+          : "Company offer rejected.",
+  };
 }

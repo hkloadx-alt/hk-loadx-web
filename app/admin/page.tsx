@@ -109,15 +109,25 @@ export default async function AdminDashboard() {
         {/* Dashboard Statistics */}
         <section className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
           {stats.map((stat) => (
-            <div
-              key={stat.title}
-              className="rounded-xl border border-[#d4af57]/30 bg-[#10233b] p-5 shadow-lg transition hover:-translate-y-1 hover:border-[#d4af57]"
-            >
-              <p className="text-sm text-gray-400">{stat.title}</p>
-              <p className="mt-3 text-3xl font-bold text-[#d4af57]">
-                {stat.value}
-              </p>
-            </div>
+            stat.title === "Pending Loads" ? (
+              <Link
+                key={stat.title}
+                href="/admin/loads"
+                className="block rounded-xl border border-[#d4af57]/30 bg-[#10233b] p-5 shadow-lg transition hover:-translate-y-1 hover:border-[#d4af57] hover:bg-[#163451]"
+              >
+                <p className="text-sm text-gray-400">{stat.title}</p>
+                <p className="mt-3 text-3xl font-bold text-[#d4af57]">{stat.value}</p>
+                <p className="mt-2 text-xs text-[#d4af57]">View Pending Loads →</p>
+              </Link>
+            ) : (
+              <div
+                key={stat.title}
+                className="rounded-xl border border-[#d4af57]/30 bg-[#10233b] p-5 shadow-lg transition hover:-translate-y-1 hover:border-[#d4af57]"
+              >
+                <p className="text-sm text-gray-400">{stat.title}</p>
+                <p className="mt-3 text-3xl font-bold text-[#d4af57]">{stat.value}</p>
+              </div>
+            )
           ))}
         </section>
 

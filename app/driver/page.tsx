@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "../../lib/supabase/server";
 import VehicleRegistrationForm from "./VehicleRegistrationForm";
+import AssignedLoads from "./AssignedLoads";
 export const instant = false;
 async function logout() {
   "use server";
@@ -55,6 +56,23 @@ export default async function DriverDashboard() {
     .maybeSingle();
 
   const status = driver?.verification_status || "pending";
+  const { data: assignedLoads } = await supabase
+    .from("loads")
+    .select(`
+      id,
+      pickup_city,
+      drop_city,
+      material_type,
+      truck_type,
+      weight,
+      pickup_date,
+      final_company_rate,
+      status,
+      driver_response
+    `)
+    .eq("assigned_to", user.id)
+    .order("created_at", { ascending: false });
+
 
   return (
     <main className="min-h-screen bg-[#071426] px-4 py-10 text-white">
@@ -154,6 +172,7 @@ export default async function DriverDashboard() {
           )}
         </section>
 
+        <AssignedLoads loads={assignedLoads || []} />
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
           <h3 className="text-xl font-bold">My Vehicles</h3>
           <VehicleRegistrationForm />
