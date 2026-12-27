@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase/client";
 
@@ -25,7 +25,7 @@ export default function CompanyPayments({loads,payments,userId}:{loads:Load[];pa
  const advance=load?Number((total*load.company_advance_percent/100).toFixed(2)):0;
  const remaining=Math.max(0,total-paid);
 
- async function submit(e:React.FormEvent<HTMLFormElement>) {
+ async function submit(e:FormEvent<HTMLFormElement>) {
   e.preventDefault();
   if(!load||!receipt){setMessage("Load select kara ani payment receipt attach kara.");return;}
   const value=Number(amount);
