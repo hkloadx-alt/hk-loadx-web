@@ -14,6 +14,7 @@ type Payment = {
   amount: number;
   payment_method: string | null;
   transaction_reference: string | null;
+  receipt_document_path: string | null;
   status: string;
   payment_direction: string | null;
   payment_stage: string | null;
