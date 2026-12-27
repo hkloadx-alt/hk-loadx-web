@@ -4,6 +4,7 @@ import { createClient } from "../../lib/supabase/server";
 import OrderForm from "./OrderForm";
 import CompanyRateNegotiation from "./CompanyRateNegotiation";
 import CompanyPayments from "./CompanyPayments";
+import CompanyGuestBookings from "./CompanyGuestBookings";
 export const instant = false;
 
 async function logout() {
@@ -156,6 +157,8 @@ export default async function CompanyDashboard() {
     .eq("payment_type", "company_payment")
     .order("created_at", { ascending: false });
 
+  const { data: guestBookings, error: guestBookingsError } = await supabase.rpc("get_company_guest_bookings");
+
   type NegotiationEvent = {
     id: string;
     load_id: string;
@@ -296,6 +299,8 @@ export default async function CompanyDashboard() {
         </section>
 
         <CompanyPayments loads={(transportOrders || []).map((order) => ({ id: order.id, pickup_city: order.pickup_city, drop_city: order.drop_city, final_company_rate: order.final_company_rate, company_advance_percent: order.company_advance_percent, status: order.status }))} payments={companyPayments || []} userId={user.id} />
+
+        <CompanyGuestBookings bookings={guestBookings || []} error={guestBookingsError?.message || null} />
 
        <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
   <h3 className="text-xl font-bold text-[#d4af57]">
