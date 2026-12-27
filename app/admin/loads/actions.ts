@@ -54,7 +54,9 @@ export async function assignDriverToLoad(
   loadId: string,
   driverUserId: string,
   vehicleId: string,
-  allowVehicleTypeOverride: boolean = false
+  allowVehicleTypeOverride: boolean = false,
+  payeeType: "driver" | "transporter" = "driver",
+  transporterPayeeId?: string
 ) {
   const supabase = await createClient();
 
@@ -74,13 +76,18 @@ export async function assignDriverToLoad(
     return { success: false, message: "Admin access required." };
   }
 
-  if (!loadId || !driverUserId || !vehicleId) {
+  if (!loadId || !driverUserId || !vehicleId || !["driver", "transporter"].includes(payeeType)) {
     return { success: false, message: "Invalid assignment details." };
+  }
+  if (payeeType === "transporter") {
+    if (!transporterPayeeId) return { success: false, message: "Select the transporter payee." };
+    const { data: payee } = await supabase.from("transporter_payees").select("id").eq("id", transporterPayeeId).eq("is_active", true).maybeSingle();
+    if (!payee) return { success: false, message: "Active transporter payee not found." };
   }
 
   const { data: load, error: loadError } = await supabase
     .from("loads")
-    .select("id, truck_type, weight, final_company_rate, rate_negotiation_status, status, assigned_to, assigned_vehicle_id")
+    .select("id, truck_type, weight, final_company_rate, rate_negotiation_status, status, assigned_to, assigned_vehicle_id, payee_type, transporter_payee_id")
     .eq("id", loadId)
     .maybeSingle();
 
@@ -190,6 +197,8 @@ export async function assignDriverToLoad(
       status: "assigned",
       driver_response: "pending",
       driver_response_at: null,
+      payee_type: payeeType,
+      transporter_payee_id: payeeType === "transporter" ? transporterPayeeId : null,
     })
     .eq("id", loadId)
     .eq("status", "pending")
