@@ -1,0 +1,109 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "../../../lib/supabase/server";
+
+export async function saveGuestBookingQuote(
+  bookingId: string,
+  companyQuote: number,
+  driverPayout: number,
+  validityDays: number
+) {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { success: false, message: "Please login again." };
+
+  const { data: isAdmin, error: adminError } = await supabase.rpc("is_hkloadx_admin");
+  if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
+
+  if (!bookingId || !Number.isFinite(companyQuote) || companyQuote <= 0 ||
+      !Number.isFinite(driverPayout) || driverPayout <= 0 || driverPayout > companyQuote ||
+      !Number.isInteger(validityDays) || validityDays < 1 || validityDays > 30) {
+    return { success: false, message: "Driver payout must be positive and cannot exceed the customer quote. Check quote, payout and validity (1–30 days)." };
+  }
+
+  const quoteExpiresAt = new Date(Date.now() + validityDays * 86400000).toISOString();
+  const { data, error } = await supabase
+    .from("booking_requests")
+    .update({
+      company_quote: companyQuote,
+      driver_payout: driverPayout,
+      status: "quoted",
+      quote_expires_at: quoteExpiresAt,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", bookingId)
+    .in("status", ["pending", "quoted"])
+    .is("converted_load_id", null)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return { success: false, message: error.message };
+  if (!data) return { success: false, message: "Booking is no longer editable. Refresh and check its status." };
+
+  revalidatePath("/admin/guest-bookings");
+  return { success: true, message: "Quote and driver payout saved. Customer quote is now marked as quoted." };
+}
+
+export async function verifyAndConvertGuestBooking(input: {
+  bookingId: string;
+  dispatchWeight: number;
+  dispatchVehicleType: string;
+  businessAddress: string;
+  gstin: string;
+  insurerName: string;
+  policyNumber: string;
+  invoiceValue: number;
+  insuredValue: number;
+  policyStartDate: string;
+  policyExpiryDate: string;
+  theftCover: boolean;
+  policyDocumentPath: string;
+  companyAdvancePercent: number;
+}) {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { success: false, message: "Please login again." };
+  const { data: isAdmin, error: adminError } = await supabase.rpc("is_hkloadx_admin");
+  if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
+
+  if (!input.bookingId || !Number.isFinite(input.dispatchWeight) || input.dispatchWeight <= 0 || !input.dispatchVehicleType.trim() || input.dispatchVehicleType.toLowerCase().includes("not sure") || !input.businessAddress.trim() || !input.insurerName.trim() ||
+      !input.policyNumber.trim() || !Number.isFinite(input.invoiceValue) ||
+      !Number.isFinite(input.insuredValue) || input.invoiceValue <= 0 ||
+      input.insuredValue !== input.invoiceValue || !input.policyStartDate ||
+      !input.policyExpiryDate || !input.policyDocumentPath ||
+      ![20, 30, 50].includes(input.companyAdvancePercent)) {
+    return { success: false, message: "Complete business and insurance verification fields. Insured value must match invoice value." };
+  }
+
+  const { error: bookingUpdateError } = await supabase.from("booking_requests").update({
+    weight: input.dispatchWeight,
+    vehicle_type: input.dispatchVehicleType.trim(),
+    updated_at: new Date().toISOString(),
+  }).eq("id", input.bookingId).in("status", ["accepted", "verification_pending", "ready_for_load"]).is("converted_load_id", null);
+  if (bookingUpdateError) return { success: false, message: bookingUpdateError.message };
+
+  const { data, error } = await supabase.rpc("admin_verify_and_convert_guest_booking", {
+    p_booking_id: input.bookingId,
+    p_business_address: input.businessAddress.trim(),
+    p_gstin: input.gstin.trim() || null,
+    p_insurer_name: input.insurerName.trim(),
+    p_policy_number: input.policyNumber.trim(),
+    p_invoice_value: input.invoiceValue,
+    p_insured_value: input.insuredValue,
+    p_policy_start_date: input.policyStartDate,
+    p_policy_expiry_date: input.policyExpiryDate,
+    p_theft_cover: input.theftCover,
+    p_policy_document_path: input.policyDocumentPath,
+    p_company_advance_percent: input.companyAdvancePercent,
+  });
+  if (error) return { success: false, message: error.message };
+  const result = data as { success?: boolean; message?: string; load_id?: string } | null;
+  if (!result?.success || !result.load_id) return { success: false, message: result?.message || "Booking conversion failed." };
+
+  revalidatePath("/admin/guest-bookings");
+  revalidatePath("/admin/loads");
+  revalidatePath("/admin");
+  revalidatePath("/company");
+  return { success: true, message: result.message || "Booking converted.", loadId: result.load_id };
+}

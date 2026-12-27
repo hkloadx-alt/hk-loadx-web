@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { updateAssignedLoad } from "./actions/load";
+import { createClient } from "../../lib/supabase/client";
 
 type AssignedLoad = {
   id: string;
@@ -15,18 +16,22 @@ type AssignedLoad = {
   final_company_rate: number | null;
   status: string;
   driver_response: string | null;
+  deliveryProofStatus?: string | null;
+  deliveryProofNote?: string | null;
 };
 
 export default function AssignedLoads({
   loads,
+  userId,
 }: {
   loads: AssignedLoad[];
+  userId: string;
 }) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
 
-  async function handleAction(loadId: string, action: "accept" | "reject" | "start" | "deliver") {
+  async function handleAction(loadId: string, action: "accept" | "reject" | "start") {
     setBusyId(loadId);
     setMessage("");
 
@@ -127,13 +132,12 @@ export default function AssignedLoads({
                 )}
 
                 {load.status === "in_transit" && load.driver_response === "accepted" && (
-                  <button
-                    disabled={busyId === load.id}
-                    onClick={() => handleAction(load.id, "deliver")}
-                    className="rounded-lg bg-[#d4af57] px-4 py-2 text-sm font-semibold text-[#071426] disabled:opacity-50"
-                  >
-                    {busyId === load.id ? "Please wait..." : "Mark Delivered"}
-                  </button>
+                  <DeliveryProofForm
+                    loadId={load.id}
+                    userId={userId}
+                    proofStatus={load.deliveryProofStatus || null}
+                    adminNote={load.deliveryProofNote || null}
+                  />
                 )}
               </div>
             </div>
@@ -141,5 +145,91 @@ export default function AssignedLoads({
         </div>
       )}
     </section>
+  );
+}
+
+
+function DeliveryProofForm({ loadId, userId, proofStatus, adminNote }: {
+  loadId: string;
+  userId: string;
+  proofStatus: string | null;
+  adminNote: string | null;
+}) {
+  const router = useRouter();
+  const [receiverName, setReceiverName] = useState("");
+  const [receiverMobile, setReceiverMobile] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [receipt, setReceipt] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage("");
+    if (!photo) return setMessage("Delivery photo is required.");
+    const allowed = ["image/jpeg", "image/png", "application/pdf"];
+    if (!["image/jpeg", "image/png"].includes(photo.type) || photo.size > 10 * 1024 * 1024) {
+      return setMessage("Delivery photo must be JPG/PNG and under 10 MB.");
+    }
+    if (receipt && (!allowed.includes(receipt.type) || receipt.size > 10 * 1024 * 1024)) {
+      return setMessage("Receipt must be PDF/JPG/PNG and under 10 MB.");
+    }
+    setBusy(true);
+    const supabase = createClient();
+    const ext = (file: File) => file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : "jpg";
+    const photoPath = `${userId}/pod/${loadId}/delivery-${crypto.randomUUID()}.${ext(photo)}`;
+    const receiptPath = receipt ? `${userId}/pod/${loadId}/receipt-${crypto.randomUUID()}.${ext(receipt)}` : null;
+    try {
+      const photoUpload = await supabase.storage.from("hkloadx-private-documents").upload(photoPath, photo, { contentType: photo.type, upsert: false });
+      if (photoUpload.error) throw new Error(photoUpload.error.message);
+      if (receipt && receiptPath) {
+        const receiptUpload = await supabase.storage.from("hkloadx-private-documents").upload(receiptPath, receipt, { contentType: receipt.type, upsert: false });
+        if (receiptUpload.error) throw new Error(receiptUpload.error.message);
+      }
+      const { data, error } = await supabase.rpc("driver_submit_delivery_proof", {
+        p_load_id: loadId,
+        p_delivery_photo_path: photoPath,
+        p_receipt_document_path: receiptPath,
+        p_receiver_name: receiverName.trim(),
+        p_receiver_mobile: receiverMobile.trim(),
+      });
+      if (error) throw new Error(error.message);
+      const result = data as { success?: boolean } | null;
+      if (!result?.success) throw new Error("POD submission failed.");
+      setMessage("POD submitted. Waiting for Admin verification.");
+      router.refresh();
+    } catch (error) {
+      const paths = [photoPath, receiptPath].filter(Boolean) as string[];
+      await supabase.storage.from("hkloadx-private-documents").remove(paths);
+      setMessage(error instanceof Error ? error.message : "POD submission failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (proofStatus === "pending") {
+    return <p className="text-xs font-semibold text-amber-300">POD submitted · Admin verification pending</p>;
+  }
+  if (proofStatus === "verified") {
+    return <p className="text-xs font-semibold text-emerald-300">POD verified by Admin</p>;
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-3 w-full rounded-lg border border-amber-400/20 bg-slate-900 p-3">
+      <p className="text-sm font-bold text-amber-300">Submit Proof of Delivery (POD)</p>
+      {proofStatus === "rejected" && <p className="mt-1 text-xs text-red-300">Admin note: {adminNote || "Please resubmit clear documents."}</p>}
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <input required value={receiverName} onChange={e=>setReceiverName(e.target.value)} placeholder="Receiver full name" className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+        <input required value={receiverMobile} onChange={e=>setReceiverMobile(e.target.value)} placeholder="Receiver mobile" className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
+        <label className="text-xs text-slate-400">Delivery photo (JPG/PNG)
+          <input required type="file" accept="image/jpeg,image/png" onChange={e=>setPhoto(e.target.files?.[0] || null)} className="mt-1 block w-full text-xs" />
+        </label>
+        <label className="text-xs text-slate-400">Signed receipt (optional)
+          <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>setReceipt(e.target.files?.[0] || null)} className="mt-1 block w-full text-xs" />
+        </label>
+      </div>
+      <button type="submit" disabled={busy} className="mt-3 rounded bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 disabled:opacity-50">{busy ? "Uploading..." : "Submit POD for Verification"}</button>
+      {message && <p role="status" className="mt-2 text-xs text-amber-200">{message}</p>}
+    </form>
   );
 }

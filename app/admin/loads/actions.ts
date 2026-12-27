@@ -54,7 +54,9 @@ export async function assignDriverToLoad(
   loadId: string,
   driverUserId: string,
   vehicleId: string,
-  allowVehicleTypeOverride: boolean = false
+  allowVehicleTypeOverride: boolean = false,
+  payeeType: "driver" | "transporter" = "driver",
+  transporterPayeeId?: string
 ) {
   const supabase = await createClient();
 
@@ -74,13 +76,18 @@ export async function assignDriverToLoad(
     return { success: false, message: "Admin access required." };
   }
 
-  if (!loadId || !driverUserId || !vehicleId) {
+  if (!loadId || !driverUserId || !vehicleId || !["driver", "transporter"].includes(payeeType)) {
     return { success: false, message: "Invalid assignment details." };
+  }
+  if (payeeType === "transporter") {
+    if (!transporterPayeeId) return { success: false, message: "Select the transporter payee." };
+    const { data: payee } = await supabase.from("transporter_payees").select("id").eq("id", transporterPayeeId).eq("is_active", true).maybeSingle();
+    if (!payee) return { success: false, message: "Active transporter payee not found." };
   }
 
   const { data: load, error: loadError } = await supabase
     .from("loads")
-    .select("id, truck_type, weight, final_company_rate, rate_negotiation_status, status, assigned_to, assigned_vehicle_id")
+    .select("id, truck_type, weight, final_company_rate, rate_negotiation_status, status, assigned_to, assigned_vehicle_id, payee_type, transporter_payee_id")
     .eq("id", loadId)
     .maybeSingle();
 
@@ -190,6 +197,8 @@ export async function assignDriverToLoad(
       status: "assigned",
       driver_response: "pending",
       driver_response_at: null,
+      payee_type: payeeType,
+      transporter_payee_id: payeeType === "transporter" ? transporterPayeeId : null,
     })
     .eq("id", loadId)
     .eq("status", "pending")
@@ -275,4 +284,27 @@ export async function adminRespondToCompanyOffer(
           ? "Counter rate sent to company."
           : "Company offer rejected.",
   };
+}
+
+
+export async function reviewDeliveryProof(loadId: string, action: "verify" | "reject", adminNote: string) {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { success: false, message: "Please login again." };
+  const { data: isAdmin, error: adminError } = await supabase.rpc("is_hkloadx_admin");
+  if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
+  if (!loadId || !["verify", "reject"].includes(action)) return { success: false, message: "Invalid POD review." };
+  if (action === "reject" && adminNote.trim().length < 2) return { success: false, message: "Rejection reason is required." };
+  const { data, error } = await supabase.rpc("admin_review_delivery_proof", {
+    p_load_id: loadId,
+    p_action: action,
+    p_admin_note: adminNote.trim() || null,
+  });
+  if (error) return { success: false, message: error.message };
+  const result = data as { success?: boolean; message?: string } | null;
+  revalidatePath("/admin/loads");
+  revalidatePath("/admin");
+  revalidatePath("/driver");
+  revalidatePath("/company");
+  return { success: result?.success === true, message: result?.message || "POD review completed." };
 }

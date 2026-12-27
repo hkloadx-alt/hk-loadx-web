@@ -4,6 +4,7 @@ export const instant = false;
 import { redirect } from "next/navigation";
 import { createClient } from "../../../lib/supabase/server";
 import LoadFilters from "./LoadFilters";
+import DeliveryProofManager from "./DeliveryProofManager";
 
 export default async function LoadsPage() {
   const supabase = await createClient();
@@ -46,6 +47,8 @@ export default async function LoadsPage() {
       driver_response_at,
       assigned_to,
       assigned_vehicle_id,
+      payee_type,
+      transporter_payee_id,
       created_at,
       companies (
         company_name,
@@ -55,6 +58,32 @@ export default async function LoadsPage() {
     .order("created_at", { ascending: false });
 
   const loadRows = loads || [];
+
+  const { data: pendingProofRows } = await supabase
+    .from("load_delivery_proofs")
+    .select("load_id, driver_user_id, delivery_photo_path, receipt_document_path, receiver_name, receiver_mobile, submitted_at, verification_status, admin_note")
+    .eq("verification_status", "pending")
+    .order("submitted_at", { ascending: true });
+
+  const proofDriverIds = [...new Set((pendingProofRows || []).map((proof) => proof.driver_user_id))];
+  const { data: proofProfiles } = proofDriverIds.length
+    ? await supabase.from("profiles").select("id, full_name").in("id", proofDriverIds)
+    : { data: [] };
+  const proofProfileById = new Map((proofProfiles || []).map((profile) => [profile.id, profile.full_name]));
+  const proofLoads = await Promise.all((pendingProofRows || []).map(async (proof) => {
+    const load = loadRows.find((item) => item.id === proof.load_id);
+    const photo = await supabase.storage.from("hkloadx-private-documents").createSignedUrl(proof.delivery_photo_path, 300);
+    const receipt = proof.receipt_document_path
+      ? await supabase.storage.from("hkloadx-private-documents").createSignedUrl(proof.receipt_document_path, 300)
+      : null;
+    return {
+      ...proof,
+      route: load ? `${load.pickup_city} → ${load.drop_city}` : "Load details unavailable",
+      driverName: proofProfileById.get(proof.driver_user_id) || "Driver",
+      photoUrl: photo.data?.signedUrl || null,
+      receiptUrl: receipt?.data?.signedUrl || null,
+    };
+  }));
 
   type NegotiationEvent = {
     id: string;
@@ -125,6 +154,12 @@ export default async function LoadsPage() {
       ? assignedVehiclesById.get(load.assigned_vehicle_id) || null
       : null,
   }));
+  const { data: transporterPayees } = await supabase
+    .from("transporter_payees")
+    .select("id, transporter_name, is_active")
+    .eq("is_active", true)
+    .order("transporter_name", { ascending: true });
+
   const { data: eligibleDrivers } = await supabase
     .from("drivers")
     .select(`
@@ -209,7 +244,8 @@ export default async function LoadsPage() {
               ))}
             </div>
 
-            <LoadFilters loads={loadsWithAssignmentDetails} drivers={driversWithProfiles} />
+            <DeliveryProofManager proofs={proofLoads} />
+          <LoadFilters loads={loadsWithAssignmentDetails} drivers={driversWithProfiles} transporterPayees={transporterPayees || []} />
           </>
         )}
       </div>

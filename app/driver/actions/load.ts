@@ -3,13 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "../../../lib/supabase/server";
 
-type DriverLoadAction = "accept" | "reject" | "start" | "deliver";
+type DriverLoadAction = "accept" | "reject" | "start";
 
 export async function updateAssignedLoad(
   loadId: string,
   action: DriverLoadAction
 ) {
-  if (!loadId || !["accept", "reject", "start", "deliver"].includes(action)) {
+  if (!loadId || !["accept", "reject", "start"].includes(action)) {
     return { success: false, message: "Invalid load or action." };
   }
 
@@ -42,8 +42,7 @@ export async function updateAssignedLoad(
     message:
       action === "accept" ? "Load accepted successfully."
       : action === "reject" ? "Load rejected. Admin can reassign it."
-      : action === "start" ? "Trip started successfully."
-      : "Delivery marked successfully.",
+      : "Trip started successfully.",
     data,
   };
 }
