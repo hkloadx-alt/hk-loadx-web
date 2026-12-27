@@ -66,7 +66,24 @@ export default function RequestQuotePage() {
             </label>
             <label className="text-sm font-semibold text-slate-200">
               Vehicle Type
-              <input className={fieldClass + " mt-2"} name="vehicle_type" maxLength={120} placeholder="e.g. 32 ft container" />
+              <select className={fieldClass + " mt-2"} name="vehicle_type" defaultValue="">
+                <option value="">Select vehicle type</option>
+                <option value="Pickup / Tata Ace">Pickup / Tata Ace</option>
+                <option value="14 ft">14 ft</option>
+                <option value="17 ft">17 ft</option>
+                <option value="19 ft">19 ft</option>
+                <option value="20 ft">20 ft</option>
+                <option value="22 ft">22 ft</option>
+                <option value="24 ft">24 ft</option>
+                <option value="28 ft">28 ft</option>
+                <option value="32 ft SXL">32 ft SXL</option>
+                <option value="32 ft MXL">32 ft MXL</option>
+                <option value="Container">Container</option>
+                <option value="Trailer">Trailer</option>
+                <option value="Tanker">Tanker</option>
+                <option value="Tipper">Tipper</option>
+                <option value="Other / Not sure">Other / Not sure</option>
+              </select>
             </label>
             <label className="text-sm font-semibold text-slate-200">
               Preferred Pickup Date
