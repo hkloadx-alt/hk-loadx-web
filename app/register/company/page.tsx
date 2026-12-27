@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "../../../lib/supabase/client";
 
@@ -12,6 +12,11 @@ export default function CompanyRegistrationPage() {
   const [contactPerson, setContactPerson] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+
+  useEffect(() => {
+    const prefilledEmail = new URLSearchParams(window.location.search).get("email");
+    if (prefilledEmail) setEmail(prefilledEmail.trim().toLowerCase());
+  }, []);
   const [password, setPassword] = useState("");
   const [gstin, setGstin] = useState("");
   const [address, setAddress] = useState("");
