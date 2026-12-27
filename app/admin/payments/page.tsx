@@ -50,7 +50,7 @@ export default async function AdminPaymentsPage() {
       : payment.payment_type === "transporter_settlement"
         ? payeeById.get(payment.transporter_payee_id) || "Transporter"
         : companyById.get(payment.company_id) || "Company";
-    const receiptResult = payment.receipt_document_path
+    const receiptResult = payment.payment_type === "company_payment" && payment.payment_direction === "incoming" && payment.receipt_document_path
       ? await supabase.storage.from("hkloadx-private-documents").createSignedUrl(payment.receipt_document_path, 300)
       : null;
     return {
