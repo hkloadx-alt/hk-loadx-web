@@ -276,3 +276,26 @@ export async function adminRespondToCompanyOffer(
           : "Company offer rejected.",
   };
 }
+
+
+export async function reviewDeliveryProof(loadId: string, action: "verify" | "reject", adminNote: string) {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { success: false, message: "Please login again." };
+  const { data: isAdmin, error: adminError } = await supabase.rpc("is_hkloadx_admin");
+  if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
+  if (!loadId || !["verify", "reject"].includes(action)) return { success: false, message: "Invalid POD review." };
+  if (action === "reject" && adminNote.trim().length < 2) return { success: false, message: "Rejection reason is required." };
+  const { data, error } = await supabase.rpc("admin_review_delivery_proof", {
+    p_load_id: loadId,
+    p_action: action,
+    p_admin_note: adminNote.trim() || null,
+  });
+  if (error) return { success: false, message: error.message };
+  const result = data as { success?: boolean; message?: string } | null;
+  revalidatePath("/admin/loads");
+  revalidatePath("/admin");
+  revalidatePath("/driver");
+  revalidatePath("/company");
+  return { success: result?.success === true, message: result?.message || "POD review completed." };
+}
