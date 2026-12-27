@@ -41,6 +41,8 @@ type Load = {
   driver_response_at: string | null;
   assigned_to: string | null;
   assigned_vehicle_id: string | null;
+  payee_type: string | null;
+  transporter_payee_id: string | null;
   assignedDriver: {
     full_name: string | null;
     phone: string | null;
@@ -76,12 +78,16 @@ type EligibleDriver = {
   vehicles: DriverVehicle[];
 };
 
+type TransporterPayee = { id: string; transporter_name: string; is_active: boolean };
+
 export default function LoadFilters({
   loads,
   drivers,
+  transporterPayees,
 }: {
   loads: Load[];
   drivers: EligibleDriver[];
+  transporterPayees: TransporterPayee[];
 }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
@@ -90,6 +96,8 @@ export default function LoadFilters({
   const [manualAssignment, setManualAssignment] = useState<Record<string, boolean>>({});
   const [assigningLoadId, setAssigningLoadId] = useState<string | null>(null);
   const [counterRates, setCounterRates] = useState<Record<string, string>>({});
+  const [selectedPayeeTypes, setSelectedPayeeTypes] = useState<Record<string, "driver" | "transporter">>({});
+  const [selectedTransporterPayees, setSelectedTransporterPayees] = useState<Record<string, string>>({});
   const router = useRouter();
 
   const filteredLoads = useMemo(() => {
@@ -370,6 +378,27 @@ export default function LoadFilters({
       </p>
     )}
 
+    <label className="block text-[11px] text-slate-400">Payout recipient
+      <select
+        value={selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver")}
+        onChange={(event) => setSelectedPayeeTypes((current) => ({ ...current, [load.id]: event.target.value as "driver" | "transporter" }))}
+        className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white"
+      >
+        <option value="driver">Driver</option>
+        <option value="transporter">Transporter</option>
+      </select>
+    </label>
+    {(selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver")) === "transporter" && (
+      <select
+        value={selectedTransporterPayees[load.id] || load.transporter_payee_id || ""}
+        onChange={(event) => setSelectedTransporterPayees((current) => ({ ...current, [load.id]: event.target.value }))}
+        className="w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white"
+      >
+        <option value="">Select active transporter payee</option>
+        {transporterPayees.map((payee) => <option key={payee.id} value={payee.id}>{payee.transporter_name}</option>)}
+      </select>
+    )}
+
     <select
       value={selectedVehicles[load.id] || ""}
       onChange={(event) =>
@@ -399,17 +428,21 @@ export default function LoadFilters({
 
     <button
       type="button"
-      disabled={!selectedVehicles[load.id] || load.rate_negotiation_status !== "agreed" || !load.final_company_rate || assigningLoadId === load.id}
+      disabled={!selectedVehicles[load.id] || load.rate_negotiation_status !== "agreed" || !load.final_company_rate || assigningLoadId === load.id || ((selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver")) === "transporter" && !(selectedTransporterPayees[load.id] || load.transporter_payee_id))}
       onClick={async () => {
         const [driverUserId, vehicleId] = (selectedVehicles[load.id] || "").split("|");
         if (!driverUserId || !vehicleId) return;
         setAssigningLoadId(load.id);
         try {
+          const payeeType = selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver");
+          const transporterPayeeId = selectedTransporterPayees[load.id] || load.transporter_payee_id || undefined;
           const result = await assignDriverToLoad(
             load.id,
             driverUserId,
             vehicleId,
-            manualAssignment[load.id] === true
+            manualAssignment[load.id] === true,
+            payeeType,
+            transporterPayeeId
           );
           alert(result.message);
           if (result.success) {
