@@ -93,7 +93,7 @@ export default function GuestQuoteForm() {
     }
 
     setBusy(true);
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from("booking_requests")
       .insert(payload);
     await supabase.auth.signOut();
