@@ -15,6 +15,7 @@ type Payment = {
   payment_method: string | null;
   transaction_reference: string | null;
   receipt_document_path: string | null;
+  receiptUrl: string | null;
   status: string;
   payment_direction: string | null;
   payment_stage: string | null;
@@ -180,7 +181,7 @@ export default function PaymentManager({
                     <p>{payment.payment_method || "—"}</p>
                     <p className="text-xs text-slate-400">{payment.transaction_reference || "—"}</p>
                   </td>
-                  <td className="max-w-48 break-all p-3 text-xs text-slate-400">{payment.receipt_document_path || "Not attached"}</td>
+                  <td className="p-3 text-xs">{payment.receiptUrl ? <a href={payment.receiptUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-yellow-300 underline underline-offset-4">View receipt</a> : payment.receipt_document_path ? <span className="text-amber-300">Receipt unavailable</span> : <span className="text-slate-500">Not attached</span>}</td>
                   <td className="w-64 p-3">
                     <textarea
                       value={notes[payment.id] || ""}
