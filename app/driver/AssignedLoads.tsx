@@ -31,7 +31,7 @@ export default function AssignedLoads({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
 
-  async function handleAction(loadId: string, action: "accept" | "reject" | "start" | "deliver") {
+  async function handleAction(loadId: string, action: "accept" | "reject" | "start") {
     setBusyId(loadId);
     setMessage("");
 
