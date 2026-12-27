@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "../../lib/supabase/server";
 import OrderForm from "./OrderForm";
 import CompanyRateNegotiation from "./CompanyRateNegotiation";
+import CompanyPayments from "./CompanyPayments";
 export const instant = false;
 
 async function logout() {
@@ -138,6 +139,7 @@ export default async function CompanyDashboard() {
       pickup_date,
       company_rate,
       final_company_rate,
+      company_advance_percent,
       company_offer_rate,
       rate_negotiation_status,
       negotiation_rounds,
@@ -145,6 +147,13 @@ export default async function CompanyDashboard() {
       created_at
     `)
     .eq("company_id", company.id)
+    .order("created_at", { ascending: false });
+
+  const { data: companyPayments } = await supabase
+    .from("payments")
+    .select("id, load_id, amount, status, payment_stage, created_at")
+    .eq("company_id", company.id)
+    .eq("payment_type", "company_payment")
     .order("created_at", { ascending: false });
 
   type NegotiationEvent = {
@@ -333,6 +342,8 @@ export default async function CompanyDashboard() {
             )}
           </div>
 </section>
+
+        <CompanyPayments loads={(transportOrders || []).map((order) => ({ id: order.id, pickup_city: order.pickup_city, drop_city: order.drop_city, final_company_rate: order.final_company_rate, company_advance_percent: order.company_advance_percent }))} payments={companyPayments || []} userId={user.id} />
 
         <p className="mt-8 text-center text-xs text-gray-500">
           Connecting India. Delivering Trust.
