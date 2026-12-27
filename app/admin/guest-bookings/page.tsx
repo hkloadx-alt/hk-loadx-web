@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "../../../lib/supabase/server";
 import GuestBookingQuoteEditor from "./GuestBookingQuoteEditor";
+import GuestBookingVerification from "./GuestBookingVerification";
 
 export const instant = false;
 
@@ -22,6 +23,7 @@ type GuestBooking = {
   driver_payout: number | null;
   status: string;
   quote_expires_at: string | null;
+  converted_load_id: string | null;
   created_at: string;
 };
 
@@ -38,7 +40,7 @@ export default async function GuestBookingsPage() {
 
   const { data, error } = await supabase
     .from("booking_requests")
-    .select("id, booking_reference, company_name, contact_person, mobile, email, pickup_city, destination_city, goods_type, weight, vehicle_type, pickup_date, company_quote, driver_payout, status, quote_expires_at, created_at")
+    .select("id, booking_reference, company_name, contact_person, mobile, email, pickup_city, destination_city, goods_type, weight, vehicle_type, pickup_date, company_quote, driver_payout, status, quote_expires_at, converted_load_id, created_at")
     .order("created_at", { ascending: false });
 
   const bookings = (data || []) as GuestBooking[];
@@ -108,6 +110,12 @@ export default async function GuestBookingsPage() {
                       driverPayout={booking.driver_payout}
                       disabled={["accepted", "declined", "converted", "cancelled"].includes(booking.status)}
                     />
+                    <GuestBookingVerification bookingId={booking.id} status={booking.status} />
+                    {booking.converted_load_id && (
+                      <p className="mt-3 break-all text-xs text-emerald-300">
+                        Converted Load: {booking.converted_load_id}
+                      </p>
+                    )}
                   </article>
                 ))}
               </div>
