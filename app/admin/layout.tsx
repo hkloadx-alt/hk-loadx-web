@@ -66,6 +66,16 @@ export default function AdminLayout({
           transform: translateY(-2px);
           box-shadow: 0 0 20px rgba(250,204,21,0.3);
         }
+
+        @media (max-width: 760px) {
+          .admin-nav > div { align-items: flex-start; padding-inline: 14px; gap: 12px; }
+          .admin-nav nav { width: 100%; justify-content: flex-start; gap: 7px; }
+          .admin-nav .admin-link { min-height: 44px; padding: 9px 11px; font-size: 13px; }
+        }
+        @media (max-width: 420px) {
+          .admin-nav nav { display: flex; }
+          .admin-nav .admin-link { flex: 1 1 calc(50% - 7px); min-width: 0; white-space: normal; justify-content: center; text-align: center; }
+        }
       `}</style>
 
       <header className="admin-nav text-white">
