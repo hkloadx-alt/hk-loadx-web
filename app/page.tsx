@@ -1323,7 +1323,7 @@ export default async function Home() {
   content:"";
   position:absolute;
   inset:0;
-  background:linear-gradient(180deg,#06152a 0%,rgba(6,21,42,.88) 22%,rgba(6,21,42,.42) 36%,transparent 48%);
+  background:linear-gradient(180deg,#06152a 0%,rgba(6,21,42,.88) 22%,rgba(6,21,42,.42) 36%,transparent 48%),linear-gradient(0deg,#06152a 0%,rgba(6,21,42,.94) 7%,rgba(6,21,42,.62) 15%,rgba(6,21,42,.20) 24%,transparent 32%);
   z-index:2;
   pointer-events:none;
 }
