@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { createClient } from "../../../lib/supabase/server";
 import PaymentManager from "./PaymentManager";
 
-export const dynamic = "force-dynamic";
 
 export default async function AdminPaymentsPage() {
   const supabase = await createClient();
