@@ -44,3 +44,57 @@ export async function saveGuestBookingQuote(
   revalidatePath("/admin/guest-bookings");
   return { success: true, message: "Quote and driver payout saved. Customer quote is now marked as quoted." };
 }
+
+export async function verifyAndConvertGuestBooking(input: {
+  bookingId: string;
+  businessAddress: string;
+  gstin: string;
+  insurerName: string;
+  policyNumber: string;
+  invoiceValue: number;
+  insuredValue: number;
+  policyStartDate: string;
+  policyExpiryDate: string;
+  theftCover: boolean;
+  policyDocumentPath: string;
+  companyAdvancePercent: number;
+}) {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { success: false, message: "Please login again." };
+  const { data: isAdmin, error: adminError } = await supabase.rpc("is_hkloadx_admin");
+  if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
+
+  if (!input.bookingId || !input.businessAddress.trim() || !input.insurerName.trim() ||
+      !input.policyNumber.trim() || !Number.isFinite(input.invoiceValue) ||
+      !Number.isFinite(input.insuredValue) || input.invoiceValue <= 0 ||
+      input.insuredValue !== input.invoiceValue || !input.policyStartDate ||
+      !input.policyExpiryDate || !input.policyDocumentPath ||
+      ![20, 30, 50].includes(input.companyAdvancePercent)) {
+    return { success: false, message: "Complete business and insurance verification fields. Insured value must match invoice value." };
+  }
+
+  const { data, error } = await supabase.rpc("admin_verify_and_convert_guest_booking", {
+    p_booking_id: input.bookingId,
+    p_business_address: input.businessAddress.trim(),
+    p_gstin: input.gstin.trim() || null,
+    p_insurer_name: input.insurerName.trim(),
+    p_policy_number: input.policyNumber.trim(),
+    p_invoice_value: input.invoiceValue,
+    p_insured_value: input.insuredValue,
+    p_policy_start_date: input.policyStartDate,
+    p_policy_expiry_date: input.policyExpiryDate,
+    p_theft_cover: input.theftCover,
+    p_policy_document_path: input.policyDocumentPath,
+    p_company_advance_percent: input.companyAdvancePercent,
+  });
+  if (error) return { success: false, message: error.message };
+  const result = data as { success?: boolean; message?: string; load_id?: string } | null;
+  if (!result?.success || !result.load_id) return { success: false, message: result?.message || "Booking conversion failed." };
+
+  revalidatePath("/admin/guest-bookings");
+  revalidatePath("/admin/loads");
+  revalidatePath("/admin");
+  revalidatePath("/company");
+  return { success: true, message: result.message || "Booking converted.", loadId: result.load_id };
+}
