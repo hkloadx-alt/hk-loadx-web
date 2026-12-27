@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase/client";
 
@@ -17,6 +17,8 @@ export default function CompanyPayments({loads,payments,userId}:{loads:Load[];pa
  const [receipt,setReceipt]=useState<File|null>(null);
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState("");
+ const fileInputRef=useRef<HTMLInputElement>(null);
+ const [receiptPreview,setReceiptPreview]=useState<string|null>(null);
  const load=loads.find(x=>x.id===loadId)||null;
  const rows=payments.filter(x=>x.load_id===loadId);
  const paid=rows.filter(x=>x.status==="paid").reduce((s,x)=>s+Number(x.amount),0);
@@ -24,6 +26,27 @@ export default function CompanyPayments({loads,payments,userId}:{loads:Load[];pa
  const total=Number(load?.final_company_rate||0);
  const advance=load?Number((total*load.company_advance_percent/100).toFixed(2)):0;
  const remaining=Math.max(0,total-paid);
+
+ useEffect(()=>{
+  if(!receipt){setReceiptPreview(null);return;}
+  if(!receipt.type.startsWith("image/")){setReceiptPreview(null);return;}
+  const url=URL.createObjectURL(receipt);
+  setReceiptPreview(url);
+  return ()=>URL.revokeObjectURL(url);
+ },[receipt]);
+
+ function chooseReceipt(file:File|null) {
+  setMessage("");
+  if(!file){setReceipt(null);return;}
+  if(file.size>10*1024*1024){setMessage("File 10 MB peksha mothi aahe. Krupaya smaller file select kara.");return;}
+  if(!["application/pdf","image/jpeg","image/png"].includes(file.type)){setMessage("Fakt PDF, JPG kiwa PNG receipt upload kara.");return;}
+  setReceipt(file);
+ }
+
+ function removeReceipt() {
+  setReceipt(null);
+  if(fileInputRef.current) fileInputRef.current.value="";
+ }
 
  async function submit(e:FormEvent<HTMLFormElement>) {
   e.preventDefault();
@@ -46,7 +69,7 @@ export default function CompanyPayments({loads,payments,userId}:{loads:Load[];pa
    if(error) throw new Error(error.message);
    const result=data as {success?:boolean;message?:string}|null;
    if(!result?.success) throw new Error(result?.message||"Payment submit zhala nahi.");
-   setAmount("");setReference("");setReceipt(null);
+   setAmount("");setReference("");removeReceipt();
    setMessage(result.message||"Payment Admin verification sathi submit zhala.");
    router.refresh();
   } catch(err) {
@@ -97,9 +120,39 @@ export default function CompanyPayments({loads,payments,userId}:{loads:Load[];pa
    <label className="text-sm text-gray-300">UTR / Transaction reference
     <input required minLength={2} value={reference} onChange={e=>setReference(e.target.value)} className="mt-2 w-full rounded-lg border border-white/15 bg-[#071426] p-3 text-white" placeholder="UTR number"/>
    </label>
-   <label className="text-sm text-gray-300 sm:col-span-2">Receipt (PDF/JPG/PNG, max 10 MB)
-    <input required type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>setReceipt(e.target.files?.[0]||null)} className="mt-2 block w-full text-sm text-gray-300"/>
-   </label>
+   <div className="sm:col-span-2">
+    <div className="mb-2 flex items-center justify-between gap-3">
+     <label htmlFor="company-payment-receipt" className="text-sm font-medium text-gray-200">Payment receipt</label>
+     <span className="text-xs text-gray-400">PDF, JPG or PNG · Max 10 MB</span>
+    </div>
+    {!receipt ? (
+     <label htmlFor="company-payment-receipt" className="group flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#d4af57]/40 bg-[#071426]/80 px-5 py-7 text-center transition hover:border-[#d4af57] hover:bg-[#0a1b30]">
+      <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[#d4af57]/30 bg-[#d4af57]/10 text-2xl text-[#e8c66f]">↑</span>
+      <span className="font-semibold text-white">Click to upload receipt</span>
+      <span className="mt-1 text-xs text-gray-400">Choose a payment screenshot or PDF receipt from your device</span>
+      <input ref={fileInputRef} id="company-payment-receipt" required type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>chooseReceipt(e.target.files?.[0]||null)} className="sr-only"/>
+     </label>
+    ) : (
+     <div className="flex flex-col gap-3 rounded-xl border border-emerald-500/30 bg-[#071426] p-3 sm:flex-row sm:items-center">
+      {receiptPreview ? (
+       // eslint-disable-next-line @next/next/no-img-element
+       <img src={receiptPreview} alt="Selected receipt preview" className="h-24 w-full rounded-lg border border-white/10 object-contain bg-black/20 sm:w-32"/>
+      ) : (
+       <div className="flex h-24 w-full items-center justify-center rounded-lg border border-red-400/20 bg-red-500/10 text-2xl font-extrabold tracking-wider text-red-300 sm:w-32">PDF</div>
+      )}
+      <div className="min-w-0 flex-1">
+       <p className="break-all text-sm font-semibold text-white">{receipt.name}</p>
+       <p className="mt-1 text-xs text-gray-400">{(receipt.size/1024/1024).toFixed(2)} MB · {receipt.type==="application/pdf"?"PDF document":"Image receipt"}</p>
+       <p className="mt-2 text-xs font-medium text-emerald-300">✓ File selected and ready to upload</p>
+      </div>
+      <div className="flex shrink-0 gap-2">
+       <label htmlFor="company-payment-receipt" className="cursor-pointer rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-gray-200 hover:bg-white/5">Change</label>
+       <button type="button" onClick={removeReceipt} className="rounded-lg border border-red-400/30 px-3 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/10">Remove</button>
+      </div>
+      <input ref={fileInputRef} id="company-payment-receipt" required={!receipt} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>chooseReceipt(e.target.files?.[0]||null)} className="sr-only"/>
+     </div>
+    )}
+   </div>
    {message&&<p className="text-sm text-amber-200 sm:col-span-2">{message}</p>}
    <div className="sm:col-span-2"><button disabled={busy||!load||pending||remaining<=0} className="rounded-lg bg-[#d4af57] px-5 py-3 font-bold text-[#071426] disabled:opacity-40">{busy?"Submitting...":"Submit Payment for Verification"}</button></div>
   </form>
