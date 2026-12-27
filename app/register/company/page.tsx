@@ -2,11 +2,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "../../../lib/supabase/client";
 
 export default function CompanyRegistrationPage() {
   const supabase = createClient();
+  const router = useRouter();
 
   const [companyName, setCompanyName] = useState("");
   const [contactPerson, setContactPerson] = useState("");
@@ -86,7 +88,9 @@ export default function CompanyRegistrationPage() {
         });
         if (registrationError) throw registrationError;
 
-        setMessage("Company registration submitted successfully! Your verified email is linked to the accepted quote. Please wait for HK LOADX Admin verification and approval.");
+        setMessage("Company account activated successfully. Your accepted quote is now linked to your Company Dashboard.");
+        router.replace("/company");
+        router.refresh();
         setCompanyName("");
         setContactPerson("");
         setPhone("");
@@ -123,7 +127,7 @@ export default function CompanyRegistrationPage() {
       if (error) throw error;
 
       setMessage(
-        "Registration submitted successfully! Please check your email and confirm your email address. Your company account is pending verification and approval by HK LOADX Admin."
+        "Registration submitted successfully! Please check your email and confirm your email address. After email verification, you can log in directly to your Company Dashboard. No Admin approval is required."
       );
 
       setCompanyName("");
