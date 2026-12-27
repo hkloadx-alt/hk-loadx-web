@@ -30,7 +30,6 @@ export default function GuestQuoteForm() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [submittedReference, setSubmittedReference] = useState("");
-  const [submittedReference, setSubmittedReference] = useState("");
 
   async function sendOtp() {
     setMessage("");
@@ -212,13 +211,6 @@ export default function GuestQuoteForm() {
             Email verification is required. Your mobile number is recorded but is not OTP-verified.
           </p>
           {message && <p role="status" className="mt-3 text-center text-sm text-amber-200">{message}</p>}
-          {submittedReference && (
-            <div className="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-950/30 p-4 text-center">
-              <p className="text-xs text-emerald-200">Your Booking Reference</p>
-              <p className="mt-1 text-xl font-black tracking-wider text-emerald-300">{submittedReference}</p>
-              <a href={`/request-quote/track?ref=${encodeURIComponent(submittedReference)}`} className="mt-3 inline-block rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-slate-950">Track / Respond to Quote</a>
-            </div>
-          )}
           {submittedReference && (
             <div className="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-950/30 p-4 text-center">
               <p className="text-xs text-emerald-200">Your Booking Reference</p>
