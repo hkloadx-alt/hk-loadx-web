@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase/client";
 
-type Load = { id:string; pickup_city:string; drop_city:string; final_company_rate:number|null; company_advance_percent:number };
+type Load = { id:string; pickup_city:string; drop_city:string; final_company_rate:number|null; company_advance_percent:number; status:string };
 type Payment = { load_id:string; amount:number; status:string; payment_stage:string|null };
 const money=(n:number)=>`₹${n.toLocaleString("en-IN",{maximumFractionDigits:2})}`;
 
@@ -108,7 +108,7 @@ export default function CompanyPayments({loads,payments,userId}:{loads:Load[];pa
    </div>}
    <label className="text-sm text-gray-300">Payment stage
     <select value={stage} onChange={e=>{const next=e.target.value as typeof stage;setStage(next);setAmount(next==="balance"?remaining.toFixed(2):next==="full"?total.toFixed(2):"");}} className="mt-2 w-full rounded-lg border border-white/15 bg-[#071426] p-3 text-white">
-     <option value="advance" disabled={paid>0}>Advance</option><option value="balance" disabled={paid<=0}>Balance</option><option value="full" disabled={paid>0}>Full payment</option>
+     <option value="advance" disabled={paid>0}>Advance</option><option value="balance" disabled={paid<=0||load?.status!=="delivered"}>Balance (after verified delivery)</option><option value="full" disabled={paid>0}>Full payment</option>
     </select>
    </label>
    <label className="text-sm text-gray-300">Amount (INR)
