@@ -112,3 +112,130 @@ img {
   box-shadow: 0 18px 40px rgba(0,0,0,.3),
               0 0 18px rgba(239,189,79,.12);
 }
+
+/* HK LOADX: shared responsive foundations */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body {
+  min-width: 320px;
+}
+
+main,
+section,
+article,
+form,
+header,
+footer,
+nav,
+aside,
+div {
+  min-width: 0;
+}
+
+img,
+video,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+}
+
+input,
+select,
+textarea {
+  min-width: 0;
+}
+
+p,
+h1,
+h2,
+h3,
+h4,
+td,
+th {
+  overflow-wrap: anywhere;
+}
+
+table {
+  max-width: 100%;
+}
+
+.admin-nav > div {
+  width: 100%;
+}
+
+.admin-nav nav {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.admin-nav .admin-link {
+  min-height: 44px;
+  justify-content: center;
+}
+
+@media (max-width: 760px) {
+  .admin-nav > div {
+    align-items: flex-start;
+    padding-inline: 14px;
+    gap: 12px;
+  }
+
+  .admin-nav nav {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 7px;
+  }
+
+  .admin-nav .admin-link {
+    padding: 9px 11px;
+    font-size: 13px;
+  }
+
+  main.min-h-screen {
+    padding-inline: clamp(12px, 3.5vw, 20px);
+  }
+
+  .overflow-x-auto {
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .admin-nav .admin-link {
+    flex: 1 1 calc(50% - 7px);
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .admin-nav nav {
+    display: flex;
+  }
+}
+
+@media (hover: none) {
+  .lx-workflow > *:hover {
+    transform: none;
+    box-shadow: none;
+  }
+}
+
