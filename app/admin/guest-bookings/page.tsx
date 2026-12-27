@@ -110,6 +110,24 @@ export default async function GuestBookingsPage() {
                       driverPayout={booking.driver_payout}
                       disabled={["accepted", "declined", "converted", "cancelled"].includes(booking.status)}
                     />
+                    {booking.email && (
+                      <div className="mt-3 flex flex-wrap gap-3 text-xs">
+                        <a
+                          href={`/request-quote/track?ref=${encodeURIComponent(booking.booking_reference)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-amber-300 underline"
+                        >
+                          Open Customer Quote Portal
+                        </a>
+                        <a
+                          href={`mailto:${encodeURIComponent(booking.email)}?subject=${encodeURIComponent("HK LOADX transport quote " + booking.booking_reference)}&body=${encodeURIComponent("Your HK LOADX quote is ready. Open this secure page and verify your email to view and respond: " + (process.env.NEXT_PUBLIC_SITE_URL || "https://www.hkloadx.com") + "/request-quote/track?ref=" + booking.booking_reference)}`}
+                          className="font-semibold text-amber-300 underline"
+                        >
+                          Prepare Customer Email
+                        </a>
+                      </div>
+                    )}
                     <GuestBookingVerification bookingId={booking.id} status={booking.status} />
                     {booking.converted_load_id && (
                       <p className="mt-3 break-all text-xs text-emerald-300">
