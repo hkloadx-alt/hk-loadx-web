@@ -20,17 +20,17 @@ function QuoteTrackerFallback() {
 async function TrackQuoteContent({
   searchParams,
 }: {
-  searchParams: Promise<{ ref?: string }>;
+  searchParams: Promise<{ ref?: string; email?: string }>;
 }) {
   const params = await searchParams;
 
-  return <CustomerQuoteTracker initialReference={params.ref || ""} />;
+  return <CustomerQuoteTracker initialReference={params.ref || ""} initialEmail={params.email || ""} />;
 }
 
 export default function TrackQuotePage({
   searchParams,
 }: {
-  searchParams: Promise<{ ref?: string }>;
+  searchParams: Promise<{ ref?: string; email?: string }>;
 }) {
   return (
     <main className="min-h-screen bg-[#06152a] px-4 py-10 text-white sm:px-6">
