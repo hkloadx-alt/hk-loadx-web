@@ -128,7 +128,7 @@ export default async function GuestBookingsPage() {
                         </a>
                       </div>
                     )}
-                    <GuestBookingVerification bookingId={booking.id} status={booking.status} />
+                    <GuestBookingVerification bookingId={booking.id} status={booking.status} initialWeight={booking.weight} initialVehicleType={booking.vehicle_type} />
                     {booking.converted_load_id && (
                       <p className="mt-3 break-all text-xs text-emerald-300">
                         Converted Load: {booking.converted_load_id}
