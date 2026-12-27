@@ -47,6 +47,8 @@ export async function saveGuestBookingQuote(
 
 export async function verifyAndConvertGuestBooking(input: {
   bookingId: string;
+  dispatchWeight: number;
+  dispatchVehicleType: string;
   businessAddress: string;
   gstin: string;
   insurerName: string;
@@ -65,7 +67,7 @@ export async function verifyAndConvertGuestBooking(input: {
   const { data: isAdmin, error: adminError } = await supabase.rpc("is_hkloadx_admin");
   if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
 
-  if (!input.bookingId || !input.businessAddress.trim() || !input.insurerName.trim() ||
+  if (!input.bookingId || !Number.isFinite(input.dispatchWeight) || input.dispatchWeight <= 0 || !input.dispatchVehicleType.trim() || input.dispatchVehicleType.toLowerCase().includes("not sure") || !input.businessAddress.trim() || !input.insurerName.trim() ||
       !input.policyNumber.trim() || !Number.isFinite(input.invoiceValue) ||
       !Number.isFinite(input.insuredValue) || input.invoiceValue <= 0 ||
       input.insuredValue !== input.invoiceValue || !input.policyStartDate ||
@@ -73,6 +75,13 @@ export async function verifyAndConvertGuestBooking(input: {
       ![20, 30, 50].includes(input.companyAdvancePercent)) {
     return { success: false, message: "Complete business and insurance verification fields. Insured value must match invoice value." };
   }
+
+  const { error: bookingUpdateError } = await supabase.from("booking_requests").update({
+    weight: input.dispatchWeight,
+    vehicle_type: input.dispatchVehicleType.trim(),
+    updated_at: new Date().toISOString(),
+  }).eq("id", input.bookingId).in("status", ["accepted", "verification_pending", "ready_for_load"]).is("converted_load_id", null);
+  if (bookingUpdateError) return { success: false, message: bookingUpdateError.message };
 
   const { data, error } = await supabase.rpc("admin_verify_and_convert_guest_booking", {
     p_booking_id: input.bookingId,
