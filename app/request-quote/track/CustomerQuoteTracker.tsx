@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
 
 type Quote = {
@@ -17,14 +18,14 @@ type Quote = {
   status: string;
 };
 
-export default function CustomerQuoteTracker({ initialReference = "" }: { initialReference?: string }) {
+export default function CustomerQuoteTracker({ initialReference = "", initialEmail = "" }: { initialReference?: string; initialEmail?: string }) {
   const supabase = useMemo(() => createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }
   ), []);
   const [reference, setReference] = useState(initialReference);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [verified, setVerified] = useState(false);
@@ -131,7 +132,13 @@ export default function CustomerQuoteTracker({ initialReference = "" }: { initia
             </div>
           )}
           {expired && <p className="mt-3 text-sm text-red-300">This quote has expired. Please contact HK LOADX.</p>}
-          {quote.status === "accepted" && <p className="mt-3 text-sm text-emerald-300">Quote accepted. HK LOADX will complete business and insurance verification before creating your transport order.</p>}
+          {quote.status === "accepted" && (
+            <div className="mt-4 rounded-xl border border-emerald-400/25 bg-emerald-950/30 p-4">
+              <p className="text-sm text-emerald-200">Quote accepted. You can create a Company Account with this same verified email to continue the next steps from your Company Dashboard after HK LOADX approval.</p>
+              <Link href={`/register/company?email=${encodeURIComponent(email.trim().toLowerCase())}`} className="mt-3 inline-flex rounded-lg bg-amber-400 px-5 py-3 text-sm font-bold text-slate-950">Create Company Account</Link>
+              <p className="mt-2 text-xs text-slate-400">Registration is optional. You can continue using Track Quote with email OTP.</p>
+            </div>
+          )}
         </div>
       ) : null}
       {message && <p role="status" className="mt-4 text-sm text-amber-200">{message}</p>}
