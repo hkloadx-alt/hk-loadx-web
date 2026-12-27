@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
 import { verifyAndConvertGuestBooking } from "./actions";
 
-export default function GuestBookingVerification({ bookingId, status }: { bookingId: string; status: string }) {
+export default function GuestBookingVerification({ bookingId, status, initialWeight, initialVehicleType }: { bookingId: string; status: string; initialWeight: number | null; initialVehicleType: string | null }) {
   const router = useRouter();
   const [businessAddress, setBusinessAddress] = useState("");
+  const [dispatchWeight, setDispatchWeight] = useState(initialWeight?.toString() || "");
+  const [dispatchVehicleType, setDispatchVehicleType] = useState(initialVehicleType || "");
   const [gstin, setGstin] = useState("");
   const [insurerName, setInsurerName] = useState("");
   const [policyNumber, setPolicyNumber] = useState("");
@@ -35,6 +37,7 @@ export default function GuestBookingVerification({ bookingId, status }: { bookin
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
+    if (!dispatchWeight || !Number.isFinite(Number(dispatchWeight)) || Number(dispatchWeight) <= 0 || !dispatchVehicleType.trim() || dispatchVehicleType.toLowerCase().includes("not sure")) return setMessage("Enter a valid load weight and confirmed vehicle type before conversion.");
     if (!document) return setMessage("Upload the insurance policy PDF/JPG/PNG.");
     if (document.size > 10 * 1024 * 1024 || !["application/pdf", "image/jpeg", "image/png"].includes(document.type)) {
       return setMessage("Policy file must be PDF, JPG or PNG and under 10 MB.");
@@ -54,6 +57,8 @@ export default function GuestBookingVerification({ bookingId, status }: { bookin
       if (upload.error) throw new Error(upload.error.message);
       const result = await verifyAndConvertGuestBooking({
         bookingId,
+        dispatchWeight: Number(dispatchWeight),
+        dispatchVehicleType: dispatchVehicleType.trim(),
         businessAddress,
         gstin,
         insurerName,
@@ -85,6 +90,12 @@ export default function GuestBookingVerification({ bookingId, status }: { bookin
       <h3 className="text-lg font-bold text-emerald-300">Business & Goods Insurance Verification</h3>
       <p className="mt-1 text-xs text-slate-400">Admin verification required before conversion. Check original documents before confirming.</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <label className="text-xs font-semibold text-slate-400">Confirmed Load Weight (tonnes)
+          <input required type="number" min="0.01" step="0.01" value={dispatchWeight} onChange={e=>setDispatchWeight(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
+        </label>
+        <label className="text-xs font-semibold text-slate-400">Confirmed Vehicle Type
+          <input required value={dispatchVehicleType} onChange={e=>setDispatchVehicleType(e.target.value)} placeholder="e.g. 32 ft SXL" className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
+        </label>
         <label className="text-xs font-semibold text-slate-400 sm:col-span-2">Complete Business Address
           <textarea required minLength={8} value={businessAddress} onChange={e=>setBusinessAddress(e.target.value)} rows={2} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
         </label>
