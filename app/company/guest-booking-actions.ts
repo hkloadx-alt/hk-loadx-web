@@ -31,11 +31,11 @@ export async function respondToCompanyGuestQuote(
 
   if (
     companyError || !company ||
-    company.verification_status !== "approved" ||
+    company.verification_status === "rejected" ||
     company.account_status !== "active" ||
     company.email?.trim().toLowerCase() !== user.email.trim().toLowerCase()
   ) {
-    return { success: false, message: "An active, approved company account using this email is required." };
+    return { success: false, message: "An active company account using this email is required." };
   }
 
   const { data, error } = await supabase.rpc("respond_to_guest_booking_quote", {
