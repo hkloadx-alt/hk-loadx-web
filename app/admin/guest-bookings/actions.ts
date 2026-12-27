@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "../../../lib/supabase/server";
+import { sendCustomerQuoteEmail } from "../../../lib/resend";
 
 export async function saveGuestBookingQuote(
   bookingId: string,
@@ -35,14 +36,30 @@ export async function saveGuestBookingQuote(
     .eq("id", bookingId)
     .in("status", ["pending", "quoted"])
     .is("converted_load_id", null)
-    .select("id")
+    .select("id, booking_reference, email, company_name, pickup_city, destination_city")
     .maybeSingle();
 
   if (error) return { success: false, message: error.message };
   if (!data) return { success: false, message: "Booking is no longer editable. Refresh and check its status." };
 
+  let emailMessage = " Customer email was not sent because no email address is saved for this booking.";
+  if (data.email) {
+    const emailResult = await sendCustomerQuoteEmail({
+      to: data.email,
+      bookingReference: data.booking_reference,
+      companyName: data.company_name,
+      pickupCity: data.pickup_city,
+      destinationCity: data.destination_city,
+      quote: companyQuote,
+      expiresAt: quoteExpiresAt,
+    });
+    emailMessage = emailResult.sent
+      ? " Customer quote email sent."
+      : ` Quote saved, but customer email could not be sent: ${emailResult.reason}`;
+  }
+
   revalidatePath("/admin/guest-bookings");
-  return { success: true, message: "Quote and driver payout saved. Customer quote is now marked as quoted." };
+  return { success: true, message: "Quote and driver payout saved. Customer quote is now marked as quoted." + emailMessage };
 }
 
 export async function verifyAndConvertGuestBooking(input: {
