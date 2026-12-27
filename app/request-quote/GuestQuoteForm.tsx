@@ -29,6 +29,7 @@ export default function GuestQuoteForm() {
   const [verified, setVerified] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [submittedReference, setSubmittedReference] = useState("");
 
   async function sendOtp() {
     setMessage("");
@@ -93,9 +94,17 @@ export default function GuestQuoteForm() {
     }
 
     setBusy(true);
-    const { error } = await supabase
-      .from("booking_requests")
-      .insert(payload);
+    const { data, error } = await supabase.rpc("submit_guest_booking", {
+      p_company_name: payload.company_name,
+      p_contact_person: payload.contact_person,
+      p_mobile: payload.mobile,
+      p_pickup_city: payload.pickup_city,
+      p_destination_city: payload.destination_city,
+      p_goods_type: payload.goods_type,
+      p_weight: payload.weight,
+      p_vehicle_type: payload.vehicle_type,
+      p_pickup_date: payload.pickup_date || null,
+    });
     await supabase.auth.signOut();
     setBusy(false);
 
@@ -109,12 +118,15 @@ export default function GuestQuoteForm() {
       );
     }
 
+    const result = data as { booking_reference?: string } | null;
+    const reference = result?.booking_reference || "";
+    setSubmittedReference(reference);
     form.reset();
     setEmail("");
     setOtp("");
     setOtpSent(false);
     setVerified(false);
-    setMessage("Request received successfully. HK LOADX will contact you shortly.");
+    setMessage("Request received successfully. Save your booking reference to track your quote.");
   }
 
   return (
@@ -199,6 +211,13 @@ export default function GuestQuoteForm() {
             Email verification is required. Your mobile number is recorded but is not OTP-verified.
           </p>
           {message && <p role="status" className="mt-3 text-center text-sm text-amber-200">{message}</p>}
+          {submittedReference && (
+            <div className="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-950/30 p-4 text-center">
+              <p className="text-xs text-emerald-200">Your Booking Reference</p>
+              <p className="mt-1 text-xl font-black tracking-wider text-emerald-300">{submittedReference}</p>
+              <a href={`/request-quote/track?ref=${encodeURIComponent(submittedReference)}`} className="mt-3 inline-block rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-slate-950">Track / Respond to Quote</a>
+            </div>
+          )}
         </div>
       </form>
     </section>
