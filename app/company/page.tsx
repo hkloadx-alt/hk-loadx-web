@@ -78,7 +78,7 @@ export default async function CompanyDashboard() {
   const accountStatus = company.account_status || "inactive";
 
   if (
-    verificationStatus !== "approved" ||
+    verificationStatus === "rejected" ||
     accountStatus !== "active"
   ) {
     return (
@@ -104,8 +104,7 @@ export default async function CompanyDashboard() {
 
             {verificationStatus === "pending" ? (
               <p className="mt-3 text-sm text-gray-300">
-                Your registration is awaiting Admin approval.
-                You will receive access after your company is approved.
+                Your company account is being reviewed. Please contact HK LOADX support if you need assistance.
               </p>
             ) : verificationStatus === "rejected" ? (
               <p className="mt-3 text-sm text-red-300">
@@ -237,7 +236,7 @@ export default async function CompanyDashboard() {
               {verificationStatus}
             </p>
             <p className="mt-2 text-sm text-gray-400">
-              Your company has been approved by HK LOADX Admin.
+              Your email is verified and your company account is active.
             </p>
           </div>
 
