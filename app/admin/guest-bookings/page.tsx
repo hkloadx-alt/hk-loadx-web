@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "../../../lib/supabase/server";
+import GuestBookingQuoteEditor from "./GuestBookingQuoteEditor";
 
 export const instant = false;
 
@@ -101,6 +102,12 @@ export default async function GuestBookingsPage() {
                       <div><p className="text-slate-500">Driver Payout (Admin only)</p><p className="font-semibold text-sky-300">{money(booking.driver_payout)}</p></div>
                     </div>
                     <p className="mt-4 text-xs text-slate-500">Received: {new Date(booking.created_at).toLocaleString("en-IN")}</p>
+                    <GuestBookingQuoteEditor
+                      bookingId={booking.id}
+                      companyQuote={booking.company_quote}
+                      driverPayout={booking.driver_payout}
+                      disabled={["accepted", "declined", "converted", "cancelled"].includes(booking.status)}
+                    />
                   </article>
                 ))}
               </div>
