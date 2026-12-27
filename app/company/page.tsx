@@ -287,18 +287,20 @@ export default async function CompanyDashboard() {
           </div>
         </section>
 
-                <CompanyPayments loads={(transportOrders || []).map((order) => ({ id: order.id, pickup_city: order.pickup_city, drop_city: order.drop_city, final_company_rate: order.final_company_rate, company_advance_percent: order.company_advance_percent }))} payments={companyPayments || []} userId={user.id} />
+        <section className="mt-6 rounded-2xl border border-[#d4af57]/30 bg-[#10233b] p-6">
+          <h3 className="text-xl font-bold text-[#d4af57]">New Transport Order</h3>
+          <p className="mt-2 text-sm text-gray-300">Submit your new transport requirements to HK LOADX.</p>
+          <div className="mt-5">
+            <OrderForm />
+          </div>
+        </section>
+
+        <CompanyPayments loads={(transportOrders || []).map((order) => ({ id: order.id, pickup_city: order.pickup_city, drop_city: order.drop_city, final_company_rate: order.final_company_rate, company_advance_percent: order.company_advance_percent }))} payments={companyPayments || []} userId={user.id} />
 
        <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
   <h3 className="text-xl font-bold text-[#d4af57]">
     My Transport Orders
   </h3>
-
-  <p className="mt-2 text-sm text-gray-300">
-    Submit your transport requirements to HK LOADX.
-  </p>
-
-  <OrderForm />
 
           <div className="mt-6 border-t border-[#d4af57]/20 pt-5">
             <h4 className="text-lg font-semibold text-white">Submitted Requests</h4>
