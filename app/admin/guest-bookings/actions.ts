@@ -17,9 +17,9 @@ export async function saveGuestBookingQuote(
   if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
 
   if (!bookingId || !Number.isFinite(companyQuote) || companyQuote <= 0 ||
-      !Number.isFinite(driverPayout) || driverPayout <= 0 ||
+      !Number.isFinite(driverPayout) || driverPayout <= 0 || driverPayout > companyQuote ||
       !Number.isInteger(validityDays) || validityDays < 1 || validityDays > 30) {
-    return { success: false, message: "Enter valid quote, payout and validity (1–30 days)." };
+    return { success: false, message: "Driver payout must be positive and cannot exceed the customer quote. Check quote, payout and validity (1–30 days)." };
   }
 
   const quoteExpiresAt = new Date(Date.now() + validityDays * 86400000).toISOString();
