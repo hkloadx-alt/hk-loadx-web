@@ -1504,7 +1504,7 @@ export default async function Home() {
             z-index:2;
             pointer-events:none;
             background:
-              linear-gradient(180deg,#06152a 0%,rgba(6,21,42,.72) 5%,transparent 19%,transparent 78%,rgba(6,21,42,.72) 94%,#06152a 100%),
+              linear-gradient(180deg,#06152a 0%,rgba(6,21,42,.72) 5%,transparent 19%,transparent 68%,rgba(6,21,42,.38) 82%,rgba(6,21,42,.82) 94%,#06152a 100%),
               linear-gradient(90deg,#06152a 0%,rgba(6,21,42,.58) 5%,transparent 19%,transparent 81%,rgba(6,21,42,.58) 95%,#06152a 100%);
           }
         }
