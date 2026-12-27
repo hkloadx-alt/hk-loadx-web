@@ -58,7 +58,22 @@ export default function CompanyRegistrationPage() {
           throw new Error("Please use the same verified email address used for your accepted quote.");
         }
 
-        const { error: passwordError } = await supabase.auth.updateUser({ password });
+        const { error: passwordError } = await supabase.auth.updateUser({
+          password,
+          data: {
+            full_name: contactPerson.trim(),
+            phone: phone.trim(),
+            preferred_language: language,
+            account_type: "company",
+            company_name: companyName.trim(),
+            gstin: gstin.trim(),
+            address: address.trim(),
+            accepted_terms: true,
+            accepted_privacy_policy: true,
+            accepted_policies_at: new Date().toISOString(),
+            accepted_policies_version: "2026-12-19",
+          },
+        });
         if (passwordError) throw passwordError;
 
         const { error: registrationError } = await supabase.rpc("complete_guest_company_registration", {
