@@ -107,6 +107,10 @@ export default function AdminLayout({
               <span>✉</span> Enquiries
             </Link>
 
+            <Link href="/admin/guest-bookings" className="admin-link">
+              <span>▤</span> Guest Bookings
+            </Link>
+
             <Link href="/admin/payments" className="admin-link">
               <span>₹</span> Payments
             </Link>

@@ -1557,7 +1557,7 @@ export default async function Home() {
           <details className="lx-mobile-nav">
             <summary>☰ Menu</summary>
             <nav aria-label="Mobile navigation">
-              <a href="#home">Home</a><a href="#about">About</a><a href="#services">Services</a><a href="#companies">For Companies</a><a href="#drivers">For Drivers</a><a href="#tracking">Track Order</a><a href="#contact">Contact</a><a href="/login">Login</a>
+              <a href="#home">Home</a><a href="#about">About</a><a href="#services">Services</a><a href="#companies">For Companies</a><a href="#drivers">For Drivers</a><a href="#tracking">Track Order</a><a href="#contact">Contact</a><a href="/request-quote">Request a Quote</a><a href="/login">Login</a>
             </nav>
           </details>
         </div>
@@ -1585,7 +1585,7 @@ export default async function Home() {
             <div className="lx-mobile-process-step"><span className="lx-mobile-process-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h3m-3 4 2 2 4-5" /></svg></span><span>Delivery</span></div>
           </div>
           <div className="lx-hero-actions">
-            <a className="lx-btn lx-btn-gold" href="mailto:info@hkloadx.com?subject=Transport%20Enquiry">🚚 Book a Load <span>→</span></a>
+            <a className="lx-btn lx-btn-gold" href="/request-quote">🚚 Request a Quote <span>→</span></a>
             <a className="lx-btn lx-btn-outline" href="#services">◎ Explore Services</a>
           </div>
         </div>
