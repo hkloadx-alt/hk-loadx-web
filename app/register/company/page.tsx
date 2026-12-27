@@ -49,6 +49,41 @@ export default function CompanyRegistrationPage() {
     setLoading(true);
 
     try {
+      // Guest OTP verification creates an authenticated pending profile.
+      // Reuse that verified session instead of attempting a duplicate sign-up.
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+
+      if (currentUser?.email) {
+        if (currentUser.email.trim().toLowerCase() !== email.trim().toLowerCase()) {
+          throw new Error("Please use the same verified email address used for your accepted quote.");
+        }
+
+        const { error: passwordError } = await supabase.auth.updateUser({ password });
+        if (passwordError) throw passwordError;
+
+        const { error: registrationError } = await supabase.rpc("complete_guest_company_registration", {
+          p_company_name: companyName.trim(),
+          p_contact_person: contactPerson.trim(),
+          p_phone: phone.trim(),
+          p_gstin: gstin.trim(),
+          p_address: address.trim(),
+          p_language: language,
+        });
+        if (registrationError) throw registrationError;
+
+        setMessage("Company registration submitted successfully! Your verified email is linked to the accepted quote. Please wait for HK LOADX Admin verification and approval.");
+        setCompanyName("");
+        setContactPerson("");
+        setPhone("");
+        setEmail("");
+        setPassword("");
+        setGstin("");
+        setAddress("");
+        setLanguage("en");
+        setAcceptedPolicies(false);
+        return;
+      }
+
       const { error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
