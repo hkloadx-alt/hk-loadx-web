@@ -152,8 +152,8 @@ export default function GuestQuoteForm() {
           )}
           {otpSent && !verified && (
             <div className="mt-3 flex gap-2">
-              <input className="min-w-0 flex-1 rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-white" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))} placeholder="Enter OTP" />
-              <button type="button" onClick={verifyOtp} disabled={busy || otp.length < 6} className="rounded-lg bg-amber-400 px-4 py-2 font-bold text-slate-950 disabled:opacity-50">
+              <input className="min-w-0 flex-1 rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-white" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))} placeholder="Enter OTP" />
+              <button type="button" onClick={verifyOtp} disabled={busy || otp.length !== 6} className="rounded-lg bg-amber-400 px-4 py-2 font-bold text-slate-950 disabled:opacity-50">
                 {busy ? "Verifying..." : "Verify"}
               </button>
             </div>
