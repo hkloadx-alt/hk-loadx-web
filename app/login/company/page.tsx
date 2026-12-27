@@ -60,12 +60,6 @@ export default function CompanyLoginPage() {
         return;
       }
 
-      if (company.verification_status === "pending") {
-        await supabase.auth.signOut();
-        setError("Your company registration is pending Admin approval.");
-        return;
-      }
-
       if (company.verification_status === "rejected") {
         await supabase.auth.signOut();
         setError("Your company registration has been rejected. Please contact HK LOADX Admin.");
@@ -73,7 +67,7 @@ export default function CompanyLoginPage() {
       }
 
       if (
-        company.verification_status !== "approved" ||
+        company.verification_status === "rejected" ||
         company.account_status !== "active"
       ) {
         await supabase.auth.signOut();

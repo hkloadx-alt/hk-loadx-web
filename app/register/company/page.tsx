@@ -1,17 +1,24 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "../../../lib/supabase/client";
 
 export default function CompanyRegistrationPage() {
   const supabase = createClient();
+  const router = useRouter();
 
   const [companyName, setCompanyName] = useState("");
   const [contactPerson, setContactPerson] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+
+  useEffect(() => {
+    const prefilledEmail = new URLSearchParams(window.location.search).get("email");
+    if (prefilledEmail) setEmail(prefilledEmail.trim().toLowerCase());
+  }, []);
   const [password, setPassword] = useState("");
   const [gstin, setGstin] = useState("");
   const [address, setAddress] = useState("");
@@ -44,6 +51,58 @@ export default function CompanyRegistrationPage() {
     setLoading(true);
 
     try {
+      // Guest OTP verification creates an authenticated pending profile.
+      // Reuse that verified session instead of attempting a duplicate sign-up.
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+
+      if (currentUser?.email) {
+        if (currentUser.email.trim().toLowerCase() !== email.trim().toLowerCase()) {
+          throw new Error("Please use the same verified email address used for your accepted quote.");
+        }
+
+        const { error: passwordError } = await supabase.auth.updateUser({
+          password,
+          data: {
+            full_name: contactPerson.trim(),
+            phone: phone.trim(),
+            preferred_language: language,
+            account_type: "company",
+            company_name: companyName.trim(),
+            gstin: gstin.trim(),
+            address: address.trim(),
+            accepted_terms: true,
+            accepted_privacy_policy: true,
+            accepted_policies_at: new Date().toISOString(),
+            accepted_policies_version: "2026-12-19",
+          },
+        });
+        if (passwordError) throw passwordError;
+
+        const { error: registrationError } = await supabase.rpc("complete_guest_company_registration", {
+          p_company_name: companyName.trim(),
+          p_contact_person: contactPerson.trim(),
+          p_phone: phone.trim(),
+          p_gstin: gstin.trim(),
+          p_address: address.trim(),
+          p_language: language,
+        });
+        if (registrationError) throw registrationError;
+
+        setMessage("Company account activated successfully. Your accepted quote is now linked to your Company Dashboard.");
+        router.replace("/company");
+        router.refresh();
+        setCompanyName("");
+        setContactPerson("");
+        setPhone("");
+        setEmail("");
+        setPassword("");
+        setGstin("");
+        setAddress("");
+        setLanguage("en");
+        setAcceptedPolicies(false);
+        return;
+      }
+
       const { error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
@@ -68,7 +127,7 @@ export default function CompanyRegistrationPage() {
       if (error) throw error;
 
       setMessage(
-        "Registration submitted successfully! Please check your email and confirm your email address. Your company account is pending verification and approval by HK LOADX Admin."
+        "Registration submitted successfully! Please check your email and confirm your email address. After email verification, you can log in directly to your Company Dashboard. No Admin approval is required."
       );
 
       setCompanyName("");

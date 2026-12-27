@@ -4,6 +4,7 @@ import { createClient } from "../../lib/supabase/server";
 import OrderForm from "./OrderForm";
 import CompanyRateNegotiation from "./CompanyRateNegotiation";
 import CompanyPayments from "./CompanyPayments";
+import CompanyGuestBookings from "./CompanyGuestBookings";
 export const instant = false;
 
 async function logout() {
@@ -77,7 +78,7 @@ export default async function CompanyDashboard() {
   const accountStatus = company.account_status || "inactive";
 
   if (
-    verificationStatus !== "approved" ||
+    verificationStatus === "rejected" ||
     accountStatus !== "active"
   ) {
     return (
@@ -103,8 +104,7 @@ export default async function CompanyDashboard() {
 
             {verificationStatus === "pending" ? (
               <p className="mt-3 text-sm text-gray-300">
-                Your registration is awaiting Admin approval.
-                You will receive access after your company is approved.
+                Your company account is being reviewed. Please contact HK LOADX support if you need assistance.
               </p>
             ) : verificationStatus === "rejected" ? (
               <p className="mt-3 text-sm text-red-300">
@@ -155,6 +155,8 @@ export default async function CompanyDashboard() {
     .eq("company_id", company.id)
     .eq("payment_type", "company_payment")
     .order("created_at", { ascending: false });
+
+  const { data: guestBookings, error: guestBookingsError } = await supabase.rpc("get_company_guest_bookings");
 
   type NegotiationEvent = {
     id: string;
@@ -234,7 +236,7 @@ export default async function CompanyDashboard() {
               {verificationStatus}
             </p>
             <p className="mt-2 text-sm text-gray-400">
-              Your company has been approved by HK LOADX Admin.
+              Your email is verified and your company account is active.
             </p>
           </div>
 
@@ -296,6 +298,8 @@ export default async function CompanyDashboard() {
         </section>
 
         <CompanyPayments loads={(transportOrders || []).map((order) => ({ id: order.id, pickup_city: order.pickup_city, drop_city: order.drop_city, final_company_rate: order.final_company_rate, company_advance_percent: order.company_advance_percent, status: order.status }))} payments={companyPayments || []} userId={user.id} />
+
+        <CompanyGuestBookings bookings={guestBookings || []} error={guestBookingsError?.message || null} />
 
        <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
   <h3 className="text-xl font-bold text-[#d4af57]">
