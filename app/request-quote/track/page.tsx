@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import CustomerQuoteTracker from "./CustomerQuoteTracker";
 
 export const metadata: Metadata = {
@@ -8,8 +9,29 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function TrackQuotePage({ searchParams }: { searchParams: Promise<{ ref?: string }> }) {
+function QuoteTrackerFallback() {
+  return (
+    <div className="rounded-xl border border-amber-400/20 bg-[#0b2039] p-5 text-sm text-slate-300">
+      Loading your quote portal...
+    </div>
+  );
+}
+
+async function TrackQuoteContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ ref?: string }>;
+}) {
   const params = await searchParams;
+
+  return <CustomerQuoteTracker initialReference={params.ref || ""} />;
+}
+
+export default function TrackQuotePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ref?: string }>;
+}) {
   return (
     <main className="min-h-screen bg-[#06152a] px-4 py-10 text-white sm:px-6">
       <div className="mx-auto max-w-2xl">
@@ -19,7 +41,9 @@ export default async function TrackQuotePage({ searchParams }: { searchParams: P
           <h1 className="mt-3 text-3xl font-black">View & Respond to Quote</h1>
           <p className="mt-3 leading-7 text-slate-300">Enter your booking reference and verify the same email address used when submitting the booking.</p>
         </header>
-        <CustomerQuoteTracker initialReference={params.ref || ""} />
+        <Suspense fallback={<QuoteTrackerFallback />}>
+          <TrackQuoteContent searchParams={searchParams} />
+        </Suspense>
       </div>
     </main>
   );
