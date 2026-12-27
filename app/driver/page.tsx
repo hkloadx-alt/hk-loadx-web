@@ -73,6 +73,19 @@ export default async function DriverDashboard() {
     .eq("assigned_to", user.id)
     .order("created_at", { ascending: false });
 
+  const assignedLoadIds = (assignedLoads || []).map((load) => load.id);
+  const { data: deliveryProofs } = assignedLoadIds.length
+    ? await supabase
+        .from("load_delivery_proofs")
+        .select("load_id, verification_status, admin_note")
+        .in("load_id", assignedLoadIds)
+    : { data: [] };
+  const proofByLoadId = new Map((deliveryProofs || []).map((proof) => [proof.load_id, proof]));
+  const loadsWithProof = (assignedLoads || []).map((load) => ({
+    ...load,
+    deliveryProofStatus: proofByLoadId.get(load.id)?.verification_status || null,
+    deliveryProofNote: proofByLoadId.get(load.id)?.admin_note || null,
+  }));
 
   return (
     <main className="min-h-screen bg-[#071426] px-4 py-10 text-white">
@@ -172,7 +185,7 @@ export default async function DriverDashboard() {
           )}
         </section>
 
-        <AssignedLoads loads={assignedLoads || []} />
+        <AssignedLoads loads={loadsWithProof} userId={user.id} />
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
           <h3 className="text-xl font-bold">My Vehicles</h3>
           <VehicleRegistrationForm />
