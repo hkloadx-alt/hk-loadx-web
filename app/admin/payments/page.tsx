@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "../../../lib/supabase/server";
 import PaymentManager from "./PaymentManager";
 
+export const instant = false;
 
 export default async function AdminPaymentsPage() {
   const supabase = await createClient();
