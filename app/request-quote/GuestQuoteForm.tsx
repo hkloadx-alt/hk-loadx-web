@@ -95,9 +95,7 @@ export default function GuestQuoteForm() {
     setBusy(true);
     const { data, error } = await supabase
       .from("booking_requests")
-      .insert(payload)
-      .select("booking_reference")
-      .single();
+      .insert(payload);
     await supabase.auth.signOut();
     setBusy(false);
 
@@ -116,11 +114,7 @@ export default function GuestQuoteForm() {
     setOtp("");
     setOtpSent(false);
     setVerified(false);
-    setMessage(
-      "Request received successfully. Your reference is " +
-        data.booking_reference +
-        ". HK LOADX will contact you."
-    );
+    setMessage("Request received successfully. HK LOADX will contact you shortly.");
   }
 
   return (
