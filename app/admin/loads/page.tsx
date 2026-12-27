@@ -47,6 +47,8 @@ export default async function LoadsPage() {
       driver_response_at,
       assigned_to,
       assigned_vehicle_id,
+      payee_type,
+      transporter_payee_id,
       created_at,
       companies (
         company_name,
@@ -152,6 +154,12 @@ export default async function LoadsPage() {
       ? assignedVehiclesById.get(load.assigned_vehicle_id) || null
       : null,
   }));
+  const { data: transporterPayees } = await supabase
+    .from("transporter_payees")
+    .select("id, transporter_name, is_active")
+    .eq("is_active", true)
+    .order("transporter_name", { ascending: true });
+
   const { data: eligibleDrivers } = await supabase
     .from("drivers")
     .select(`
@@ -237,7 +245,7 @@ export default async function LoadsPage() {
             </div>
 
             <DeliveryProofManager proofs={proofLoads} />
-          <LoadFilters loads={loadsWithAssignmentDetails} drivers={driversWithProfiles} />
+          <LoadFilters loads={loadsWithAssignmentDetails} drivers={driversWithProfiles} transporterPayees={transporterPayees || []} />
           </>
         )}
       </div>
