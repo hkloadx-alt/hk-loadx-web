@@ -113,22 +113,22 @@ export default function GuestBookingVerification({ bookingId, status, initialWei
           </select>
         </label>
         <label className="text-xs font-semibold text-slate-400">Insurer Name (optional)
-          <input required value={insurerName} onChange={e=>setInsurerName(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
+          <input value={insurerName} onChange={e=>setInsurerName(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
         </label>
         <label className="text-xs font-semibold text-slate-400">Policy Number (optional)
-          <input required value={policyNumber} onChange={e=>setPolicyNumber(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
+          <input value={policyNumber} onChange={e=>setPolicyNumber(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
         </label>
         <label className="text-xs font-semibold text-slate-400">Goods Invoice Value (₹, optional)
-          <input required type="number" min="0.01" step="0.01" value={invoiceValue} onChange={e=>setInvoiceValue(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
+          <input type="number" min="0.01" step="0.01" value={invoiceValue} onChange={e=>setInvoiceValue(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
         </label>
         <label className="text-xs font-semibold text-slate-400">Insured Value (₹, optional — must match invoice)
-          <input required type="number" min="0.01" step="0.01" value={insuredValue} onChange={e=>setInsuredValue(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
+          <input type="number" min="0.01" step="0.01" value={insuredValue} onChange={e=>setInsuredValue(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
         </label>
         <label className="text-xs font-semibold text-slate-400">Policy Start Date (optional)
-          <input required type="date" value={policyStartDate} onChange={e=>setPolicyStartDate(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
+          <input type="date" value={policyStartDate} onChange={e=>setPolicyStartDate(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
         </label>
         <label className="text-xs font-semibold text-slate-400">Policy Expiry Date (optional)
-          <input required type="date" value={policyExpiryDate} onChange={e=>setPolicyExpiryDate(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
+          <input type="date" value={policyExpiryDate} onChange={e=>setPolicyExpiryDate(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
         </label>
         <label className="flex items-center gap-2 text-sm text-slate-300 sm:col-span-2">
           <input type="checkbox" checked={theftCover} onChange={e=>setTheftCover(e.target.checked)} className="h-4 w-4 accent-amber-400" />
