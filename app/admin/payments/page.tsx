@@ -55,17 +55,12 @@ export default async function AdminPaymentsPage() {
   const payeeById = new Map(payees.map((payee) => [payee.id, payee.transporter_name]));
   const loadById = new Map(loads.map((load) => [load.id, load]));
 
-  // Sign all visible pending company receipts in one Storage request.
+  // Sign private receipt links for all ledger rows (incoming and outgoing).
+  // The Admin page is role-gated above, and links expire after five minutes.
   const receiptPaths = Array.from(
     new Set(
       payments
-        .filter(
-          (payment) =>
-            payment.status === "pending" &&
-            payment.payment_type === "company_payment" &&
-            payment.payment_direction === "incoming" &&
-            Boolean(payment.receipt_document_path)
-        )
+        .filter((payment) => Boolean(payment.receipt_document_path))
         .map((payment) => payment.receipt_document_path as string)
     )
   );
