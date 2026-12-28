@@ -60,13 +60,19 @@ export default async function DriversPage() {
         : [],
   }));
 
+  const driverCounts = (drivers || []).reduce(
+    (counts, driver) => {
+      if (driver.verification_status === "pending") counts.pending += 1;
+      if (driver.verification_status === "approved") counts.approved += 1;
+      if (driver.verification_status === "rejected") counts.rejected += 1;
+      return counts;
+    },
+    { pending: 0, approved: 0, rejected: 0 }
+  );
   const total = drivers?.length || 0;
-  const pending =
-    drivers?.filter((d) => d.verification_status === "pending").length || 0;
-  const approved =
-    drivers?.filter((d) => d.verification_status === "approved").length || 0;
-  const rejected =
-    drivers?.filter((d) => d.verification_status === "rejected").length || 0;
+  const pending = driverCounts.pending;
+  const approved = driverCounts.approved;
+  const rejected = driverCounts.rejected;
 
   return (
     <main className="min-h-screen bg-slate-950 p-6 text-white">
