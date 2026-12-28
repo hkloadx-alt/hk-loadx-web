@@ -244,7 +244,7 @@ export default function LoadFilters({
                 const assignmentOptions = manualAssignment[load.id]
                   ? eligibleVehicles.filter(({ vehicle }) => vehicle.capacity_tonnes !== null && vehicle.capacity_tonnes > 0)
                   : loadAssignmentOptions?.matchingVehicles || [];
-                const parsedLoadWeight = Number((load.weight || "").trim().toLowerCase().match(/^(\\d+(?:\\.\\d+)?)/)?.[1]);
+                const parsedLoadWeight = Number((load.weight || "").trim().toLowerCase().match(/^(\d+(?:\.\d+)?)/)?.[1]);
 
                 return (
                   <tr
