@@ -461,10 +461,24 @@ export default function LoadFilters({
 
     <button
       type="button"
-      disabled={!selectedVehicles[load.id] || load.rate_negotiation_status !== "agreed" || !load.final_company_rate || assigningLoadId === load.id || ((selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver")) === "transporter" && !(selectedTransporterPayees[load.id] || load.transporter_payee_id))}
+      disabled={assigningLoadId === load.id}
       onClick={async () => {
+        if (load.rate_negotiation_status !== "agreed" || !load.final_company_rate || load.final_company_rate <= 0) {
+          alert("Final company rate agreement is required before assignment.");
+          return;
+        }
         const [driverUserId, vehicleId] = (selectedVehicles[load.id] || "").split("|");
-        if (!driverUserId || !vehicleId) return;
+        if (!driverUserId || !vehicleId) {
+          alert(assignmentOptions.length === 0
+            ? "No approved vehicle has sufficient capacity for this load. Check vehicle approval, load weight and capacity."
+            : "Please select a driver and vehicle first.");
+          return;
+        }
+        const currentPayeeType = selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver");
+        if (currentPayeeType === "transporter" && !(selectedTransporterPayees[load.id] || load.transporter_payee_id)) {
+          alert("Please select an active transporter payee.");
+          return;
+        }
         setAssigningLoadId(load.id);
         try {
           const payeeType = selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver");
