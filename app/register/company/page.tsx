@@ -141,9 +141,13 @@ export default function CompanyRegistrationPage() {
       setLanguage("en");
       setAcceptedPolicies(false);
     } catch (error: unknown) {
-      setErrorMessage(
-        error instanceof Error ? error.message : "Registration failed. Please try again."
-      );
+      const details =
+        error instanceof Error
+          ? error.message
+          : error && typeof error === "object" && "message" in error
+            ? String((error as { message?: unknown }).message || "")
+            : "";
+      setErrorMessage(details || "Registration failed. Please try again.");
     } finally {
       setLoading(false);
     }
