@@ -242,8 +242,9 @@ export default function LoadFilters({
 
                 const loadAssignmentOptions = assignmentOptionsByLoad.get(load.id);
                 const assignmentOptions = manualAssignment[load.id]
-                  ? loadAssignmentOptions?.capacityEligibleVehicles || []
+                  ? eligibleVehicles.filter(({ vehicle }) => vehicle.capacity_tonnes !== null && vehicle.capacity_tonnes > 0)
                   : loadAssignmentOptions?.matchingVehicles || [];
+                const parsedLoadWeight = Number((load.weight || "").trim().toLowerCase().match(/^(\\d+(?:\\.\\d+)?)/)?.[1]);
 
                 return (
                   <tr
@@ -454,7 +455,7 @@ export default function LoadFilters({
       </option>
       {assignmentOptions.map(({ driver, vehicle }) => (
         <option key={`${driver.user_id}-${vehicle.id}`} value={`${driver.user_id}|${vehicle.id}`}>
-          {(driver.profiles?.full_name || "Driver") + " - " + vehicle.registration_number + " - " + vehicle.vehicle_type + " (" + vehicle.capacity_tonnes + " T)" + (driver.availability === true ? "" : " - Unavailable")}
+          {(driver.profiles?.full_name || "Driver") + " - " + vehicle.registration_number + " - " + vehicle.vehicle_type + " (" + vehicle.capacity_tonnes + " T)" + (Number.isFinite(parsedLoadWeight) && (vehicle.capacity_tonnes || 0) < parsedLoadWeight ? " - BELOW LOAD WEIGHT" : "") + (driver.availability === true ? "" : " - Unavailable")}
         </option>
       ))}
     </select>
@@ -479,6 +480,12 @@ export default function LoadFilters({
           alert("Please select an active transporter payee.");
           return;
         }
+        const selectedVehicle = assignmentOptions.find(({ driver, vehicle }) => driver.user_id === driverUserId && vehicle.id === vehicleId)?.vehicle;
+        const capacityOverride = Boolean(manualAssignment[load.id] && selectedVehicle && Number.isFinite(parsedLoadWeight) && selectedVehicle.capacity_tonnes !== null && selectedVehicle.capacity_tonnes < parsedLoadWeight);
+        if (capacityOverride) {
+          const confirmed = window.confirm("WARNING: Selected vehicle capacity is " + selectedVehicle?.capacity_tonnes + " T, but this load is " + parsedLoadWeight + " T. This exceeds the approved vehicle capacity. Continue only if you have independently verified its safe and legal carrying capacity. Continue with override?");
+          if (!confirmed) return;
+        }
         setAssigningLoadId(load.id);
         try {
           const payeeType = selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver");
@@ -489,7 +496,8 @@ export default function LoadFilters({
             vehicleId,
             manualAssignment[load.id] === true,
             payeeType,
-            transporterPayeeId
+            transporterPayeeId,
+            capacityOverride
           );
           alert(result.message);
           if (result.success) {
