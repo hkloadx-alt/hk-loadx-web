@@ -999,6 +999,16 @@ export default async function Home() {
         @media(prefers-reduced-motion:reduce) {
           *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
         }
+
+        /* Mobile hero: keep the descriptive copy above the truck artwork */
+        @media(max-width:920px) {
+          .lx-hero-inner { padding-top:30px; }
+          .lx-hero-subtitle { margin-top:7px; }
+          .lx-hero-copy { margin-top:12px; font-size:15px; line-height:1.48; }
+        }
+        @media(max-width:560px) {
+          .lx-hero-copy { font-size:15px; line-height:1.45; }
+        }
 /* HK LOADX responsive footer layout */
 .lx-footer-inner {
   display:grid;
