@@ -40,6 +40,7 @@ type PayoutLoad = {
   transporter_payee_id: string | null;
   companyName: string;
   payeeName: string;
+  deliveryProofVerified: boolean;
 };
 
 const money = (value: number | string | null | undefined) =>
@@ -112,6 +113,16 @@ export default function PaymentManager({
   const transporterRemaining = selectedLoad?.final_transporter_rate
     ? Math.max(0, selectedLoad.final_transporter_rate - selectedOutgoing)
     : 0;
+  const deliveryVerified = selectedLoad?.status === "delivered" && selectedLoad.deliveryProofVerified;
+  const advanceLimit = selectedLoad?.final_transporter_rate && selectedLoad.company_advance_percent
+    ? selectedLoad.final_transporter_rate * selectedLoad.company_advance_percent / 100
+    : 0;
+  const advanceAllowed = Boolean(selectedLoad && selectedCompanyPaid >= companyAdvanceRequired && selectedOutgoing === 0 && advanceLimit > 0);
+  const balanceAllowed = Boolean(selectedLoad && selectedOutgoing > 0 && deliveryVerified && transporterRemaining > 0);
+  const fullAllowed = Boolean(selectedLoad && selectedOutgoing === 0 && deliveryVerified);
+  const stageAllowed = stage === "advance" ? advanceAllowed : stage === "balance" ? balanceAllowed : fullAllowed;
+  const payoutAmountLimit = stage === "advance" ? advanceLimit : stage === "balance" ? transporterRemaining : (selectedLoad?.final_transporter_rate || 0);
+  const stageBlockReason = !selectedLoad ? "Select a load first." : stage === "advance" && selectedCompanyPaid < companyAdvanceRequired ? "Verify the full company advance before paying transporter advance." : stage === "advance" && selectedOutgoing > 0 ? "An advance payout is already recorded. Use Balance after verified delivery." : stage === "balance" && selectedOutgoing <= 0 ? "Record the transporter advance before balance settlement." : (stage === "balance" || stage === "full") && !deliveryVerified ? "Balance / Full payout is available only after delivery and Admin-verified POD." : stage === "balance" && transporterRemaining <= 0 ? "No transporter balance remains." : "";
 
   async function review(payment: Payment, action: "verify" | "reject") {
     setBusyId(payment.id);
@@ -131,6 +142,15 @@ export default function PaymentManager({
     event.preventDefault();
     if (!loadId) {
       setMessage("Select a load first.");
+      return;
+    }
+    if (!stageAllowed) {
+      setMessage(stageBlockReason || "This payout stage is not available yet.");
+      return;
+    }
+    const enteredAmount = Number(amount);
+    if (!Number.isFinite(enteredAmount) || enteredAmount <= 0 || enteredAmount > payoutAmountLimit || ((stage === "balance" || stage === "full") && enteredAmount !== payoutAmountLimit)) {
+      setMessage(stage === "advance" ? "Advance amount must be positive and not exceed " + money(payoutAmountLimit) + "." : (stage === "balance" ? "Balance" : "Full") + " payout amount must be exactly " + money(payoutAmountLimit) + ".");
       return;
     }
     setBusyId("payout");
@@ -261,16 +281,17 @@ export default function PaymentManager({
 
           <label className="text-sm text-slate-300">
             Payout stage
-            <select value={stage} onChange={(event) => setStage(event.target.value as typeof stage)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white">
-              <option value="advance">Advance</option>
-              <option value="balance">Balance (after verified delivery)</option>
-              <option value="full">Full (after verified delivery)</option>
+            <select value={stage} onChange={(event) => { setStage(event.target.value as typeof stage); setAmount(""); }} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white">
+              <option value="advance" disabled={!advanceAllowed}>Advance</option>
+              <option value="balance" disabled={!balanceAllowed}>Balance (after verified delivery + POD)</option>
+              <option value="full" disabled={!fullAllowed}>Full (after verified delivery + POD)</option>
             </select>
           </label>
           <label className="text-sm text-slate-300">
             Amount (INR)
-            <input required type="number" min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Enter amount" className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white" />
+            <input required type="number" min="0.01" max={payoutAmountLimit || undefined} step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={payoutAmountLimit ? "Maximum " + money(payoutAmountLimit) : "Select load and stage"} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white" />
           </label>
+          <div className="text-xs text-slate-400 sm:col-span-2">{selectedLoad ? (stageAllowed ? (stage === "advance" ? "Advance limit: " + money(payoutAmountLimit) + ". Company advance is verified." : "Exact " + stage + " amount required: " + money(payoutAmountLimit) + ".") : stageBlockReason) : ""}</div>
           <label className="text-sm text-slate-300">
             Payment method
             <select value={method} onChange={(event) => setMethod(event.target.value as typeof method)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white">
@@ -287,7 +308,7 @@ export default function PaymentManager({
             <textarea value={payoutNote} onChange={(event) => setPayoutNote(event.target.value)} rows={2} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white" />
           </label>
           <div className="sm:col-span-2">
-            <button disabled={busyId === "payout" || !selectedLoad} className="rounded-lg bg-yellow-500 px-5 py-3 font-bold text-slate-950 disabled:opacity-40">
+            <button disabled={busyId === "payout" || !selectedLoad || !stageAllowed} className="rounded-lg bg-yellow-500 px-5 py-3 font-bold text-slate-950 disabled:opacity-40">
               {busyId === "payout" ? "Recording..." : "Record Payout"}
             </button>
           </div>
