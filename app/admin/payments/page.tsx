@@ -27,7 +27,11 @@ export default async function AdminPaymentsPage() {
     supabase.from("payments").select("*").order("created_at", { ascending: false }).limit(300),
     supabase.from("loads").select("id, company_id, pickup_city, drop_city, status, final_company_rate, final_transporter_rate, company_advance_percent, payee_type, assigned_to, transporter_payee_id").order("created_at", { ascending: false }).limit(300),
     supabase.from("companies").select("id, company_name"),
-    supabase.from("drivers").select("id, user_id"),
+    supabase.from("drivers").select(`
+      id,
+      user_id,
+      profiles:profiles!drivers_user_id_fkey (full_name)
+    `),
     supabase.from("transporter_payees").select("id, transporter_name, is_active"),
   ]);
 
@@ -37,14 +41,11 @@ export default async function AdminPaymentsPage() {
   const drivers = driversResult.data || [];
   const payees = payeesResult.data || [];
 
-  const profileIds = [...new Set(drivers.map((driver) => driver.user_id).filter(Boolean))] as string[];
-  const { data: profiles } = profileIds.length
-    ? await supabase.from("profiles").select("id, full_name").in("id", profileIds)
-    : { data: [] };
-
-  const profileById = new Map((profiles || []).map((profile) => [profile.id, profile.full_name]));
   const companyById = new Map(companies.map((company) => [company.id, company.company_name]));
-  const driverById = new Map(drivers.map((driver) => [driver.id, profileById.get(driver.user_id) || "Assigned driver"]));
+  const driverById = new Map(drivers.map((driver) => {
+    const profile = Array.isArray(driver.profiles) ? driver.profiles[0] : driver.profiles;
+    return [driver.id, profile?.full_name || "Assigned driver"];
+  }));
   const driverIdByUserId = new Map(drivers.map((driver) => [driver.user_id, driver.id]));
   const payeeById = new Map(payees.map((payee) => [payee.id, payee.transporter_name]));
   const loadById = new Map(loads.map((load) => [load.id, load]));
