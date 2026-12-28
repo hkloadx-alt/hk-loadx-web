@@ -54,7 +54,8 @@ export async function assignDriverToLoad(
   vehicleId: string,
   allowVehicleTypeOverride: boolean = false,
   payeeType: "driver" | "transporter" = "driver",
-  transporterPayeeId?: string
+  transporterPayeeId?: string,
+  allowCapacityOverride: boolean = false
 ) {
   const supabase = await createClient();
 
@@ -177,11 +178,12 @@ export async function assignDriverToLoad(
     };
   }
 
-  if (
-    vehicle.capacity_tonnes === null ||
-    vehicle.capacity_tonnes < requiredWeight
-  ) {
-    return { success: false, message: "Vehicle capacity is insufficient for this order." };
+  if (vehicle.capacity_tonnes === null || vehicle.capacity_tonnes <= 0) {
+    return { success: false, message: "Vehicle capacity is missing or invalid. Update the approved vehicle details first." };
+  }
+
+  if (vehicle.capacity_tonnes < requiredWeight && allowCapacityOverride !== true) {
+    return { success: false, message: "Vehicle capacity is below the load weight. Admin must explicitly confirm the capacity mismatch in Manual Compatible mode." };
   }
 
   const { data: updatedLoad, error: updateError } = await supabase
