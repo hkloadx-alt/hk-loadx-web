@@ -218,10 +218,21 @@ export default function LoadFilters({
       </p>
 
       <div className="w-full overflow-x-auto rounded-xl border border-slate-700 overscroll-x-contain">
-        <table className="min-w-[1100px] w-full table-auto text-left">
+        <table className="min-w-[1720px] w-full table-fixed text-left">
+          <colgroup>
+            <col className="w-[180px]" />
+            <col className="w-[200px]" />
+            <col className="w-[140px]" />
+            <col className="w-[140px]" />
+            <col className="w-[130px]" />
+            <col className="w-[220px]" />
+            <col className="w-[130px]" />
+            <col className="w-[450px]" />
+            <col className="w-[130px]" />
+          </colgroup>
           <thead className="bg-slate-800 text-yellow-400">
             <tr>
-              <th className="p-4">Company</th>
+              <th className="whitespace-nowrap p-4">Company</th>
               <th className="p-4">Route</th>
               <th className="p-4">Material</th>
               <th className="p-4">Truck Type</th>
