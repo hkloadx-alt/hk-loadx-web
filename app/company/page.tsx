@@ -5,6 +5,7 @@ import OrderForm from "./OrderForm";
 import CompanyRateNegotiation from "./CompanyRateNegotiation";
 import CompanyPayments from "./CompanyPayments";
 import CompanyGuestBookings from "./CompanyGuestBookings";
+import CompanyInsurance from "./CompanyInsurance";
 export const instant = false;
 
 async function logout() {
@@ -148,6 +149,13 @@ export default async function CompanyDashboard() {
     `)
     .eq("company_id", company.id)
     .order("created_at", { ascending: false });
+
+  const { data: insuranceRows } = await supabase
+    .from("load_insurance_documents")
+    .select("load_id, insurer_name, policy_number, verification_status, admin_note")
+    .eq("company_id", company.id);
+
+  const insuranceByLoad = new Map((insuranceRows || []).map((item) => [item.load_id, item]));
 
   const { data: companyPayments } = await supabase
     .from("payments")
@@ -296,6 +304,20 @@ export default async function CompanyDashboard() {
             <OrderForm />
           </div>
         </section>
+
+        <CompanyInsurance records={(transportOrders || []).map((order) => {
+          const insurance = insuranceByLoad.get(order.id);
+          return {
+            load_id: order.id,
+            pickup_city: order.pickup_city,
+            drop_city: order.drop_city,
+            pickup_date: order.pickup_date,
+            verification_status: insurance?.verification_status || "not_submitted",
+            admin_note: insurance?.admin_note || null,
+            insurer_name: insurance?.insurer_name || "",
+            policy_number: insurance?.policy_number || "",
+          };
+        })} />
 
         <CompanyPayments loads={(transportOrders || []).map((order) => ({ id: order.id, pickup_city: order.pickup_city, drop_city: order.drop_city, final_company_rate: order.final_company_rate, company_advance_percent: order.company_advance_percent, status: order.status }))} payments={companyPayments || []} userId={user.id} />
 

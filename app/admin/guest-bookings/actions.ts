@@ -73,12 +73,12 @@ export async function verifyAndConvertGuestBooking(input: {
   gstin: string;
   insurerName: string;
   policyNumber: string;
-  invoiceValue: number;
-  insuredValue: number;
+  invoiceValue: number | null;
+  insuredValue: number | null;
   policyStartDate: string;
   policyExpiryDate: string;
   theftCover: boolean;
-  policyDocumentPath: string;
+  policyDocumentPath: string | null;
   companyAdvancePercent: number;
 }) {
   const supabase = await createClient();
@@ -91,13 +91,12 @@ export async function verifyAndConvertGuestBooking(input: {
   if (authError || !user) return { success: false, message: "Please login again." };
   if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
 
-  if (!input.bookingId || !Number.isFinite(input.dispatchWeight) || input.dispatchWeight <= 0 || !input.dispatchVehicleType.trim() || input.dispatchVehicleType.toLowerCase().includes("not sure") || !input.businessAddress.trim() || !input.insurerName.trim() ||
-      !input.policyNumber.trim() || !Number.isFinite(input.invoiceValue) ||
-      !Number.isFinite(input.insuredValue) || input.invoiceValue <= 0 ||
-      input.insuredValue !== input.invoiceValue || !input.policyStartDate ||
-      !input.policyExpiryDate || !input.policyDocumentPath ||
-      ![20, 30, 50].includes(input.companyAdvancePercent)) {
-    return { success: false, message: "Complete business and insurance verification fields. Insured value must match invoice value." };
+  if (!input.bookingId || !Number.isFinite(input.dispatchWeight) || input.dispatchWeight <= 0 || !input.dispatchVehicleType.trim() || input.dispatchVehicleType.toLowerCase().includes("not sure") || !input.businessAddress.trim() || ![20, 30, 50].includes(input.companyAdvancePercent)) {
+    return { success: false, message: "Complete the required business and load details." };
+  }
+  const hasInsurance = Boolean(input.insurerName.trim() || input.policyNumber.trim() || input.invoiceValue !== null || input.insuredValue !== null || input.policyStartDate || input.policyExpiryDate || input.policyDocumentPath);
+  if (hasInsurance && (!input.insurerName.trim() || !input.policyNumber.trim() || !Number.isFinite(input.invoiceValue) || !Number.isFinite(input.insuredValue) || (input.invoiceValue as number) <= 0 || input.insuredValue !== input.invoiceValue || !input.policyStartDate || !input.policyExpiryDate || !input.policyDocumentPath)) {
+    return { success: false, message: "Insurance is optional. If you submit it, complete all policy details and make insured value match the invoice." };
   }
 
   const { error: bookingUpdateError } = await supabase.from("booking_requests").update({
@@ -111,12 +110,12 @@ export async function verifyAndConvertGuestBooking(input: {
     p_booking_id: input.bookingId,
     p_business_address: input.businessAddress.trim(),
     p_gstin: input.gstin.trim() || null,
-    p_insurer_name: input.insurerName.trim(),
-    p_policy_number: input.policyNumber.trim(),
+    p_insurer_name: input.insurerName.trim() || null,
+    p_policy_number: input.policyNumber.trim() || null,
     p_invoice_value: input.invoiceValue,
     p_insured_value: input.insuredValue,
-    p_policy_start_date: input.policyStartDate,
-    p_policy_expiry_date: input.policyExpiryDate,
+    p_policy_start_date: input.policyStartDate || null,
+    p_policy_expiry_date: input.policyExpiryDate || null,
     p_theft_cover: input.theftCover,
     p_policy_document_path: input.policyDocumentPath,
     p_company_advance_percent: input.companyAdvancePercent,
