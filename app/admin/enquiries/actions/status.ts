@@ -26,20 +26,15 @@ export async function updateEnquiryStatus(
 
   const supabase = await createClient();
 
+  const [authResult, adminResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("is_hkloadx_admin"),
+  ]);
   const {
     data: { user },
     error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return {
-      success: false,
-      message: "Please login first.",
-    };
-  }
-
-  const { data: isAdmin, error: adminError } =
-    await supabase.rpc("is_hkloadx_admin");
+  } = authResult;
+  const { data: isAdmin, error: adminError } = adminResult;
 
   if (adminError || isAdmin !== true) {
     return {
