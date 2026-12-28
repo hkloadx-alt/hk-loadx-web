@@ -90,8 +90,7 @@ export default async function LoadsPage() {
         )
       `)
       .eq("verification_status", "approved")
-      .eq("account_status", "active")
-      .eq("availability", true),
+      .eq("account_status", "active"),
   ]);
 
   const { data: loads, error: loadsError } = loadsResult;
