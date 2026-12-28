@@ -6,11 +6,16 @@ export const instant = false;
 
 export default async function AdminPaymentsPage() {
   const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) redirect("/login");
+  // Authentication and the independent Admin-role check can run together.
+  const [authResult, adminResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("is_hkloadx_admin"),
+  ]);
 
-  const { data: isAdmin, error: adminError } = await supabase.rpc("is_hkloadx_admin");
-  if (adminError || isAdmin !== true) redirect("/login");
+  const { data: { user }, error: authError } = authResult;
+  const { data: isAdmin, error: adminError } = adminResult;
+
+  if (authError || !user || adminError || isAdmin !== true) redirect("/login");
 
   const [
     paymentsResult,
