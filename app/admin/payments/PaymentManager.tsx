@@ -63,6 +63,7 @@ export default function PaymentManager({
   const [stage, setStage] = useState<"advance" | "balance" | "full">("advance");
   const [payoutNote, setPayoutNote] = useState("");
   const [message, setMessage] = useState("");
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
 
   const incoming = useMemo(
     () => payments.filter((payment) => payment.payment_type === "company_payment" && payment.payment_direction === "incoming"),
@@ -163,12 +164,15 @@ export default function PaymentManager({
         transactionReference: reference,
         paymentStage: stage,
         adminNote: payoutNote,
+        driverUserId: selectedLoad?.payee_type === "driver" ? selectedLoad.assigned_to : null,
+        receiptFile: selectedLoad?.payee_type === "driver" ? receiptFile : null,
       });
       setMessage(result.message);
       if (result.success) {
         setAmount("");
         setReference("");
         setPayoutNote("");
+        setReceiptFile(null);
         router.refresh();
       }
     } catch {
@@ -303,6 +307,12 @@ export default function PaymentManager({
             UTR / Transaction reference
             <input required minLength={2} value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Enter transaction reference" className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white" />
           </label>
+          {selectedLoad?.payee_type === "driver" && (
+            <label className="text-sm text-slate-300 sm:col-span-2">
+              Payout receipt (optional, PDF/JPG/PNG/WEBP, max 5 MB)
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setReceiptFile(event.target.files?.[0] || null)} className="mt-2 block w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white file:mr-3 file:rounded file:border-0 file:bg-yellow-500 file:px-3 file:py-2 file:font-semibold file:text-slate-950" />
+            </label>
+          )}
           <label className="text-sm text-slate-300 sm:col-span-2">
             Admin note (optional)
             <textarea value={payoutNote} onChange={(event) => setPayoutNote(event.target.value)} rows={2} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white" />
