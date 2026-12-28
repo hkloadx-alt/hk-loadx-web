@@ -148,22 +148,40 @@ export default async function LoadsPage() {
 
   const proofProfileById = new Map((proofProfilesResult.data || []).map((profile) => [profile.id, profile.full_name]));
   const loadById = new Map(loadRows.map((load) => [load.id, load]));
-  const proofLoads = await Promise.all(pendingProofRows.map(async (proof) => {
+
+  // Sign all pending proof files in one Storage request instead of two requests per proof.
+  const proofDocumentPaths = Array.from(
+    new Set(
+      pendingProofRows.flatMap((proof) =>
+        [proof.delivery_photo_path, proof.receipt_document_path].filter(
+          (path): path is string => Boolean(path)
+        )
+      )
+    )
+  );
+  const proofSignedUrlsResult = proofDocumentPaths.length
+    ? await supabase.storage
+        .from("hkloadx-private-documents")
+        .createSignedUrls(proofDocumentPaths, 300)
+    : { data: [], error: null };
+  const proofUrlByPath = new Map(
+    (proofSignedUrlsResult.data || [])
+      .filter((item) => item.signedUrl)
+      .map((item) => [item.path, item.signedUrl])
+  );
+
+  const proofLoads = pendingProofRows.map((proof) => {
     const load = loadById.get(proof.load_id);
-    const [photo, receipt] = await Promise.all([
-      supabase.storage.from("hkloadx-private-documents").createSignedUrl(proof.delivery_photo_path, 300),
-      proof.receipt_document_path
-        ? supabase.storage.from("hkloadx-private-documents").createSignedUrl(proof.receipt_document_path, 300)
-        : Promise.resolve(null),
-    ]);
     return {
       ...proof,
       route: load ? `${load.pickup_city} → ${load.drop_city}` : "Load details unavailable",
       driverName: proofProfileById.get(proof.driver_user_id) || "Driver",
-      photoUrl: photo.data?.signedUrl || null,
-      receiptUrl: receipt?.data?.signedUrl || null,
+      photoUrl: proofUrlByPath.get(proof.delivery_photo_path) || null,
+      receiptUrl: proof.receipt_document_path
+        ? proofUrlByPath.get(proof.receipt_document_path) || null
+        : null,
     };
-  }));
+  });
 
   const negotiationHistoryByLoad: Record<string, NegotiationEvent[]> = {};
   for (const event of (negotiationResult.data || []) as NegotiationEvent[]) {
