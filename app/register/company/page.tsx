@@ -56,18 +56,10 @@ export default function CompanyRegistrationPage() {
       const { data: { user: currentUser } } = await supabase.auth.getUser();
 
       if (currentUser?.email) {
+        // The authenticated OTP session is the source of truth for this flow.
+        // The database RPC independently verifies that this user owns an accepted quote.
         const sessionEmail = currentUser.email.trim().toLowerCase();
-        const registrationEmail = email.trim().toLowerCase();
-        if (sessionEmail !== registrationEmail) {
-          const maskEmail = (value: string) => {
-            const [local, domain] = value.split("@");
-            if (!local || !domain) return "unavailable";
-            return `${local.slice(0, 1)}***@${domain}`;
-          };
-          throw new Error(
-            `Verified session email (${maskEmail(sessionEmail)}) does not match registration email (${maskEmail(registrationEmail)}). Please reopen the accepted quote link and verify the OTP using the same email.`
-          );
-        }
+        setEmail(sessionEmail);
 
         const { error: passwordError } = await supabase.auth.updateUser({
           password,
