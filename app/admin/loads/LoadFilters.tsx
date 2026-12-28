@@ -200,20 +200,29 @@ export default function LoadFilters({
                 const weightMatch = weightText.match(/^(\d+(?:\.\d+)?)\s*(?:t|ton|tons|tonne|tonnes)?$/);
                 const requiredWeight = weightMatch ? Number(weightMatch[1]) : NaN;
 
-                const capacityEligibleVehicles = eligibleVehicles.filter(
-                  ({ vehicle }) =>
-                    Number.isFinite(requiredWeight) &&
-                    requiredWeight > 0 &&
-                    vehicle.capacity_tonnes !== null &&
-                    vehicle.capacity_tonnes >= requiredWeight
-                );
+                const requiredTruckType = load.truck_type?.trim().toLowerCase();
+                const capacityEligibleVehicles: typeof eligibleVehicles = [];
+                const matchingVehicles: typeof eligibleVehicles = [];
 
-                const matchingVehicles = capacityEligibleVehicles.filter(
-                  ({ vehicle }) =>
-                    !!load.truck_type?.trim() &&
-                    vehicle.vehicle_type.trim().toLowerCase() ===
-                      load.truck_type.trim().toLowerCase()
-                );
+                for (const candidate of eligibleVehicles) {
+                  const capacity = candidate.vehicle.capacity_tonnes;
+                  if (
+                    !Number.isFinite(requiredWeight) ||
+                    requiredWeight <= 0 ||
+                    capacity === null ||
+                    capacity < requiredWeight
+                  ) {
+                    continue;
+                  }
+
+                  capacityEligibleVehicles.push(candidate);
+                  if (
+                    requiredTruckType &&
+                    candidate.vehicle.vehicle_type.trim().toLowerCase() === requiredTruckType
+                  ) {
+                    matchingVehicles.push(candidate);
+                  }
+                }
 
                 const assignmentOptions = manualAssignment[load.id]
                   ? capacityEligibleVehicles
