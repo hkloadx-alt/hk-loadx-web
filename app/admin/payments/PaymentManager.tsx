@@ -72,18 +72,26 @@ export default function PaymentManager({
     [payments]
   );
   const pendingIncoming = incoming.filter((payment) => payment.status === "pending");
-  const selectedLoad = loads.find((load) => load.id === loadId) || null;
-  const paidCompanyByLoad = new Map<string, number>();
-  const paidOutgoingByLoad = new Map<string, number>();
-  for (const payment of payments) {
-    if (payment.status !== "paid") continue;
-    if (payment.payment_type === "company_payment" && payment.payment_direction === "incoming") {
-      paidCompanyByLoad.set(payment.load_id, (paidCompanyByLoad.get(payment.load_id) || 0) + Number(payment.amount));
+  const selectedLoad = useMemo(
+    () => loads.find((load) => load.id === loadId) || null,
+    [loads, loadId]
+  );
+  // These totals depend only on the server-provided payment list. Memoize them
+  // so typing notes or editing payout fields does not rescan all payment rows.
+  const { paidCompanyByLoad, paidOutgoingByLoad } = useMemo(() => {
+    const paidCompanyByLoad = new Map<string, number>();
+    const paidOutgoingByLoad = new Map<string, number>();
+    for (const payment of payments) {
+      if (payment.status !== "paid") continue;
+      if (payment.payment_type === "company_payment" && payment.payment_direction === "incoming") {
+        paidCompanyByLoad.set(payment.load_id, (paidCompanyByLoad.get(payment.load_id) || 0) + Number(payment.amount));
+      }
+      if (payment.payment_direction === "outgoing") {
+        paidOutgoingByLoad.set(payment.load_id, (paidOutgoingByLoad.get(payment.load_id) || 0) + Number(payment.amount));
+      }
     }
-    if (payment.payment_direction === "outgoing") {
-      paidOutgoingByLoad.set(payment.load_id, (paidOutgoingByLoad.get(payment.load_id) || 0) + Number(payment.amount));
-    }
-  }
+    return { paidCompanyByLoad, paidOutgoingByLoad };
+  }, [payments]);
   const selectedCompanyPaid = selectedLoad ? paidCompanyByLoad.get(selectedLoad.id) || 0 : 0;
   const selectedOutgoing = selectedLoad ? paidOutgoingByLoad.get(selectedLoad.id) || 0 : 0;
   const companyAdvanceRequired = selectedLoad?.final_company_rate && selectedLoad.company_advance_percent
