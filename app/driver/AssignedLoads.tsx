@@ -13,7 +13,6 @@ type AssignedLoad = {
   truck_type: string | null;
   weight: string | null;
   pickup_date: string | null;
-  final_company_rate: number | null;
   status: string;
   driver_response: string | null;
   deliveryProofStatus?: string | null;
@@ -92,12 +91,6 @@ export default function AssignedLoads({
                 <div>
                   <p className="text-gray-500">Pickup Date</p>
                   <p className="mt-1">{load.pickup_date || "N/A"}</p>
-                </div>
-                <div>
-                  <p className="text-gray-500">Final Agreed Rate</p>
-                  <p className="mt-1 text-[#d4af57]">
-                    {load.final_company_rate == null ? "Not available" : `₹${load.final_company_rate}`}
-                  </p>
                 </div>
               </div>
 
