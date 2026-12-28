@@ -75,10 +75,15 @@ export default function PaymentManager({
     () => incoming.filter((payment) => payment.status === "pending"),
     [incoming]
   );
-  const eligiblePayoutLoads = useMemo(
-    () => loads.filter((load) => load.final_company_rate && load.final_transporter_rate && load.payee_type),
-    [loads]
-  );
+  const payoutLoadBlockReason = (load: PayoutLoad) => {
+    const missing: string[] = [];
+    if (!load.final_company_rate || load.final_company_rate <= 0) missing.push("final company rate");
+    if (!load.final_transporter_rate || load.final_transporter_rate <= 0) missing.push("transporter rate");
+    if (!load.payee_type) missing.push("payee type");
+    else if (load.payee_type === "transporter" && !load.transporter_payee_id) missing.push("transporter payee");
+    else if (load.payee_type !== "transporter" && !load.assigned_to) missing.push("assigned driver");
+    return missing.length ? `Missing: ${missing.join(", ")}` : "";
+  };
   const selectedLoad = useMemo(
     () => loads.find((load) => load.id === loadId) || null,
     [loads, loadId]
@@ -227,13 +232,20 @@ export default function PaymentManager({
             Load / Recipient
             <select required value={loadId} onChange={(event) => { setLoadId(event.target.value); setAmount(""); }} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white">
               <option value="">Select load</option>
-              {eligiblePayoutLoads.map((load) => (
-                <option key={load.id} value={load.id}>
-                  {load.pickup_city} → {load.drop_city} · {load.companyName} · {load.payeeName} · {money(load.final_transporter_rate)}
-                </option>
-              ))}
+              {loads.map((load) => {
+                const blockReason = payoutLoadBlockReason(load);
+                return (
+                  <option key={load.id} value={load.id} disabled={Boolean(blockReason)}>
+                    {load.pickup_city} → {load.drop_city} · {load.companyName} · {load.payeeName} · {money(load.final_transporter_rate)}{blockReason ? ` · ${blockReason}` : ""}
+                  </option>
+                );
+              })}
             </select>
           </label>
+          {!loads.length && <p className="text-sm text-amber-300 sm:col-span-2">No loads were returned. Check Admin Loads access and load records.</p>}
+          {loads.length > 0 && !loads.some((load) => !payoutLoadBlockReason(load)) && (
+            <p className="text-sm text-amber-300 sm:col-span-2">No load is ready for payout. Loads remain visible above; complete the missing rate, payee, or driver assignment shown in each option first.</p>
+          )}
 
           {selectedLoad && (
             <div className="rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm sm:col-span-2">
