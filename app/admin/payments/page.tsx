@@ -50,24 +50,48 @@ export default async function AdminPaymentsPage() {
   const payeeById = new Map(payees.map((payee) => [payee.id, payee.transporter_name]));
   const loadById = new Map(loads.map((load) => [load.id, load]));
 
-  const paymentRows = await Promise.all(payments.map(async (payment) => {
+  // Sign all visible pending company receipts in one Storage request.
+  const receiptPaths = Array.from(
+    new Set(
+      payments
+        .filter(
+          (payment) =>
+            payment.status === "pending" &&
+            payment.payment_type === "company_payment" &&
+            payment.payment_direction === "incoming" &&
+            Boolean(payment.receipt_document_path)
+        )
+        .map((payment) => payment.receipt_document_path as string)
+    )
+  );
+  const receiptUrlsResult = receiptPaths.length
+    ? await supabase.storage
+        .from("hkloadx-private-documents")
+        .createSignedUrls(receiptPaths, 300)
+    : { data: [], error: null };
+  const receiptUrlByPath = new Map(
+    (receiptUrlsResult.data || [])
+      .filter((item) => item.signedUrl)
+      .map((item) => [item.path, item.signedUrl])
+  );
+
+  const paymentRows = payments.map((payment) => {
     const load = loadById.get(payment.load_id);
     const recipient = payment.payment_type === "driver_settlement"
       ? driverById.get(payment.driver_id) || "Driver"
       : payment.payment_type === "transporter_settlement"
         ? payeeById.get(payment.transporter_payee_id) || "Transporter"
         : companyById.get(payment.company_id) || "Company";
-    const receiptResult = payment.status === "pending" && payment.payment_type === "company_payment" && payment.payment_direction === "incoming" && payment.receipt_document_path
-      ? await supabase.storage.from("hkloadx-private-documents").createSignedUrl(payment.receipt_document_path, 300)
-      : null;
     return {
       ...payment,
-      receiptUrl: receiptResult?.data?.signedUrl || null,
+      receiptUrl: payment.receipt_document_path
+        ? receiptUrlByPath.get(payment.receipt_document_path) || null
+        : null,
       companyName: companyById.get(payment.company_id) || "Company",
       recipient,
       route: load ? `${load.pickup_city} → ${load.drop_city}` : "Load details unavailable",
     };
-  }));
+  });
 
   const payoutLoads = loads.map((load) => ({
     ...load,
