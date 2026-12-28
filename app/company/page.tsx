@@ -157,6 +157,17 @@ export default async function CompanyDashboard() {
 
   const insuranceByLoad = new Map((insuranceRows || []).map((item) => [item.load_id, item]));
 
+  const verifiedProofLoadIds = new Set<string>();
+  const proofLoadIds = (transportOrders || []).map((order) => order.id);
+  if (proofLoadIds.length > 0) {
+    const { data: verifiedProofs } = await supabase
+      .from("load_delivery_proofs")
+      .select("load_id")
+      .in("load_id", proofLoadIds)
+      .eq("verification_status", "verified");
+    for (const proof of verifiedProofs || []) verifiedProofLoadIds.add(proof.load_id);
+  }
+
   const { data: companyPayments } = await supabase
     .from("payments")
     .select("id, load_id, amount, status, payment_stage, created_at")
@@ -319,7 +330,7 @@ export default async function CompanyDashboard() {
           };
         })} />
 
-        <CompanyPayments loads={(transportOrders || []).map((order) => ({ id: order.id, pickup_city: order.pickup_city, drop_city: order.drop_city, final_company_rate: order.final_company_rate, company_advance_percent: order.company_advance_percent, status: order.status }))} payments={companyPayments || []} userId={user.id} />
+        <CompanyPayments loads={(transportOrders || []).map((order) => ({ id: order.id, pickup_city: order.pickup_city, drop_city: order.drop_city, final_company_rate: order.final_company_rate, company_advance_percent: order.company_advance_percent, status: order.status, deliveryProofVerified: verifiedProofLoadIds.has(order.id) }))} payments={companyPayments || []} userId={user.id} />
 
         <CompanyGuestBookings bookings={guestBookings || []} error={guestBookingsError?.message || null} />
 
