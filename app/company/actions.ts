@@ -149,8 +149,8 @@ export async function resubmitLoadInsurance(loadId: string, formData: FormData) 
   if (insurerName.length < 2 || policyNumber.length < 2 ||
       !Number.isFinite(invoiceValue) || invoiceValue <= 0 ||
       !Number.isFinite(insuredValue) || insuredValue <= 0 || invoiceValue !== insuredValue ||
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(policyStartDate) ||
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(policyExpiryDate) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(policyStartDate) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(policyExpiryDate) ||
       policyExpiryDate < policyStartDate ||
       (load.pickup_date && (load.pickup_date < policyStartDate || load.pickup_date > policyExpiryDate)) ||
       !(file instanceof File) || file.size <= 0) {
