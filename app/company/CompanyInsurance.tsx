@@ -37,22 +37,22 @@ export default function CompanyInsurance({ records }: { records: InsuranceRecord
   return (
     <section className="mt-6 rounded-2xl border border-[#d4af57]/30 bg-[#10233b] p-6">
       <h3 className="text-xl font-bold text-[#d4af57]">Goods-in-Transit Insurance</h3>
-      <p className="mt-2 text-sm text-gray-300">प्रत्येक load साठी valid policy upload करा. Invoice value आणि insured value समान असणे आवश्यक आहे. Pickup date policy validity मध्ये असावी.</p>
+      <p className="mt-2 text-sm text-gray-300">Insurance upload is optional. If you choose to submit a policy, invoice value and insured value must match, and the policy must cover the pickup date. Orders and dispatch are not blocked if insurance is not submitted.</p>
       {records.length === 0 ? (
-        <p className="mt-4 text-sm text-gray-400">Insurance records are not available yet. Contact HK LOADX Admin if insurance is required for your order.</p>
+        <p className="mt-4 text-sm text-gray-400">No insurance document submitted. This is optional; your order can continue without it.</p>
       ) : (
         <div className="mt-4 grid gap-4">
           {records.map((record) => (
             <article key={record.load_id} className="rounded-xl border border-white/10 bg-[#071426] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold">{record.pickup_city} → {record.drop_city}</p>
-                <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${record.verification_status === "verified" ? "bg-green-500/15 text-green-300" : record.verification_status === "rejected" ? "bg-red-500/15 text-red-300" : "bg-yellow-500/15 text-yellow-200"}`}>{record.verification_status}</span>
+                <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${record.verification_status === "verified" ? "bg-green-500/15 text-green-300" : record.verification_status === "rejected" ? "bg-red-500/15 text-red-300" : "bg-yellow-500/15 text-yellow-200"}`}>{record.verification_status === "not_submitted" ? "Optional · Not submitted" : record.verification_status}</span>
               </div>
               <p className="mt-2 text-xs text-gray-400">Load ID: {record.load_id.slice(0, 8)} · Pickup: {record.pickup_date || "Not set"}</p>
               {(record.verification_status === "rejected" || record.verification_status === "not_submitted") && (
                 <>
                   {record.verification_status === "rejected" && <p className="mt-3 rounded-lg border border-red-400/20 bg-red-500/10 p-3 text-sm text-red-200">Admin note: {record.admin_note || "Please review your insurance details and resubmit."}</p>}
-                  {record.verification_status === "not_submitted" && <p className="mt-3 text-sm text-yellow-200">Submit your policy document for Admin verification before dispatch.</p>}
+                  {record.verification_status === "not_submitted" && <p className="mt-3 text-sm text-yellow-200">Insurance is optional. Upload a policy only if you have one and want HK LOADX Admin to verify it.</p>}
                   <form action={(formData) => submit(record.load_id, formData)} className="mt-4 grid gap-3 sm:grid-cols-2">
                     <div><label className="text-xs text-gray-300">Insurer Name *</label><input name="insurer_name" required defaultValue={record.insurer_name} className="mt-1 w-full rounded-lg border border-white/20 bg-[#10233b] p-2 text-sm text-white" /></div>
                     <div><label className="text-xs text-gray-300">Policy Number *</label><input name="policy_number" required defaultValue={record.policy_number} className="mt-1 w-full rounded-lg border border-white/20 bg-[#10233b] p-2 text-sm text-white" /></div>
