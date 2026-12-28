@@ -11,10 +11,13 @@ export async function saveGuestBookingQuote(
   validityDays: number
 ) {
   const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const [authResult, adminResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("is_hkloadx_admin"),
+  ]);
+  const { data: { user }, error: authError } = authResult;
+  const { data: isAdmin, error: adminError } = adminResult;
   if (authError || !user) return { success: false, message: "Please login again." };
-
-  const { data: isAdmin, error: adminError } = await supabase.rpc("is_hkloadx_admin");
   if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
 
   if (!bookingId || !Number.isFinite(companyQuote) || companyQuote <= 0 ||
@@ -79,9 +82,13 @@ export async function verifyAndConvertGuestBooking(input: {
   companyAdvancePercent: number;
 }) {
   const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const [authResult, adminResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("is_hkloadx_admin"),
+  ]);
+  const { data: { user }, error: authError } = authResult;
+  const { data: isAdmin, error: adminError } = adminResult;
   if (authError || !user) return { success: false, message: "Please login again." };
-  const { data: isAdmin, error: adminError } = await supabase.rpc("is_hkloadx_admin");
   if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
 
   if (!input.bookingId || !Number.isFinite(input.dispatchWeight) || input.dispatchWeight <= 0 || !input.dispatchVehicleType.trim() || input.dispatchVehicleType.toLowerCase().includes("not sure") || !input.businessAddress.trim() || !input.insurerName.trim() ||
