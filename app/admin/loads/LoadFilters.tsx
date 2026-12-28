@@ -154,8 +154,8 @@ export default function LoadFilters({
         Showing {filteredLoads.length} of {loads.length} orders
       </p>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-700">
-        <table className="w-full text-left">
+      <div className="w-full overflow-x-auto rounded-xl border border-slate-700 overscroll-x-contain">
+        <table className="min-w-[1100px] w-full table-auto text-left">
           <thead className="bg-slate-800 text-yellow-400">
             <tr>
               <th className="p-4">Company</th>
