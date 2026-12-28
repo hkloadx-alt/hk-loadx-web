@@ -108,8 +108,7 @@ export default function LoadFilters({
         .filter(
           (driver) =>
             driver.verification_status === "approved" &&
-            driver.account_status === "active" &&
-            driver.availability === true
+            driver.account_status === "active"
         )
         .flatMap((driver) =>
           (driver.vehicles || [])
