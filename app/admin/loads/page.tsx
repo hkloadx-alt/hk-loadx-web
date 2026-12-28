@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "../../../lib/supabase/server";
 import LoadFilters from "./LoadFilters";
 import DeliveryProofManager from "./DeliveryProofManager";
+import InsuranceReviewManager from "./InsuranceReviewManager";
 
 export default async function LoadsPage() {
   const supabase = await createClient();
@@ -96,6 +97,11 @@ export default async function LoadsPage() {
   const { data: loads, error: loadsError } = loadsResult;
   const loadRows = loads || [];
   const pendingProofRows = pendingProofResult.data || [];
+  const { data: pendingInsuranceRows } = await supabase
+    .from("load_insurance_documents")
+    .select("load_id, insurer_name, policy_number, invoice_value, insured_value, policy_start_date, policy_expiry_date, theft_cover, policy_document_path, verification_status, admin_note, created_at")
+    .eq("verification_status", "pending")
+    .order("created_at", { ascending: true });
   const transporterPayees = transporterPayeesResult.data || [];
   const eligibleDrivers = eligibleDriversResult.data || [];
 
@@ -168,6 +174,23 @@ export default async function LoadsPage() {
       .filter((item) => item.signedUrl)
       .map((item) => [item.path, item.signedUrl])
   );
+
+  const insurancePaths = (pendingInsuranceRows || []).map((item) => item.policy_document_path);
+  const insuranceSignedResult = insurancePaths.length
+    ? await supabase.storage.from("hkloadx-private-documents").createSignedUrls(insurancePaths, 300)
+    : { data: [], error: null };
+  const insuranceUrlByPath = new Map((insuranceSignedResult.data || []).filter((item) => item.signedUrl).map((item) => [item.path, item.signedUrl]));
+  const insuranceReviews = (pendingInsuranceRows || []).map((item) => {
+    const load = loadById.get(item.load_id);
+    const company = load ? (Array.isArray(load.companies) ? load.companies[0] : load.companies) : null;
+    return {
+      ...item,
+      company_name: company?.company_name || "Company",
+      route: load ? `${load.pickup_city} → ${load.drop_city}` : "Load details unavailable",
+      pickup_date: load?.pickup_date || null,
+      document_url: insuranceUrlByPath.get(item.policy_document_path) || null,
+    };
+  });
 
   const proofLoads = pendingProofRows.map((proof) => {
     const load = loadById.get(proof.load_id);
@@ -256,6 +279,7 @@ export default async function LoadsPage() {
               ))}
             </div>
 
+            <InsuranceReviewManager documents={insuranceReviews} />
             <DeliveryProofManager proofs={proofLoads} />
           <LoadFilters loads={loadsWithAssignmentDetails} drivers={driversWithProfiles} transporterPayees={transporterPayees || []} />
           </>
