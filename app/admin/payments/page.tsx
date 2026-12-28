@@ -40,6 +40,11 @@ export default async function AdminPaymentsPage() {
   const companies = companiesResult.data || [];
   const drivers = driversResult.data || [];
   const payees = payeesResult.data || [];
+  const loadIds = loads.map((load) => load.id);
+  const verifiedProofResult = loadIds.length
+    ? await supabase.from("load_delivery_proofs").select("load_id").in("load_id", loadIds).eq("verification_status", "verified")
+    : { data: [], error: null };
+  const verifiedProofLoadIds = new Set((verifiedProofResult.data || []).map((proof) => proof.load_id));
 
   const companyById = new Map(companies.map((company) => [company.id, company.company_name]));
   const driverById = new Map(drivers.map((driver) => {
@@ -95,6 +100,7 @@ export default async function AdminPaymentsPage() {
 
   const payoutLoads = loads.map((load) => ({
     ...load,
+    deliveryProofVerified: verifiedProofLoadIds.has(load.id),
     companyName: companyById.get(load.company_id) || "Company",
     payeeName: load.payee_type === "transporter"
       ? payeeById.get(load.transporter_payee_id) || "Transporter payee not selected"
