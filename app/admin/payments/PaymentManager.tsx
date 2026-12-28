@@ -318,9 +318,9 @@ export default function PaymentManager({
       <section className="rounded-xl border border-slate-700 bg-slate-900 p-4 sm:p-6">
         <h2 className="mb-4 text-xl font-semibold text-yellow-400">Payment Ledger</h2>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px] text-left text-sm">
+          <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="bg-slate-800 text-yellow-300">
-              <tr><th className="p-3">Direction</th><th className="p-3">Company / Recipient</th><th className="p-3">Route</th><th className="p-3">Amount</th><th className="p-3">Stage / Method</th><th className="p-3">Reference / Status</th><th className="p-3">Date</th></tr>
+              <tr><th className="p-3">Direction</th><th className="p-3">Company / Recipient</th><th className="p-3">Route</th><th className="p-3">Amount</th><th className="p-3">Stage / Method</th><th className="p-3">Reference / Status</th><th className="p-3">Receipt</th><th className="p-3">Date</th></tr>
             </thead>
             <tbody>
               {payments.map((payment) => (
@@ -331,10 +331,11 @@ export default function PaymentManager({
                   <td className="p-3 font-semibold">{money(payment.amount)}</td>
                   <td className="p-3"><p className="capitalize">{payment.payment_stage || "—"}</p><p className="text-xs text-slate-400">{payment.payment_method || "—"}</p></td>
                   <td className="p-3"><p>{payment.transaction_reference || "—"}</p><p className="text-xs capitalize text-slate-400">{payment.status}</p></td>
+                  <td className="p-3 text-xs">{payment.receiptUrl ? <a href={payment.receiptUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-yellow-300 underline underline-offset-4">View receipt</a> : payment.receipt_document_path ? <span className="text-amber-300">Unavailable</span> : <span className="text-slate-500">—</span>}</td>
                   <td className="p-3 whitespace-nowrap">{new Date(payment.created_at).toLocaleDateString("en-IN")}</td>
                 </tr>
               ))}
-              {!payments.length && <tr><td colSpan={7} className="p-8 text-center text-slate-400">No payment records yet.</td></tr>}
+              {!payments.length && <tr><td colSpan={8} className="p-8 text-center text-slate-400">No payment records yet.</td></tr>}
             </tbody>
           </table>
         </div>
