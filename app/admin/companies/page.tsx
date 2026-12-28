@@ -31,13 +31,19 @@ export default async function CompaniesPage() {
     )
     .order("created_at", { ascending: false });
 
+  const companyCounts = (companies || []).reduce(
+    (counts, company) => {
+      if (company.verification_status === "pending") counts.pending += 1;
+      if (company.verification_status === "approved") counts.approved += 1;
+      if (company.verification_status === "rejected") counts.rejected += 1;
+      return counts;
+    },
+    { pending: 0, approved: 0, rejected: 0 }
+  );
   const total = companies?.length || 0;
-  const pending =
-    companies?.filter((c) => c.verification_status === "pending").length || 0;
-  const approved =
-    companies?.filter((c) => c.verification_status === "approved").length || 0;
-  const rejected =
-    companies?.filter((c) => c.verification_status === "rejected").length || 0;
+  const pending = companyCounts.pending;
+  const approved = companyCounts.approved;
+  const rejected = companyCounts.rejected;
 
   return (
     <main className="min-h-screen bg-slate-950 p-6 text-white">
