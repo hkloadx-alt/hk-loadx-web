@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { createClient } from "../../lib/supabase/server";
 import VehicleRegistrationForm from "./VehicleRegistrationForm";
 import AssignedLoads from "./AssignedLoads";
+import DriverPaymentHistory from "./DriverPaymentHistory";
 export const instant = false;
 async function logout() {
   "use server";
@@ -56,6 +57,15 @@ export default async function DriverDashboard() {
     .maybeSingle();
 
   const status = driver?.verification_status || "pending";
+  const { data: driverPayments } = driver?.id
+    ? await supabase
+        .from("payments")
+        .select("id, load_id, amount, status, payment_stage, payment_method, transaction_reference, paid_at, created_at")
+        .eq("driver_id", driver.id)
+        .eq("payment_type", "driver_settlement")
+        .eq("payment_direction", "outgoing")
+        .order("created_at", { ascending: false })
+    : { data: [] };
   const { data: assignedLoads } = await supabase
     .from("loads")
     .select(`
@@ -186,6 +196,7 @@ export default async function DriverDashboard() {
         </section>
 
         <AssignedLoads loads={loadsWithProof} userId={user.id} />
+        <DriverPaymentHistory payments={driverPayments || []} loads={(assignedLoads || []).map((load) => ({ id: load.id, pickup_city: load.pickup_city, drop_city: load.drop_city }))} />
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
           <h3 className="text-xl font-bold">My Vehicles</h3>
           <VehicleRegistrationForm />
