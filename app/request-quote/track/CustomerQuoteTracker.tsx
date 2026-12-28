@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "../../../lib/supabase/client";
 
 type Quote = {
   booking_reference: string;
@@ -19,11 +19,9 @@ type Quote = {
 };
 
 export default function CustomerQuoteTracker({ initialReference = "", initialEmail = "" }: { initialReference?: string; initialEmail?: string }) {
-  const supabase = useMemo(() => createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }
-  ), []);
+  // Use the same @supabase/ssr browser client as registration so OTP sessions
+  // are stored and read consistently across the quote and registration pages.
+  const supabase = createClient();
   const [reference, setReference] = useState(initialReference);
   const [email, setEmail] = useState(initialEmail);
   const [otp, setOtp] = useState("");
