@@ -1,4 +1,3 @@
-
 export const instant = false;
 
 import { redirect } from "next/navigation";
@@ -8,19 +7,19 @@ import DriverFilters from "./DriverFilters";
 export default async function DriversPage() {
   const supabase = await createClient();
 
+  // Authentication and the independent admin-role check can run together.
+  const [authResult, adminResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("is_hkloadx_admin"),
+  ]);
+
   const {
     data: { user },
     error: authError,
-  } = await supabase.auth.getUser();
+  } = authResult;
+  const { data: isAdmin, error: adminError } = adminResult;
 
-  if (authError || !user) {
-    redirect("/login");
-  }
-
-  const { data: isAdmin, error: adminError } =
-    await supabase.rpc("is_hkloadx_admin");
-
-  if (adminError || isAdmin !== true) {
+  if (authError || !user || adminError || isAdmin !== true) {
     redirect("/login");
   }
 
@@ -50,13 +49,17 @@ export default async function DriversPage() {
     `)
     .order("created_at", { ascending: false });
 
-  const driverUserIds = (drivers || []).map((driver) => driver.user_id);
-  const profileRows = driverUserIds.length ? (await supabase.from("profiles").select("id, full_name, phone").in("id", driverUserIds)).data || [] : [];
-  const profilesByUserId = new Map(profileRows.map((profile) => [profile.id, profile]));
+  // Reuse the profile data already returned by the drivers relationship query.
+  // Normalize the relationship to the array shape expected by DriverFilters.
   const driversWithProfiles = (drivers || []).map((driver) => ({
     ...driver,
-    profiles: profilesByUserId.has(driver.user_id) ? [profilesByUserId.get(driver.user_id)!] : [],
+    profiles: Array.isArray(driver.profiles)
+      ? driver.profiles
+      : driver.profiles
+        ? [driver.profiles]
+        : [],
   }));
+
   const total = drivers?.length || 0;
   const pending =
     drivers?.filter((d) => d.verification_status === "pending").length || 0;
