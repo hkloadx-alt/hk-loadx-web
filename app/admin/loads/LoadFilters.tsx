@@ -454,7 +454,7 @@ export default function LoadFilters({
       </option>
       {assignmentOptions.map(({ driver, vehicle }) => (
         <option key={`${driver.user_id}-${vehicle.id}`} value={`${driver.user_id}|${vehicle.id}`}>
-          {(driver.profiles?.full_name || "Driver") + " - " + vehicle.registration_number + " - " + vehicle.vehicle_type + " (" + vehicle.capacity_tonnes + " T)"}
+          {(driver.profiles?.full_name || "Driver") + " - " + vehicle.registration_number + " - " + vehicle.vehicle_type + " (" + vehicle.capacity_tonnes + " T)" + (driver.availability === true ? "" : " - Unavailable")}
         </option>
       ))}
     </select>
