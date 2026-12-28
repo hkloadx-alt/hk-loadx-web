@@ -7,9 +7,13 @@ type ReviewAction = "verify" | "reject";
 
 async function requireAdmin() {
   const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const [authResult, adminResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("is_hkloadx_admin"),
+  ]);
+  const { data: { user }, error: authError } = authResult;
+  const { data: isAdmin, error: adminError } = adminResult;
   if (authError || !user) return { supabase, error: "Please login again." };
-  const { data: isAdmin, error: adminError } = await supabase.rpc("is_hkloadx_admin");
   if (adminError || isAdmin !== true) return { supabase, error: "Admin access required." };
   return { supabase, error: null };
 }
