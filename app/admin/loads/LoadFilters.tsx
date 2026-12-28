@@ -119,6 +119,51 @@ export default function LoadFilters({
     [drivers]
   );
 
+  // Match vehicles to each load only when source data changes, not on every
+  // search, status-filter, or assignment-control render.
+  const assignmentOptionsByLoad = useMemo(() => {
+    const options = new Map<
+      string,
+      {
+        capacityEligibleVehicles: typeof eligibleVehicles;
+        matchingVehicles: typeof eligibleVehicles;
+      }
+    >();
+
+    for (const load of loads) {
+      const weightText = (load.weight || "").trim().toLowerCase();
+      const weightMatch = weightText.match(/^(\d+(?:\.\d+)?)\s*(?:t|ton|tons|tonne|tonnes)?$/);
+      const requiredWeight = weightMatch ? Number(weightMatch[1]) : NaN;
+      const requiredTruckType = load.truck_type?.trim().toLowerCase();
+      const capacityEligibleVehicles: typeof eligibleVehicles = [];
+      const matchingVehicles: typeof eligibleVehicles = [];
+
+      for (const candidate of eligibleVehicles) {
+        const capacity = candidate.vehicle.capacity_tonnes;
+        if (
+          !Number.isFinite(requiredWeight) ||
+          requiredWeight <= 0 ||
+          capacity === null ||
+          capacity < requiredWeight
+        ) {
+          continue;
+        }
+
+        capacityEligibleVehicles.push(candidate);
+        if (
+          requiredTruckType &&
+          candidate.vehicle.vehicle_type.trim().toLowerCase() === requiredTruckType
+        ) {
+          matchingVehicles.push(candidate);
+        }
+      }
+
+      options.set(load.id, { capacityEligibleVehicles, matchingVehicles });
+    }
+
+    return options;
+  }, [loads, eligibleVehicles]);
+
   const filteredLoads = useMemo(() => {
     return loads.filter((load) => {
       const company = Array.isArray(load.companies)
@@ -196,37 +241,10 @@ export default function LoadFilters({
                   ? load.companies[0]
                   : load.companies;
 
-                const weightText = (load.weight || "").trim().toLowerCase();
-                const weightMatch = weightText.match(/^(\d+(?:\.\d+)?)\s*(?:t|ton|tons|tonne|tonnes)?$/);
-                const requiredWeight = weightMatch ? Number(weightMatch[1]) : NaN;
-
-                const requiredTruckType = load.truck_type?.trim().toLowerCase();
-                const capacityEligibleVehicles: typeof eligibleVehicles = [];
-                const matchingVehicles: typeof eligibleVehicles = [];
-
-                for (const candidate of eligibleVehicles) {
-                  const capacity = candidate.vehicle.capacity_tonnes;
-                  if (
-                    !Number.isFinite(requiredWeight) ||
-                    requiredWeight <= 0 ||
-                    capacity === null ||
-                    capacity < requiredWeight
-                  ) {
-                    continue;
-                  }
-
-                  capacityEligibleVehicles.push(candidate);
-                  if (
-                    requiredTruckType &&
-                    candidate.vehicle.vehicle_type.trim().toLowerCase() === requiredTruckType
-                  ) {
-                    matchingVehicles.push(candidate);
-                  }
-                }
-
+                const loadAssignmentOptions = assignmentOptionsByLoad.get(load.id);
                 const assignmentOptions = manualAssignment[load.id]
-                  ? capacityEligibleVehicles
-                  : matchingVehicles;
+                  ? loadAssignmentOptions?.capacityEligibleVehicles || []
+                  : loadAssignmentOptions?.matchingVehicles || [];
 
                 return (
                   <tr
