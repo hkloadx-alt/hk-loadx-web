@@ -25,65 +25,80 @@ export default async function LoadsPage() {
     redirect("/login");
   }
 
-  const { data: loads, error: loadsError } = await supabase
-    .from("loads")
-    .select(`
-      id,
-      created_by,
-      company_id,
-      pickup_city,
-      drop_city,
-      material_type,
-      truck_type,
-      weight,
-      pickup_date,
-      company_rate,
-      final_company_rate,
-      company_offer_rate,
-      rate_negotiation_status,
-      negotiation_rounds,
-      status,
-      driver_response,
-      driver_response_at,
-      assigned_to,
-      assigned_vehicle_id,
-      payee_type,
-      transporter_payee_id,
-      created_at,
-      companies (
-        company_name,
-        phone
-      )
-    `)
-    .order("created_at", { ascending: false });
+  // Fetch independent Admin Loads datasets together to avoid a long request waterfall.
+  const [
+    loadsResult,
+    pendingProofResult,
+    transporterPayeesResult,
+    eligibleDriversResult,
+  ] = await Promise.all([
+    supabase
+      .from("loads")
+      .select(`
+        id,
+        created_by,
+        company_id,
+        pickup_city,
+        drop_city,
+        material_type,
+        truck_type,
+        weight,
+        pickup_date,
+        company_rate,
+        final_company_rate,
+        company_offer_rate,
+        rate_negotiation_status,
+        negotiation_rounds,
+        status,
+        driver_response,
+        driver_response_at,
+        assigned_to,
+        assigned_vehicle_id,
+        payee_type,
+        transporter_payee_id,
+        created_at,
+        companies (
+          company_name,
+          phone
+        )
+      `)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("load_delivery_proofs")
+      .select("load_id, driver_user_id, delivery_photo_path, receipt_document_path, receiver_name, receiver_mobile, submitted_at, verification_status, admin_note")
+      .eq("verification_status", "pending")
+      .order("submitted_at", { ascending: true }),
+    supabase
+      .from("transporter_payees")
+      .select("id, transporter_name, is_active")
+      .eq("is_active", true)
+      .order("transporter_name", { ascending: true }),
+    supabase
+      .from("drivers")
+      .select(`
+        id,
+        user_id,
+        availability,
+        verification_status,
+        account_status,
+        vehicles (
+          id,
+          vehicle_type,
+          registration_number,
+          capacity_tonnes,
+          verification_status
+        )
+      `)
+      .eq("verification_status", "approved")
+      .eq("account_status", "active")
+      .eq("availability", true),
+  ]);
 
+  const { data: loads, error: loadsError } = loadsResult;
   const loadRows = loads || [];
-
-  const { data: pendingProofRows } = await supabase
-    .from("load_delivery_proofs")
-    .select("load_id, driver_user_id, delivery_photo_path, receipt_document_path, receiver_name, receiver_mobile, submitted_at, verification_status, admin_note")
-    .eq("verification_status", "pending")
-    .order("submitted_at", { ascending: true });
-
-  const proofDriverIds = [...new Set((pendingProofRows || []).map((proof) => proof.driver_user_id))];
-  const { data: proofProfiles } = proofDriverIds.length
-    ? await supabase.from("profiles").select("id, full_name").in("id", proofDriverIds)
-    : { data: [] };
-  const proofProfileById = new Map((proofProfiles || []).map((profile) => [profile.id, profile.full_name]));
-  const proofLoads = await Promise.all((pendingProofRows || []).map(async (proof) => {
-    const load = loadRows.find((item) => item.id === proof.load_id);
-    const photo = await supabase.storage.from("hkloadx-private-documents").createSignedUrl(proof.delivery_photo_path, 300);
-    const receipt = proof.receipt_document_path
-      ? await supabase.storage.from("hkloadx-private-documents").createSignedUrl(proof.receipt_document_path, 300)
-      : null;
-    return {
-      ...proof,
-      route: load ? `${load.pickup_city} → ${load.drop_city}` : "Load details unavailable",
-      driverName: proofProfileById.get(proof.driver_user_id) || "Driver",
-      photoUrl: photo.data?.signedUrl || null,
-      receiptUrl: receipt?.data?.signedUrl || null,
-    };
-  }));
+  const pendingProofRows = pendingProofResult.data || [];
+  const transporterPayees = transporterPayeesResult.data || [];
+  const eligibleDrivers = eligibleDriversResult.data || [];
 
   type NegotiationEvent = {
     id: string;
@@ -96,53 +111,71 @@ export default async function LoadsPage() {
     created_at: string;
   };
 
-  const negotiationHistoryByLoad: Record<string, NegotiationEvent[]> = {};
   const negotiationLoadIds = loadRows.map((load) => load.id);
+  const proofDriverIds = [...new Set(pendingProofRows.map((proof) => proof.driver_user_id))];
+  const assignedDriverIds = [...new Set(loadRows.map((load) => load.assigned_to).filter(Boolean))] as string[];
+  const assignedVehicleIds = [...new Set(loadRows.map((load) => load.assigned_vehicle_id).filter(Boolean))] as string[];
+  const driverUserIds = [...new Set(eligibleDrivers.map((driver) => driver.user_id))];
 
-  if (negotiationLoadIds.length > 0) {
-    const { data: negotiationEvents } = await supabase
-      .from("load_rate_negotiations")
-      .select("id, load_id, actor_role, event_type, offered_rate, message, round_no, created_at")
-      .in("load_id", negotiationLoadIds)
-      .order("created_at", { ascending: true });
+  // Fetch all dependent lookup datasets in parallel as well.
+  const [
+    proofProfilesResult,
+    negotiationResult,
+    assignedProfilesResult,
+    assignedVehiclesResult,
+    driverProfilesResult,
+  ] = await Promise.all([
+    proofDriverIds.length
+      ? supabase.from("profiles").select("id, full_name").in("id", proofDriverIds)
+      : Promise.resolve({ data: [] }),
+    negotiationLoadIds.length
+      ? supabase
+          .from("load_rate_negotiations")
+          .select("id, load_id, actor_role, event_type, offered_rate, message, round_no, created_at")
+          .in("load_id", negotiationLoadIds)
+          .order("created_at", { ascending: true })
+      : Promise.resolve({ data: [] }),
+    assignedDriverIds.length
+      ? supabase.from("profiles").select("id, full_name, phone").in("id", assignedDriverIds)
+      : Promise.resolve({ data: [] }),
+    assignedVehicleIds.length
+      ? supabase.from("vehicles").select("id, vehicle_type, registration_number, capacity_tonnes").in("id", assignedVehicleIds)
+      : Promise.resolve({ data: [] }),
+    driverUserIds.length
+      ? supabase.from("profiles").select("id, full_name, phone").in("id", driverUserIds)
+      : Promise.resolve({ data: [] }),
+  ]);
 
-    for (const event of (negotiationEvents || []) as NegotiationEvent[]) {
-      if (!negotiationHistoryByLoad[event.load_id]) {
-        negotiationHistoryByLoad[event.load_id] = [];
-      }
-      negotiationHistoryByLoad[event.load_id].push(event);
+  const proofProfileById = new Map((proofProfilesResult.data || []).map((profile) => [profile.id, profile.full_name]));
+  const loadById = new Map(loadRows.map((load) => [load.id, load]));
+  const proofLoads = await Promise.all(pendingProofRows.map(async (proof) => {
+    const load = loadById.get(proof.load_id);
+    const [photo, receipt] = await Promise.all([
+      supabase.storage.from("hkloadx-private-documents").createSignedUrl(proof.delivery_photo_path, 300),
+      proof.receipt_document_path
+        ? supabase.storage.from("hkloadx-private-documents").createSignedUrl(proof.receipt_document_path, 300)
+        : Promise.resolve(null),
+    ]);
+    return {
+      ...proof,
+      route: load ? `${load.pickup_city} → ${load.drop_city}` : "Load details unavailable",
+      driverName: proofProfileById.get(proof.driver_user_id) || "Driver",
+      photoUrl: photo.data?.signedUrl || null,
+      receiptUrl: receipt?.data?.signedUrl || null,
+    };
+  }));
+
+  const negotiationHistoryByLoad: Record<string, NegotiationEvent[]> = {};
+  for (const event of (negotiationResult.data || []) as NegotiationEvent[]) {
+    if (!negotiationHistoryByLoad[event.load_id]) {
+      negotiationHistoryByLoad[event.load_id] = [];
     }
+    negotiationHistoryByLoad[event.load_id].push(event);
   }
 
-  const assignedDriverIds = [...new Set(
-    loadRows.map((load) => load.assigned_to).filter(Boolean)
-  )] as string[];
-
-  const assignedVehicleIds = [...new Set(
-    loadRows.map((load) => load.assigned_vehicle_id).filter(Boolean)
-  )] as string[];
-
-  const { data: assignedProfiles } = assignedDriverIds.length
-    ? await supabase
-        .from("profiles")
-        .select("id, full_name, phone")
-        .in("id", assignedDriverIds)
-    : { data: [] };
-
-  const { data: assignedVehicles } = assignedVehicleIds.length
-    ? await supabase
-        .from("vehicles")
-        .select("id, vehicle_type, registration_number, capacity_tonnes")
-        .in("id", assignedVehicleIds)
-    : { data: [] };
-
-  const assignedProfilesById = new Map(
-    (assignedProfiles || []).map((profile) => [profile.id, profile])
-  );
-
-  const assignedVehiclesById = new Map(
-    (assignedVehicles || []).map((vehicle) => [vehicle.id, vehicle])
-  );
+  const assignedProfilesById = new Map((assignedProfilesResult.data || []).map((profile) => [profile.id, profile]));
+  const assignedVehiclesById = new Map((assignedVehiclesResult.data || []).map((vehicle) => [vehicle.id, vehicle]));
+  const profilesById = new Map((driverProfilesResult.data || []).map((profile) => [profile.id, profile]));
 
   const loadsWithAssignmentDetails = loadRows.map((load) => ({
     ...load,
@@ -154,46 +187,8 @@ export default async function LoadsPage() {
       ? assignedVehiclesById.get(load.assigned_vehicle_id) || null
       : null,
   }));
-  const { data: transporterPayees } = await supabase
-    .from("transporter_payees")
-    .select("id, transporter_name, is_active")
-    .eq("is_active", true)
-    .order("transporter_name", { ascending: true });
 
-  const { data: eligibleDrivers } = await supabase
-    .from("drivers")
-    .select(`
-      id,
-      user_id,
-      availability,
-      verification_status,
-      account_status,
-      vehicles (
-        id,
-        vehicle_type,
-        registration_number,
-        capacity_tonnes,
-        verification_status
-      )
-    `)
-    .eq("verification_status", "approved")
-    .eq("account_status", "active")
-    .eq("availability", true);
-
-  const driverUserIds = (eligibleDrivers || []).map((driver) => driver.user_id);
-
-  const { data: driverProfiles } = driverUserIds.length
-    ? await supabase
-        .from("profiles")
-        .select("id, full_name, phone")
-        .in("id", driverUserIds)
-    : { data: [] };
-
-  const profilesById = new Map(
-    (driverProfiles || []).map((profile) => [profile.id, profile])
-  );
-
-  const driversWithProfiles = (eligibleDrivers || []).map((driver) => ({
+  const driversWithProfiles = eligibleDrivers.map((driver) => ({
     ...driver,
     profiles: profilesById.get(driver.user_id) || null,
     vehicles: (driver.vehicles || []).filter(
