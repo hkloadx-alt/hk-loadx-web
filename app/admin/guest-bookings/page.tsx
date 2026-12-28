@@ -51,6 +51,15 @@ export default async function GuestBookingsPage() {
     .order("created_at", { ascending: false });
 
   const bookings = (data || []) as GuestBooking[];
+  const bookingCounts = bookings.reduce(
+    (counts, booking) => {
+      if (booking.status === "pending") counts.pending += 1;
+      if (booking.status === "quoted") counts.quoted += 1;
+      if (booking.status === "accepted") counts.accepted += 1;
+      return counts;
+    },
+    { pending: 0, quoted: 0, accepted: 0 }
+  );
 
   return (
     <main className="min-h-screen bg-[#071426] p-4 text-white sm:p-6">
@@ -73,9 +82,9 @@ export default async function GuestBookingsPage() {
             <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
                 ["Total Requests", bookings.length],
-                ["Pending", bookings.filter((b) => b.status === "pending").length],
-                ["Quoted", bookings.filter((b) => b.status === "quoted").length],
-                ["Accepted", bookings.filter((b) => b.status === "accepted").length],
+                ["Pending", bookingCounts.pending],
+                ["Quoted", bookingCounts.quoted],
+                ["Accepted", bookingCounts.accepted],
               ].map(([label, value]) => (
                 <div key={String(label)} className="rounded-xl border border-slate-700 bg-slate-900 p-4">
                   <p className="text-sm text-slate-400">{label}</p>
