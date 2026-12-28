@@ -71,7 +71,14 @@ export default function PaymentManager({
     () => payments.filter((payment) => payment.payment_direction === "outgoing"),
     [payments]
   );
-  const pendingIncoming = incoming.filter((payment) => payment.status === "pending");
+  const pendingIncoming = useMemo(
+    () => incoming.filter((payment) => payment.status === "pending"),
+    [incoming]
+  );
+  const eligiblePayoutLoads = useMemo(
+    () => loads.filter((load) => load.final_company_rate && load.final_transporter_rate && load.payee_type),
+    [loads]
+  );
   const selectedLoad = useMemo(
     () => loads.find((load) => load.id === loadId) || null,
     [loads, loadId]
@@ -220,7 +227,7 @@ export default function PaymentManager({
             Load / Recipient
             <select required value={loadId} onChange={(event) => { setLoadId(event.target.value); setAmount(""); }} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white">
               <option value="">Select load</option>
-              {loads.filter((load) => load.final_company_rate && load.final_transporter_rate && load.payee_type).map((load) => (
+              {eligiblePayoutLoads.map((load) => (
                 <option key={load.id} value={load.id}>
                   {load.pickup_city} → {load.drop_city} · {load.companyName} · {load.payeeName} · {money(load.final_transporter_rate)}
                 </option>
