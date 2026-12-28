@@ -1,4 +1,3 @@
-
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "../../../lib/supabase/server";
@@ -9,19 +8,19 @@ export const instant = false;
 export default async function EnquiriesPage() {
   const supabase = await createClient();
 
+  // Run the independent authentication and role checks concurrently.
+  const [authResult, adminResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("is_hkloadx_admin"),
+  ]);
+
   const {
     data: { user },
     error: authError,
-  } = await supabase.auth.getUser();
+  } = authResult;
+  const { data: isAdmin, error: adminError } = adminResult;
 
-  if (authError || !user) {
-    redirect("/login");
-  }
-
-  const { data: isAdmin, error: adminError } =
-    await supabase.rpc("is_hkloadx_admin");
-
-  if (adminError || isAdmin !== true) {
+  if (authError || !user || adminError || isAdmin !== true) {
     redirect("/login");
   }
 
