@@ -307,3 +307,30 @@ export async function reviewDeliveryProof(loadId: string, action: "verify" | "re
   revalidatePath("/company");
   return { success: result?.success === true, message: result?.message || "POD review completed." };
 }
+
+
+export async function reviewLoadInsurance(loadId: string, action: "verify" | "reject", adminNote: string) {
+  const supabase = await createClient();
+  const [authResult, adminResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("is_hkloadx_admin"),
+  ]);
+  const { data: { user }, error: authError } = authResult;
+  const { data: isAdmin, error: adminError } = adminResult;
+  if (authError || !user) return { success: false, message: "Please login again." };
+  if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
+  if (!loadId || !["verify", "reject"].includes(action)) return { success: false, message: "Invalid insurance review." };
+  if (action === "reject" && adminNote.trim().length < 2) return { success: false, message: "Insurance rejection reason is required." };
+  const { data, error } = await supabase.rpc("admin_review_load_insurance", {
+    p_load_id: loadId,
+    p_action: action,
+    p_admin_note: adminNote.trim() || null,
+  });
+  if (error) return { success: false, message: error.message };
+  const result = data as { success?: boolean; message?: string } | null;
+  revalidatePath("/admin/loads");
+  revalidatePath("/admin");
+  revalidatePath("/company");
+  revalidatePath("/driver");
+  return { success: result?.success === true, message: result?.message || "Insurance review completed." };
+}
