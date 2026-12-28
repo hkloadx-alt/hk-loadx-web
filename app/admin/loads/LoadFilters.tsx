@@ -100,6 +100,25 @@ export default function LoadFilters({
   const [selectedTransporterPayees, setSelectedTransporterPayees] = useState<Record<string, string>>({});
   const router = useRouter();
 
+  // Build the approved, active driver/vehicle pool once instead of rebuilding it
+  // inside every load row during render.
+  const eligibleVehicles = useMemo(
+    () =>
+      drivers
+        .filter(
+          (driver) =>
+            driver.verification_status === "approved" &&
+            driver.account_status === "active" &&
+            driver.availability === true
+        )
+        .flatMap((driver) =>
+          (driver.vehicles || [])
+            .filter((vehicle) => vehicle.verification_status === "approved")
+            .map((vehicle) => ({ driver, vehicle }))
+        ),
+    [drivers]
+  );
+
   const filteredLoads = useMemo(() => {
     return loads.filter((load) => {
       const company = Array.isArray(load.companies)
@@ -181,25 +200,13 @@ export default function LoadFilters({
                 const weightMatch = weightText.match(/^(\d+(?:\.\d+)?)\s*(?:t|ton|tons|tonne|tonnes)?$/);
                 const requiredWeight = weightMatch ? Number(weightMatch[1]) : NaN;
 
-                const capacityEligibleVehicles = drivers
-                  .filter(
-                    (driver) =>
-                      driver.verification_status === "approved" &&
-                      driver.account_status === "active" &&
-                      driver.availability === true
-                  )
-                  .flatMap((driver) =>
-                    (driver.vehicles || [])
-                      .filter(
-                        (vehicle) =>
-                          vehicle.verification_status === "approved" &&
-                          Number.isFinite(requiredWeight) &&
-                          requiredWeight > 0 &&
-                          vehicle.capacity_tonnes !== null &&
-                          vehicle.capacity_tonnes >= requiredWeight
-                      )
-                      .map((vehicle) => ({ driver, vehicle }))
-                  );
+                const capacityEligibleVehicles = eligibleVehicles.filter(
+                  ({ vehicle }) =>
+                    Number.isFinite(requiredWeight) &&
+                    requiredWeight > 0 &&
+                    vehicle.capacity_tonnes !== null &&
+                    vehicle.capacity_tonnes >= requiredWeight
+                );
 
                 const matchingVehicles = capacityEligibleVehicles.filter(
                   ({ vehicle }) =>
