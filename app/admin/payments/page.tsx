@@ -40,6 +40,7 @@ export default async function AdminPaymentsPage() {
   const profileById = new Map((profiles || []).map((profile) => [profile.id, profile.full_name]));
   const companyById = new Map(companies.map((company) => [company.id, company.company_name]));
   const driverById = new Map(drivers.map((driver) => [driver.id, profileById.get(driver.user_id) || "Assigned driver"]));
+  const driverIdByUserId = new Map(drivers.map((driver) => [driver.user_id, driver.id]));
   const payeeById = new Map(payees.map((payee) => [payee.id, payee.transporter_name]));
   const loadById = new Map(loads.map((load) => [load.id, load]));
 
@@ -50,7 +51,7 @@ export default async function AdminPaymentsPage() {
       : payment.payment_type === "transporter_settlement"
         ? payeeById.get(payment.transporter_payee_id) || "Transporter"
         : companyById.get(payment.company_id) || "Company";
-    const receiptResult = payment.payment_type === "company_payment" && payment.payment_direction === "incoming" && payment.receipt_document_path
+    const receiptResult = payment.status === "pending" && payment.payment_type === "company_payment" && payment.payment_direction === "incoming" && payment.receipt_document_path
       ? await supabase.storage.from("hkloadx-private-documents").createSignedUrl(payment.receipt_document_path, 300)
       : null;
     return {
@@ -67,7 +68,7 @@ export default async function AdminPaymentsPage() {
     companyName: companyById.get(load.company_id) || "Company",
     payeeName: load.payee_type === "transporter"
       ? payeeById.get(load.transporter_payee_id) || "Transporter payee not selected"
-      : driverById.get(drivers.find((driver) => driver.user_id === load.assigned_to)?.id) || "Assigned driver",
+      : driverById.get(driverIdByUserId.get(load.assigned_to || "") || "") || "Assigned driver",
   }));
 
   return (
