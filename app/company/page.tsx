@@ -158,11 +158,12 @@ export default async function CompanyDashboard() {
   const insuranceByLoad = new Map((insuranceRows || []).map((item) => [item.load_id, item]));
 
   const verifiedProofLoadIds = new Set<string>();
-  if (orderIds.length > 0) {
+  const proofLoadIds = (transportOrders || []).map((order) => order.id);
+  if (proofLoadIds.length > 0) {
     const { data: verifiedProofs } = await supabase
       .from("load_delivery_proofs")
       .select("load_id")
-      .in("load_id", orderIds)
+      .in("load_id", proofLoadIds)
       .eq("verification_status", "verified");
     for (const proof of verifiedProofs || []) verifiedProofLoadIds.add(proof.load_id);
   }
