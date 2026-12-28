@@ -149,10 +149,9 @@ export async function assignDriverToLoad(
 
   if (
     driver.verification_status !== "approved" ||
-    driver.account_status !== "active" ||
-    driver.availability !== true
+    driver.account_status !== "active"
   ) {
-    return { success: false, message: "Driver is not approved, active and available." };
+    return { success: false, message: "Driver must be approved and active. Availability does not block Admin assignment." };
   }
 
   const vehicles = Array.isArray(driver.vehicles)
