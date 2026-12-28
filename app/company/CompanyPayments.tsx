@@ -25,6 +25,7 @@ export default function CompanyPayments({loads,payments,userId}:{loads:Load[];pa
  const pending=rows.some(x=>x.status==="pending");
  const total=Number(load?.final_company_rate||0);
  const advance=load?Number((total*load.company_advance_percent/100).toFixed(2)):0;
+ const advanceRemaining=Math.max(0,Number((advance-paid).toFixed(2)));
  const remaining=Math.max(0,total-paid);
 
  useEffect(()=>{
@@ -103,16 +104,17 @@ export default function CompanyPayments({loads,payments,userId}:{loads:Load[];pa
    </label>
    {load&&<div className="rounded-lg border border-white/10 bg-[#071426] p-3 text-sm sm:col-span-2">
     <p>Verified paid: <b>{money(paid)}</b> · Remaining: <b>{money(remaining)}</b></p>
-    <p>Advance limit ({load.company_advance_percent}%): <b>{money(advance)}</b></p>
+    <p>Advance target ({load.company_advance_percent}%): <b>{money(advance)}</b> · Advance remaining: <b>{money(advanceRemaining)}</b></p>
+    {advanceRemaining<=0&&load.status!=="delivered"&&<p className="mt-1 text-emerald-300">Advance target received. Balance payment delivery and Admin proof verification nantar available hoil.</p>}
     {pending&&<p className="mt-1 text-amber-300">Previous payment Admin verification madhe aahe. Review hoiparyant next payment submit karta yenar nahi.</p>}
    </div>}
    <label className="text-sm text-gray-300">Payment stage
     <select value={stage} onChange={e=>{const next=e.target.value as typeof stage;setStage(next);setAmount(next==="balance"?remaining.toFixed(2):next==="full"?total.toFixed(2):"");}} className="mt-2 w-full rounded-lg border border-white/15 bg-[#071426] p-3 text-white">
-     <option value="advance" disabled={paid>0}>Advance</option><option value="balance" disabled={paid<=0||load?.status!=="delivered"}>Balance (after verified delivery)</option><option value="full" disabled={paid>0}>Full payment</option>
+     <option value="advance" disabled={advanceRemaining<=0}>Advance (remaining {money(advanceRemaining)})</option><option value="balance" disabled={paid<=0||load?.status!=="delivered"}>Balance (after verified delivery)</option><option value="full" disabled={paid>0}>Full payment</option>
     </select>
    </label>
    <label className="text-sm text-gray-300">Amount (INR)
-    <input required type="number" min="0.01" max={stage==="advance"?advance:stage==="balance"?remaining:total} step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder={stage==="balance"?money(remaining):stage==="full"&&load?money(total):"Payment amount"} className="mt-2 w-full rounded-lg border border-white/15 bg-[#071426] p-3 text-white"/>
+    <input required type="number" min="0.01" max={stage==="advance"?advanceRemaining:stage==="balance"?remaining:total} step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder={stage==="advance"&&load?money(advanceRemaining):stage==="balance"?money(remaining):stage==="full"&&load?money(total):"Payment amount"} className="mt-2 w-full rounded-lg border border-white/15 bg-[#071426] p-3 text-white"/>
    </label>
    <label className="text-sm text-gray-300">Method
     <select value={method} onChange={e=>setMethod(e.target.value as typeof method)} className="mt-2 w-full rounded-lg border border-white/15 bg-[#071426] p-3 text-white"><option value="bank_transfer">Bank transfer</option><option value="upi">UPI</option></select>
