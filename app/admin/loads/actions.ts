@@ -9,18 +9,16 @@ export async function setCompanyRate(
 ) {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const [authResult, adminResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("is_hkloadx_admin"),
+  ]);
+  const { data: { user }, error: authError } = authResult;
+  const { data: isAdmin, error: adminError } = adminResult;
 
   if (authError || !user) {
     return { success: false, message: "Please login again." };
   }
-
-  const { data: isAdmin, error: adminError } =
-    await supabase.rpc("is_hkloadx_admin");
-
   if (adminError || isAdmin !== true) {
     return { success: false, message: "Admin access required." };
   }
@@ -60,18 +58,16 @@ export async function assignDriverToLoad(
 ) {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const [authResult, adminResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("is_hkloadx_admin"),
+  ]);
+  const { data: { user }, error: authError } = authResult;
+  const { data: isAdmin, error: adminError } = adminResult;
 
   if (authError || !user) {
     return { success: false, message: "Please login again." };
   }
-
-  const { data: isAdmin, error: adminError } =
-    await supabase.rpc("is_hkloadx_admin");
-
   if (adminError || isAdmin !== true) {
     return { success: false, message: "Admin access required." };
   }
@@ -234,18 +230,16 @@ export async function adminRespondToCompanyOffer(
 ) {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  const [authResult, adminResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("is_hkloadx_admin"),
+  ]);
+  const { data: { user }, error: authError } = authResult;
+  const { data: isAdmin, error: adminError } = adminResult;
 
   if (authError || !user) {
     return { success: false, message: "Please login again." };
   }
-
-  const { data: isAdmin, error: adminError } =
-    await supabase.rpc("is_hkloadx_admin");
-
   if (adminError || isAdmin !== true) {
     return { success: false, message: "Admin access required." };
   }
@@ -289,9 +283,13 @@ export async function adminRespondToCompanyOffer(
 
 export async function reviewDeliveryProof(loadId: string, action: "verify" | "reject", adminNote: string) {
   const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  const [authResult, adminResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("is_hkloadx_admin"),
+  ]);
+  const { data: { user }, error: authError } = authResult;
+  const { data: isAdmin, error: adminError } = adminResult;
   if (authError || !user) return { success: false, message: "Please login again." };
-  const { data: isAdmin, error: adminError } = await supabase.rpc("is_hkloadx_admin");
   if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
   if (!loadId || !["verify", "reject"].includes(action)) return { success: false, message: "Invalid POD review." };
   if (action === "reject" && adminNote.trim().length < 2) return { success: false, message: "Rejection reason is required." };
