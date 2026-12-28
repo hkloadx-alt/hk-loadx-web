@@ -56,8 +56,17 @@ export default function CompanyRegistrationPage() {
       const { data: { user: currentUser } } = await supabase.auth.getUser();
 
       if (currentUser?.email) {
-        if (currentUser.email.trim().toLowerCase() !== email.trim().toLowerCase()) {
-          throw new Error("Please use the same verified email address used for your accepted quote.");
+        const sessionEmail = currentUser.email.trim().toLowerCase();
+        const registrationEmail = email.trim().toLowerCase();
+        if (sessionEmail !== registrationEmail) {
+          const maskEmail = (value: string) => {
+            const [local, domain] = value.split("@");
+            if (!local || !domain) return "unavailable";
+            return `${local.slice(0, 1)}***@${domain}`;
+          };
+          throw new Error(
+            `Verified session email (${maskEmail(sessionEmail)}) does not match registration email (${maskEmail(registrationEmail)}). Please reopen the accepted quote link and verify the OTP using the same email.`
+          );
         }
 
         const { error: passwordError } = await supabase.auth.updateUser({
