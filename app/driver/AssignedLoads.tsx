@@ -167,16 +167,18 @@ function DeliveryProofForm({ loadId, userId, proofStatus, adminNote }: {
     event.preventDefault();
     setMessage("");
     if (!photo) return setMessage("Delivery photo is required.");
-    const allowed = ["image/jpeg", "image/png", "application/pdf"];
-    if (!["image/jpeg", "image/png"].includes(photo.type) || photo.size > 10 * 1024 * 1024) {
-      return setMessage("Delivery photo must be JPG/PNG and under 10 MB.");
+    const photoTypes = ["image/jpeg", "image/png", "image/webp"];
+    const receiptTypes = ["image/jpeg", "image/png", "application/pdf"];
+    const maxFileSize = 5 * 1024 * 1024;
+    if (!photoTypes.includes(photo.type) || photo.size > maxFileSize) {
+      return setMessage("Delivery photo must be JPG, PNG or WEBP and maximum 5 MB.");
     }
-    if (receipt && (!allowed.includes(receipt.type) || receipt.size > 10 * 1024 * 1024)) {
-      return setMessage("Receipt must be PDF/JPG/PNG and under 10 MB.");
+    if (receipt && (!receiptTypes.includes(receipt.type) || receipt.size > maxFileSize)) {
+      return setMessage("Receipt must be PDF, JPG or PNG and maximum 5 MB.");
     }
     setBusy(true);
     const supabase = createClient();
-    const ext = (file: File) => file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : "jpg";
+    const ext = (file: File) => file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
     const photoPath = `${userId}/pod/${loadId}/delivery-${crypto.randomUUID()}.${ext(photo)}`;
     const receiptPath = receipt ? `${userId}/pod/${loadId}/receipt-${crypto.randomUUID()}.${ext(receipt)}` : null;
     try {
@@ -221,8 +223,8 @@ function DeliveryProofForm({ loadId, userId, proofStatus, adminNote }: {
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         <input required value={receiverName} onChange={e=>setReceiverName(e.target.value)} placeholder="Receiver full name" className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
         <input required value={receiverMobile} onChange={e=>setReceiverMobile(e.target.value)} placeholder="Receiver mobile" className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
-        <label className="text-xs text-slate-400">Delivery photo (JPG/PNG)
-          <input required type="file" accept="image/jpeg,image/png" onChange={e=>setPhoto(e.target.files?.[0] || null)} className="mt-1 block w-full text-xs" />
+        <label className="text-xs text-slate-400">Delivery photo (JPG/PNG/WEBP · max 5 MB)
+          <input required type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0] || null)} className="mt-1 block w-full text-xs" />
         </label>
         <label className="text-xs text-slate-400">Signed receipt (optional)
           <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>setReceipt(e.target.files?.[0] || null)} className="mt-1 block w-full text-xs" />
