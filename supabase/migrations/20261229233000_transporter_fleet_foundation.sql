@@ -192,3 +192,30 @@ begin
   return new;
 end;
 $function$;
+
+-- Permit verified Transporter accounts to upload and view only their own private fleet documents.
+drop policy if exists "Driver Company upload own documents" on storage.objects;
+create policy "Driver Company upload own documents"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'hkloadx-private-documents'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+  and exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid())
+      and p.role in ('driver','company','transporter')
+  )
+);
+
+drop policy if exists "Driver Company view own documents" on storage.objects;
+create policy "Driver Company view own documents"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'hkloadx-private-documents'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+  and exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid())
+      and p.role in ('driver','company','transporter')
+  )
+);
