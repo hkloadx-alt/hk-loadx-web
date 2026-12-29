@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "../../lib/supabase/server";
+import TransporterVehicleForm from "./TransporterVehicleForm";
 
 export const instant = false;
 
@@ -96,6 +97,11 @@ export default async function TransporterDashboard() {
               <p className="mt-2 text-3xl font-bold text-[#d4af57]">{item.value}</p>
             </div>
           ))}
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
+          <h3 className="text-xl font-bold">Register Fleet Vehicle</h3>
+          <TransporterVehicleForm enabled={transporter.verification_status === "approved" && transporter.account_status === "active"} />
         </section>
 
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
