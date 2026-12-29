@@ -55,6 +55,12 @@ type Load = {
     registration_number: string;
     capacity_tonnes: number | null;
   } | null;
+  assignedTransporterVehicle?: {
+    id: string;
+    vehicle_type: string;
+    registration_number: string;
+    capacity_tonnes: number | null;
+  } | null;
   created_at: string;
   companies: Company | Company[] | null;
 };
