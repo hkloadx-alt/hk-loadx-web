@@ -6,6 +6,7 @@ import { createClient } from "../../../lib/supabase/server";
 import LoadFilters from "./LoadFilters";
 import DeliveryProofManager from "./DeliveryProofManager";
 import InsuranceReviewManager from "./InsuranceReviewManager";
+import TripLocationViewer from "../../components/TripLocationViewer";
 
 export default async function LoadsPage() {
   const supabase = await createClient();
@@ -273,6 +274,17 @@ export default async function LoadsPage() {
   const assigned =
     loads?.filter((load) => load.assigned_to !== null).length || 0;
 
+  const trackableLoads = loadRows.filter((load) => Boolean(load.assigned_to) && load.status === "in_transit");
+  const activeTripLoadIds = trackableLoads.map((load) => load.id);
+  const { data: tripLocationRows } = activeTripLoadIds.length
+    ? await supabase.from("driver_trip_locations")
+        .select("load_id, latitude, longitude, accuracy_m, updated_at, ended_at")
+        .in("load_id", activeTripLoadIds)
+    : { data: [] };
+  const tripLocationByLoadId = new Map(
+    (tripLocationRows || []).map((location) => [location.load_id, location])
+  );
+
   return (
     <main className="min-h-screen bg-slate-950 p-6 text-white">
       <div className="mx-auto max-w-7xl">
@@ -309,6 +321,21 @@ export default async function LoadsPage() {
               ))}
             </div>
 
+            <section className="mb-6 rounded-xl border border-emerald-400/20 bg-slate-900 p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-bold text-emerald-300">Live Driver GPS Tracking</h2>
+                <span className="text-xs text-slate-400">{trackableLoads.length} active trip(s)</span>
+              </div>
+              {trackableLoads.length ? (
+                <div className="grid gap-3 md:grid-cols-2">
+                  {trackableLoads.map((load) => (
+                    <TripLocationViewer key={load.id} loadId={load.id}
+                      route={`${load.pickup_city} → ${load.drop_city}`}
+                      initialLocation={tripLocationByLoadId.get(load.id) || null} />
+                  ))}
+                </div>
+              ) : <p className="text-sm text-slate-400">No active trips are available for GPS tracking.</p>}
+            </section>
             <InsuranceReviewManager documents={insuranceReviews} />
             <DeliveryProofManager proofs={proofLoads} />
           <LoadFilters loads={loadsWithAssignmentDetails} drivers={driversWithProfiles} transporterPayees={transporterPayees || []} transporterFleetVehicles={transporterFleetVehicles} />
