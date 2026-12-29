@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { assignDriverToLoad, adminRespondToCompanyOffer } from "./actions";
 import RateEditor from "./RateEditor";
+import TransporterFleetLoadAssignment from "./TransporterFleetLoadAssignment";
 
 type Company = {
   company_name: string | null;
@@ -41,6 +42,7 @@ type Load = {
   driver_response_at: string | null;
   assigned_to: string | null;
   assigned_vehicle_id: string | null;
+  assigned_transporter_vehicle_id?: string | null;
   payee_type: string | null;
   transporter_payee_id: string | null;
   assignedDriver: {
@@ -79,15 +81,18 @@ type EligibleDriver = {
 };
 
 type TransporterPayee = { id: string; transporter_name: string; is_active: boolean };
+type TransporterFleetVehicle = { id: string; transporter_id: string; driver_user_id: string; registration_number: string; vehicle_type: string; capacity_tonnes: number | null; transporter_name: string; driver_name: string };
 
 export default function LoadFilters({
   loads,
   drivers,
   transporterPayees,
+  transporterFleetVehicles,
 }: {
   loads: Load[];
   drivers: EligibleDriver[];
   transporterPayees: TransporterPayee[];
+  transporterFleetVehicles: TransporterFleetVehicle[];
 }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
