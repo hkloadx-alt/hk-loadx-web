@@ -147,7 +147,7 @@ export default async function TransporterDashboard() {
 
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
           <h3 className="text-xl font-bold">Assign Driver to Approved Vehicle</h3>
-          <p className="mt-2 text-sm text-slate-400">Only Admin-approved fleet vehicles and Drivers who have accepted your invitation can be assigned. After Admin assigns a load, vehicle availability is paused until the Driver rejects the load or Admin verifies delivery.</p>
+          <p className="mt-2 text-sm text-slate-400">You may set a default Driver for a vehicle here. For each HK LOADX order, you can choose any accepted linked Driver and an available approved vehicle in the order panel above.</p>
           <TransporterFleetAssignment enabled={transporter.verification_status === "approved" && transporter.account_status === "active"} vehicles={(vehicles || []).filter(v => v.verification_status === "approved").map(v => ({ id: v.id, registration_number: v.registration_number, assigned_driver_id: v.assigned_driver_id }))} drivers={(links || []).filter(link => link.link_status === "approved").map(link => { const driver = Array.isArray(link.drivers) ? link.drivers[0] : link.drivers; return driver?.verification_status === "approved" && driver?.account_status === "active" ? { id: link.driver_id, licence_number: driver.licence_number } : null; }).filter((driver): driver is { id: string; licence_number: string } => Boolean(driver))} />
         </section>
 
