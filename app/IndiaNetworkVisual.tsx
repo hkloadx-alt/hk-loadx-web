@@ -96,7 +96,7 @@ export default function IndiaNetworkVisual() {
           .lx-india-land-mobile{display:block!important}
 
           .lx-india-land,.lx-india-route,.lx-india-node,.lx-india-hub,.lx-india-truck,.lx-india-particle{filter:none!important}
-          .lx-india-route{animation-duration:24s!important}
+          .lx-india-route,.lx-india-scan{animation:none!important}
           .lx-india-particles,.lx-india-trucks{display:none!important}
           .lx-india-map{animation:none!important;filter:drop-shadow(0 0 10px rgba(239,189,79,.10))}
           .lx-india-stage:after{animation:none!important}
