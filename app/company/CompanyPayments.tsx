@@ -74,19 +74,7 @@ export default function CompanyPayments({loads,payments,userId}:{loads:Load[];pa
    setMessage(result.message||"Payment Admin verification sathi submit zhala.");
    router.refresh();
   } catch(err) {
-   if(path) {
-    // A network error can occur after the payment RPC committed. Keep the receipt
-    // whenever a payment row references it, or when the reference check itself fails.
-    const {data: linkedPayment,error: lookupError}=await supabase
-     .from("payments")
-     .select("id")
-     .eq("receipt_document_path",path)
-     .limit(1)
-     .maybeSingle();
-    if(!lookupError&&!linkedPayment) {
-     await supabase.storage.from("hkloadx-private-documents").remove([path]);
-    }
-   }
+   if(path) await supabase.storage.from("hkloadx-private-documents").remove([path]);
    setMessage(err instanceof Error?err.message:"Payment submit failed.");
   } finally {setBusy(false);}
  }
