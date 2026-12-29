@@ -87,7 +87,7 @@ type EligibleDriver = {
 };
 
 type TransporterPayee = { id: string; transporter_name: string; is_active: boolean };
-type TransporterFleetVehicle = { id: string; transporter_id: string; driver_user_id: string; registration_number: string; vehicle_type: string; capacity_tonnes: number | null; transporter_name: string; driver_name: string };
+type TransporterFleetVehicle = { id: string; transporter_id: string; driver_user_id: string; registration_number: string; vehicle_type: string; capacity_tonnes: number | null; transporter_name: string; driver_name: string };\ntype ApprovedTransporter = { id: string; business_name: string; has_active_payee: boolean };
 
 export default function LoadFilters({
   loads,
@@ -299,7 +299,7 @@ export default function LoadFilters({
                       <RateEditor
                         loadId={load.id}
                         currentRate={load.company_rate}
-                        assigned={Boolean(load.assigned_to)}
+                        assigned={Boolean(load.assigned_to || load.assigned_transporter_id)}
                         negotiationStatus={load.rate_negotiation_status}
                       />
 
@@ -394,7 +394,7 @@ export default function LoadFilters({
       </p>
     )}
   </div>
-) : load.status !== "pending" ? (
+) : load.assigned_transporter_id ? (\n  <div className="min-w-[170px] space-y-1">\n    <p className="text-sm font-semibold text-sky-300">Sent to Transporter</p>\n    <p className="text-xs text-slate-400">Waiting for Transporter to select its fleet vehicle and Driver.</p>\n  </div>\n) : load.status !== "pending" ? (
   <span className="text-sm text-slate-400">{load.status}</span>
 ) : (
   <div className="min-w-[230px] space-y-2">
@@ -435,26 +435,7 @@ export default function LoadFilters({
       </p>
     )}
 
-    <label className="block text-[11px] text-slate-400">Payout recipient
-      <select
-        value={selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver")}
-        onChange={(event) => setSelectedPayeeTypes((current) => ({ ...current, [load.id]: event.target.value as "driver" | "transporter" }))}
-        className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white"
-      >
-        <option value="driver">Driver</option>
-        <option value="transporter">Transporter</option>
-      </select>
-    </label>
-    {(selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver")) === "transporter" && (
-      <select
-        value={selectedTransporterPayees[load.id] || load.transporter_payee_id || ""}
-        onChange={(event) => setSelectedTransporterPayees((current) => ({ ...current, [load.id]: event.target.value }))}
-        className="w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white"
-      >
-        <option value="">Select active transporter payee</option>
-        {transporterPayees.map((payee) => <option key={payee.id} value={payee.id}>{payee.transporter_name}</option>)}
-      </select>
-    )}
+    <p className="text-[11px] text-slate-500">Direct assignment: Individual Driver. To use a Transporter, send the order to their account below.</p>
 
     <select
       value={selectedVehicles[load.id] || ""}
@@ -537,7 +518,7 @@ export default function LoadFilters({
     >
       {assigningLoadId === load.id ? "Assigning..." : "Assign Driver"}
     </button>
-    <TransporterFleetLoadAssignment loadId={load.id} truckType={load.truck_type || ""} weight={load.weight || ""} rateAgreed={load.rate_negotiation_status === "agreed" && Boolean(load.final_company_rate && load.final_company_rate > 0)} vehicles={transporterFleetVehicles} payees={transporterPayees} />
+    <TransporterFleetLoadAssignment loadId={load.id} rateAgreed={load.rate_negotiation_status === "agreed" && Boolean(load.final_company_rate && load.final_company_rate > 0)} transporters={transporters} />
   </div>
 )}
                     </td>
