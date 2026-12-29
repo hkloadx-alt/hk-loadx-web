@@ -55,7 +55,8 @@ export async function assignDriverToLoad(
   allowVehicleTypeOverride: boolean = false,
   payeeType: "driver" | "transporter" = "driver",
   transporterPayeeId?: string,
-  allowCapacityOverride: boolean = false
+  allowCapacityOverride: boolean = false,
+  finalTransporterRate?: number
 ) {
   const supabase = await createClient();
 
@@ -84,7 +85,7 @@ export async function assignDriverToLoad(
 
   const { data: load, error: loadError } = await supabase
     .from("loads")
-    .select("id, truck_type, weight, final_company_rate, rate_negotiation_status, status, assigned_to, assigned_vehicle_id, assigned_transporter_id, payee_type, transporter_payee_id")
+    .select("id, truck_type, weight, final_company_rate, final_transporter_rate, rate_negotiation_status, status, assigned_to, assigned_vehicle_id, assigned_transporter_id, payee_type, transporter_payee_id")
     .eq("id", loadId)
     .maybeSingle();
 
@@ -110,6 +111,10 @@ export async function assignDriverToLoad(
       success: false,
       message: "The company and HK LOADX must agree on the final rate before driver assignment.",
     };
+  }
+
+  if (typeof finalTransporterRate !== "number" || !Number.isFinite(finalTransporterRate) || finalTransporterRate <= 0 || finalTransporterRate >= load.final_company_rate) {
+    return { success: false, message: "Enter a positive Driver payout rate below the final company rate." };
   }
 
   const weightText = (load.weight || "").trim().toLowerCase();
@@ -192,6 +197,7 @@ export async function assignDriverToLoad(
     .update({
       assigned_to: driverUserId,
       assigned_vehicle_id: vehicleId,
+      final_transporter_rate: finalTransporterRate,
       status: "assigned",
       driver_response: "pending",
       driver_response_at: null,
