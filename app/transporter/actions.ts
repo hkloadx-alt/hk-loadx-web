@@ -143,7 +143,7 @@ export async function assignTransporterFleetDriver(formData: FormData) {
   const driverId = String(formData.get("driver_id") || "").trim();
   if (!vehicleId || !driverId) return { success: false, message: "Select both an approved vehicle and an approved Driver registered under your Transporter account." };
   const { data, error } = await supabase.rpc("assign_transporter_vehicle_driver", { p_vehicle_id: vehicleId, p_driver_id: driverId });
-  if (error || data !== true) return { success: false, message: "Assignment was not completed. Confirm that the vehicle and Driver are approved and the Driver has accepted your invitation." };
+  if (error || data !== true) return { success: false, message: "Assignment was not completed. Confirm that the vehicle and your Transporter-owned Driver are approved and active." };
   revalidatePath("/transporter");
   revalidatePath("/driver");
   return { success: true, message: "Driver assigned to your approved fleet vehicle. The vehicle is now available for eligible orders." };
@@ -154,7 +154,7 @@ export async function assignTransporterLoadToFleet(loadId: string, vehicleId: st
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return { success: false, message: "Please login first." };
-  if (!loadId || !vehicleId || !driverId) return { success: false, message: "Select an order, vehicle, and linked Driver." };
+  if (!loadId || !vehicleId || !driverId) return { success: false, message: "Select an order, your fleet vehicle, and your own Driver." };
 
   const { error } = await supabase.rpc("transporter_assign_load_to_driver", {
     p_load_id: loadId,
@@ -168,5 +168,5 @@ export async function assignTransporterLoadToFleet(loadId: string, vehicleId: st
   revalidatePath("/admin/loads");
   revalidatePath("/admin");
   revalidatePath("/company");
-  return { success: true, message: "Fleet vehicle and its linked Driver assigned. The Driver can now accept or reject the order." };
+  return { success: true, message: "Your fleet vehicle and Driver are assigned. The Driver can now accept or reject the order." };
 }
