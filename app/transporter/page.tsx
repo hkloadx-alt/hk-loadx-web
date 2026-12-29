@@ -3,6 +3,7 @@ import { createClient } from "../../lib/supabase/server";
 import TransporterVehicleForm from "./TransporterVehicleForm";
 import TransporterDriverInviteForm from "./TransporterDriverInviteForm";
 import TransporterFleetAssignment from "./TransporterFleetAssignment";
+import TransporterOrderAssignment from "./TransporterOrderAssignment";
 import TransporterPayoutHistory from "./TransporterPayoutHistory";
 
 export const instant = false;
@@ -54,6 +55,15 @@ export default async function TransporterDashboard() {
       .eq("transporter_id", transporter.id)
       .order("created_at", { ascending: false }),
   ]);
+
+  const { data: assignedOrders, error: assignedOrdersError } = transporter.verification_status === "approved" && transporter.account_status === "active"
+    ? await supabase.from("loads")
+        .select("id, pickup_city, drop_city, material_type, truck_type, weight, pickup_date, final_company_rate")
+        .eq("assigned_transporter_id", transporter.id)
+        .eq("status", "pending")
+        .is("assigned_to", null)
+        .order("created_at", { ascending: false })
+    : { data: [], error: null };
 
   const { data: payoutRows, error: payoutError } = transporter.verification_status === "approved" && transporter.account_status === "active"
     ? await supabase.rpc("get_my_transporter_payout_history")
@@ -127,6 +137,12 @@ export default async function TransporterDashboard() {
             <p className="mt-3 text-sm text-slate-400">No fleet vehicles registered yet. Submit a vehicle with its RC document and photo for Admin verification.</p>
           )}
         </section>
+
+        <TransporterOrderAssignment
+          orders={assignedOrders || []}
+          vehicles={(vehicles || []).filter(v => v.verification_status === "approved" && v.availability === true && Boolean(v.assigned_driver_id)).map(v => ({ id: v.id, registration_number: v.registration_number, vehicle_type: v.vehicle_type, capacity_tonnes: v.capacity_tonnes, assigned_driver_id: v.assigned_driver_id }))}
+        />
+        {assignedOrdersError && <p className="mt-2 text-sm text-red-300">Assigned orders could not be loaded: {assignedOrdersError.message}</p>}
 
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
           <h3 className="text-xl font-bold">Assign Driver to Approved Vehicle</h3>
