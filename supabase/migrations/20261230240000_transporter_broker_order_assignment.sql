@@ -217,3 +217,18 @@ $function$;
 
 revoke all on function public.transporter_assign_load_to_driver(uuid, uuid) from public, anon;
 grant execute on function public.transporter_assign_load_to_driver(uuid, uuid) to authenticated;
+
+
+-- Transporters may read only orders explicitly assigned to their own account.
+drop policy if exists "Transporters read assigned orders" on public.loads;
+create policy "Transporters read assigned orders"
+on public.loads for select to authenticated
+using (
+  exists (
+    select 1 from public.transporters t
+    where t.id = loads.assigned_transporter_id
+      and t.user_id = (select auth.uid())
+      and t.verification_status = 'approved'
+      and t.account_status = 'active'
+  )
+);
