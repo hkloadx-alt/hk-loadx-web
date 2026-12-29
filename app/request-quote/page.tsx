@@ -7,6 +7,30 @@ export const metadata: Metadata = {
   description:
     "Share your pickup, destination and vehicle requirements with HK LOADX to request a goods transportation quote.",
   alternates: { canonical: "https://www.hkloadx.com/request-quote" },
+  openGraph: {
+    title: "Request a Transport Quote | HK LOADX",
+    description:
+      "Share your pickup, destination and vehicle requirements with HK LOADX to request a goods transportation quote across India.",
+    url: "https://www.hkloadx.com/request-quote",
+    siteName: "HK LOADX",
+    type: "website",
+    locale: "en_IN",
+    images: [
+      {
+        url: "/hk-loadx-banner.webp",
+        width: 1672,
+        height: 941,
+        alt: "HK LOADX Transport and Logistics Network Across India",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Request a Transport Quote | HK LOADX",
+    description:
+      "Request a goods transportation quote from HK LOADX for your shipment requirements across India.",
+    images: ["/hk-loadx-banner.webp"],
+  },
 };
 
 export default function RequestQuotePage() {
