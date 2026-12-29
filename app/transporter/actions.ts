@@ -89,28 +89,50 @@ export async function inviteTransporterDriver(formData: FormData) {
     return { success: false, message: "An approved and active Transporter account is required." };
   }
 
-  const licenceNumber = String(formData.get("licence_number") || "").trim();
+  const fullName = String(formData.get("full_name") || "").trim();
+  const email = String(formData.get("email") || "").trim().toLowerCase();
+  const phone = String(formData.get("phone") || "").replace(/\\D/g, "");
+  const licenceNumber = String(formData.get("licence_number") || "").trim().toUpperCase();
+
+  if (fullName.length < 2 || fullName.length > 100) {
+    return { success: false, message: "Enter the Driver's full name." };
+  }
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    return { success: false, message: "Enter a valid Driver email address." };
+  }
+  if (!/^[0-9]{10}$/.test(phone)) {
+    return { success: false, message: "Enter a valid 10-digit mobile number." };
+  }
   if (!licenceNumber || licenceNumber.length > 40) {
-    return { success: false, message: "Enter the Driver's exact licence number." };
+    return { success: false, message: "Enter a valid Driving Licence number." };
   }
 
-  const { data: driverId, error: driverError } = await supabase
-    .rpc("find_approved_driver_for_transporter", { p_licence_number: licenceNumber });
+  const inviteToken = crypto.randomUUID();
+  const { error: inviteError } = await supabase
+    .from("transporter_driver_invites")
+    .insert({
+      transporter_id: transporter.id,
+      full_name: fullName,
+      email,
+      phone,
+      licence_number: licenceNumber,
+      invite_token: inviteToken,
+      invite_status: "pending",
+    });
 
-  if (driverError || !driverId) {
-    return { success: false, message: "No approved active Driver found with that licence number." };
+  if (inviteError) {
+    return {
+      success: false,
+      message: inviteError.code === "23505"
+        ? "A pending invitation already exists for this email. Use that invitation or wait until it expires."
+        : "Unable to create Driver invitation. Please try again.",
+    };
   }
 
-  const { error: linkError } = await supabase
-    .from("transporter_driver_links")
-    .insert({ transporter_id: transporter.id, driver_id: driverId, link_status: "pending" });
-
-  if (linkError) {
-    return { success: false, message: linkError.code === "23505" ? "This Driver is already linked or has a pending invitation." : "Unable to send Driver invitation." };
-  }
-
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.hkloadx.com";
+  const inviteUrl = `${baseUrl.replace(/\\/$/, "")}/register/transporter-driver?token=${encodeURIComponent(inviteToken)}`;
   revalidatePath("/transporter");
-  return { success: true, message: "Invitation sent. The Driver must accept it before the link becomes active." };
+  return { success: true, message: "New Driver invitation created. Share the secure registration link with the Driver.", inviteUrl };
 }
 
 export async function respondToTransporterInvitation(linkId: string, decision: "approve" | "reject") {
