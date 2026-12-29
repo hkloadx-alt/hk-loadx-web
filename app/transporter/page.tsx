@@ -1,0 +1,143 @@
+import { redirect } from "next/navigation";
+import { createClient } from "../../lib/supabase/server";
+
+export const instant = false;
+
+async function logout() {
+  "use server";
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/login");
+}
+
+export default async function TransporterDashboard() {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) redirect("/login");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name, phone, role")
+    .eq("id", user.id)
+    .single();
+
+  if (profile?.role !== "transporter") redirect("/login");
+
+  const { data: transporter, error: transporterError } = await supabase
+    .from("transporters")
+    .select("id, business_name, contact_person, email, phone, gstin, address, verification_status, account_status, created_at")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (transporterError || !transporter) {
+    return (
+      <main className="min-h-screen bg-[#071426] px-4 py-10 text-white">
+        <div className="mx-auto max-w-5xl rounded-2xl border border-red-800 bg-[#10233b] p-6">
+          <h1 className="text-xl font-bold text-red-300">Transporter profile unavailable</h1>
+          <p className="mt-2 text-sm text-slate-300">Your registration record could not be loaded. Please contact HK LOADX Admin before adding fleet details.</p>
+        </div>
+      </main>
+    );
+  }
+
+  const [{ data: vehicles }, { data: links }] = await Promise.all([
+    supabase.from("transporter_vehicles")
+      .select("id, vehicle_type, registration_number, capacity_tonnes, verification_status, availability")
+      .eq("transporter_id", transporter.id)
+      .order("created_at", { ascending: false }),
+    supabase.from("transporter_driver_links")
+      .select("id, link_status, driver_id, drivers:drivers!transporter_driver_links_driver_id_fkey(licence_number, verification_status, account_status)")
+      .eq("transporter_id", transporter.id)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  const statusClass = transporter.verification_status === "approved" && transporter.account_status === "active"
+    ? "border-emerald-700 bg-emerald-950 text-emerald-200"
+    : transporter.verification_status === "rejected" || transporter.account_status === "inactive"
+      ? "border-red-700 bg-red-950 text-red-200"
+      : "border-amber-700 bg-amber-950 text-amber-200";
+
+  return (
+    <main className="min-h-screen bg-[#071426] px-4 py-8 text-white sm:px-6">
+      <div className="mx-auto max-w-6xl">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#d4af57]/30 pb-6">
+          <div>
+            <h1 className="text-2xl font-bold">HK <span className="text-[#d4af57]">LOADX</span></h1>
+            <p className="mt-1 text-sm text-slate-400">Transporter / Fleet Dashboard</p>
+          </div>
+          <form action={logout}>
+            <button className="rounded-lg border border-[#d4af57]/50 px-5 py-2 text-sm text-[#d4af57] hover:bg-[#d4af57] hover:text-[#071426]">Logout</button>
+          </form>
+        </header>
+
+        <section className="mt-7 rounded-2xl border border-[#d4af57]/30 bg-[#10233b] p-6">
+          <p className="text-sm text-slate-400">Welcome</p>
+          <h2 className="mt-1 text-2xl font-bold">{transporter.business_name}</h2>
+          <p className="mt-1 text-sm text-slate-300">{transporter.contact_person} · {transporter.phone}</p>
+          <p className="mt-1 text-sm text-slate-400">{transporter.email}</p>
+          <div className={`mt-4 inline-flex rounded-full border px-3 py-1 text-xs font-semibold capitalize ${statusClass}`}>
+            {transporter.verification_status} · {transporter.account_status}
+          </div>
+          {transporter.verification_status !== "approved" || transporter.account_status !== "active" ? (
+            <p className="mt-4 text-sm text-amber-200">Your Transporter account is awaiting Admin verification. Fleet submissions and load operations will unlock after approval.</p>
+          ) : (
+            <p className="mt-4 text-sm text-emerald-200">Your Transporter account is active. You can view your fleet records below.</p>
+          )}
+        </section>
+
+        <section className="mt-6 grid gap-4 sm:grid-cols-3">
+          {[
+            { label: "Registered Vehicles", value: vehicles?.length || 0 },
+            { label: "Linked Drivers", value: links?.length || 0 },
+            { label: "Approved Vehicles", value: vehicles?.filter(v => v.verification_status === "approved").length || 0 },
+          ].map(item => (
+            <div key={item.label} className="rounded-xl border border-slate-700 bg-[#10233b] p-5">
+              <p className="text-sm text-slate-400">{item.label}</p>
+              <p className="mt-2 text-3xl font-bold text-[#d4af57]">{item.value}</p>
+            </div>
+          ))}
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
+          <h3 className="text-xl font-bold">My Fleet</h3>
+          {vehicles?.length ? (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {vehicles.map(vehicle => (
+                <div key={vehicle.id} className="rounded-xl border border-slate-700 bg-[#071426] p-4">
+                  <p className="font-semibold">{vehicle.registration_number}</p>
+                  <p className="mt-1 text-sm text-slate-300">{vehicle.vehicle_type} · {vehicle.capacity_tonnes ?? "Capacity pending"} tonnes</p>
+                  <p className="mt-2 text-xs capitalize text-[#d4af57]">Verification: {vehicle.verification_status} · {vehicle.availability ? "Available" : "Unavailable"}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-slate-400">No fleet vehicles registered yet. Vehicle registration will be enabled in the next fleet setup stage.</p>
+          )}
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
+          <h3 className="text-xl font-bold">My Drivers</h3>
+          {links?.length ? (
+            <div className="mt-4 space-y-3">
+              {links.map(link => {
+                const driver = Array.isArray(link.drivers) ? link.drivers[0] : link.drivers;
+                return (
+                  <div key={link.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-700 bg-[#071426] p-4">
+                    <div>
+                      <p className="font-medium">{driver?.licence_number || "Driver record"}</p>
+                      <p className="mt-1 text-xs text-slate-400">Driver verification: {driver?.verification_status || "Unavailable"} · Account: {driver?.account_status || "Unavailable"}</p>
+                    </div>
+                    <span className="text-xs capitalize text-[#d4af57]">{link.link_status}</span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-slate-400">No drivers linked yet. Driver linking will be enabled after the Admin-approved fleet workflow is completed.</p>
+          )}
+        </section>
+        <p className="mt-8 text-center text-xs text-slate-500">Connecting India. Delivering Trust.</p>
+      </div>
+    </main>
+  );
+}
