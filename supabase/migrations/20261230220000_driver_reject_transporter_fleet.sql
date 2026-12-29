@@ -71,3 +71,88 @@ $function$;
 
 revoke all on function public.driver_update_load_status(uuid, text) from public, anon;
 grant execute on function public.driver_update_load_status(uuid, text) to authenticated;
+
+
+-- Prevent the legacy Executive status RPC from bypassing driver GPS trip-start.
+-- Admins retain the privileged override; Drivers must use
+-- driver_start_trip_with_location, which validates a fresh GPS fix and gates.
+create or replace function public.update_load_status(target_load_id uuid, new_status text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  current_status text;
+  is_admin boolean;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Authentication required';
+  end if;
+
+  is_admin := public.is_hkloadx_admin();
+
+  if new_status not in (
+    'pending',
+    'assigned',
+    'accepted',
+    'picked_up',
+    'in_transit',
+    'delivered',
+    'cancelled'
+  ) then
+    raise exception 'Invalid load status';
+  end if;
+
+  if not is_admin and not (
+    exists (
+      select 1
+      from public.profiles p
+      where p.id = (select auth.uid())
+        and p.role = 'executive'
+    )
+    and public.has_executive_permission('manage_loads')
+  ) then
+    raise exception 'Permission denied';
+  end if;
+
+  select l.status
+  into current_status
+  from public.loads l
+  where l.id = target_load_id
+    and (
+      is_admin
+      or l.assigned_to = (select auth.uid())
+    )
+  for update;
+
+  if not found then
+    raise exception 'Load not found or not assigned to you';
+  end if;
+
+  if not is_admin and not (
+    (current_status = 'pending'
+      and new_status in ('assigned', 'cancelled'))
+    or
+    (current_status = 'assigned'
+      and new_status = 'cancelled')
+    or
+    (current_status = 'accepted'
+      and new_status in ('picked_up', 'cancelled'))
+    or
+    (current_status = 'in_transit'
+      and new_status = 'delivered')
+  ) then
+    raise exception 'Invalid status transition. Trip start requires driver GPS.';
+  end if;
+
+  update public.loads
+  set status = new_status
+  where id = target_load_id;
+
+  return true;
+end;
+$function$;
+
+revoke all on function public.update_load_status(uuid, text) from public, anon;
+grant execute on function public.update_load_status(uuid, text) to authenticated;
