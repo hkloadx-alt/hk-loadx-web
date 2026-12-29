@@ -518,7 +518,7 @@ export default function LoadFilters({
     >
       {assigningLoadId === load.id ? "Assigning..." : "Assign Driver"}
     </button>
-    <TransporterFleetLoadAssignment loadId={load.id} rateAgreed={load.rate_negotiation_status === "agreed" && Boolean(load.final_company_rate && load.final_company_rate > 0)} transporters={transporters} />
+    <TransporterFleetLoadAssignment loadId={load.id} rateAgreed={load.rate_negotiation_status === "agreed" && Boolean(load.final_company_rate && load.final_company_rate > 0)} companyRate={load.final_company_rate} transporters={transporters} />
   </div>
 )}
                     </td>
