@@ -385,11 +385,12 @@ export default function LoadFilters({
       {load.assignedDriver?.full_name || "Driver Assigned"}
     </p>
     <p className="text-xs text-slate-300">
-      {load.assignedVehicle?.registration_number || "Vehicle details unavailable"}
+      {load.assignedVehicle?.registration_number || load.assignedTransporterVehicle?.registration_number || "Vehicle details unavailable"}
     </p>
-    {load.assignedVehicle && (
+    {(load.assignedVehicle || load.assignedTransporterVehicle) && (
       <p className="text-xs text-slate-500">
-        {load.assignedVehicle.vehicle_type} · {load.assignedVehicle.capacity_tonnes ?? "N/A"} T
+        {load.assignedVehicle?.vehicle_type || load.assignedTransporterVehicle?.vehicle_type} · {load.assignedVehicle?.capacity_tonnes ?? load.assignedTransporterVehicle?.capacity_tonnes ?? "N/A"} T
+        {load.assignedTransporterVehicle ? " · Transporter Fleet" : ""}
       </p>
     )}
   </div>
@@ -666,7 +667,8 @@ export default function LoadFilters({
                     ? `${selectedLoad.assignedVehicle.vehicle_type} - ${selectedLoad.assignedVehicle.capacity_tonnes ?? "N/A"} T`
                     : selectedLoad.assignedTransporterVehicle
                       ? `${selectedLoad.assignedTransporterVehicle.vehicle_type} - ${selectedLoad.assignedTransporterVehicle.capacity_tonnes ?? "N/A"} T (Transporter Fleet)`
-                      : "N/A",                },].map((item) => (
+                      : "N/A",
+                },].map((item) => (
                 <div
                   key={item.label}
                   className="border-b border-slate-700 pb-3"
