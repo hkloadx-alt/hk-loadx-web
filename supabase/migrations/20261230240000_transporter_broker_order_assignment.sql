@@ -132,6 +132,16 @@ begin
     raise exception 'An approved and active Transporter account is required.';
   end if;
 
+  select tp.id into v_payee_id
+  from public.transporter_payees tp
+  where tp.transporter_id = v_transporter.id
+    and tp.is_active = true
+  limit 1;
+
+  if v_payee_id is null then
+    raise exception 'An active Admin-linked payout account is required before assigning this order.';
+  end if;
+
   select * into v_load
   from public.loads
   where id = p_load_id
