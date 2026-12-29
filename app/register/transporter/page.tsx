@@ -42,7 +42,7 @@ export default function TransporterRegistrationPage() {
         email: email.trim().toLowerCase(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/login`,
+          emailRedirectTo: `${window.location.origin}/login/transporter`,
           data: {
             account_type: "transporter",
             business_name: businessName.trim(),
@@ -120,7 +120,7 @@ export default function TransporterRegistrationPage() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-400">Already registered? <Link href="/login" className="text-[#d4af57] hover:underline">Login</Link></p>
+        <p className="mt-6 text-center text-sm text-slate-400">Already registered? <Link href="/login/transporter" className="text-[#d4af57] hover:underline">Login</Link></p>
       </div>
     </main>
   );
