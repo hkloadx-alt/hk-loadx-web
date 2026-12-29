@@ -477,7 +477,7 @@ export default function LoadFilters({
 
     <button
       type="button"
-      disabled={assigningLoadId === load.id}
+      disabled={assigningLoadId === load.id || !directPayoutRates[load.id]}
       onClick={async () => {
         if (load.rate_negotiation_status !== "agreed" || !load.final_company_rate || load.final_company_rate <= 0) {
           alert("Final company rate agreement is required before assignment.");
