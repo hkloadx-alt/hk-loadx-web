@@ -8,9 +8,9 @@ export const metadata: Metadata = {
     "Start your transport request with HK LOADX. Share your pickup, destination and vehicle requirements and let our team coordinate the right transport solution.",
   alternates: { canonical: "https://www.hkloadx.com/request-quote" },
   openGraph: {
-    title: "Start Your Transport Request | HK LOADX | HK LOADX",
+    title: "Start Your Transport Request | HK LOADX",
     description:
-      "Share your pickup, destination and vehicle requirements with HK LOADX to request a goods transportation quote across India.",
+      "Connect your shipment with HK LOADX. Share your transport requirements for coordinated goods movement across India.",
     url: "https://www.hkloadx.com/request-quote",
     siteName: "HK LOADX",
     type: "website",
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Start Your Transport Request | HK LOADX | HK LOADX",
+    title: "Start Your Transport Request | HK LOADX",
     description:
       "Connect your shipment with HK LOADX. Share your transport requirements for coordinated goods movement across India.",
     images: ["/hk-loadx-banner.webp"],
