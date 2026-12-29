@@ -85,6 +85,7 @@ export default async function LoadsPage() {
         availability,
         verification_status,
         account_status,
+        transporter_id,
         vehicles (
           id,
           vehicle_type,
@@ -94,7 +95,8 @@ export default async function LoadsPage() {
         )
       `)
       .eq("verification_status", "approved")
-      .eq("account_status", "active"),
+      .eq("account_status", "active")
+      .is("transporter_id", null),
   ]);
 
   const { data: loads, error: loadsError } = loadsResult;
