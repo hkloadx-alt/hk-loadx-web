@@ -60,3 +60,71 @@ $function$;
 
 revoke all on function public.get_my_transporter_payout_history() from public, anon;
 grant execute on function public.get_my_transporter_payout_history() to authenticated;
+
+
+-- Enforce payee-to-fleet ownership at the database boundary. An Admin payout
+-- must target the Transporter that owns the assigned fleet vehicle for this
+-- load; an unrelated active payee must never receive this settlement.
+create or replace function public.validate_transporter_settlement_payee()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_load public.loads%rowtype;
+  v_vehicle_transporter_id uuid;
+  v_payee_transporter_id uuid;
+begin
+  if new.payment_type <> 'transporter_settlement'
+     or new.payment_direction <> 'outgoing' then
+    return new;
+  end if;
+
+  if new.load_id is null or new.transporter_payee_id is null then
+    raise exception 'Transporter settlement requires a load and linked payee.';
+  end if;
+
+  select * into v_load
+  from public.loads
+  where id = new.load_id
+  for share;
+
+  if not found
+     or v_load.payee_type <> 'transporter'
+     or v_load.transporter_payee_id is distinct from new.transporter_payee_id
+     or v_load.assigned_transporter_vehicle_id is null then
+    raise exception 'Transporter payee must match the assigned Transporter fleet vehicle.';
+  end if;
+
+  select tv.transporter_id into v_vehicle_transporter_id
+  from public.transporter_vehicles tv
+  where tv.id = v_load.assigned_transporter_vehicle_id
+    and tv.verification_status = 'approved';
+
+  select tp.transporter_id into v_payee_transporter_id
+  from public.transporter_payees tp
+  join public.transporters t on t.id = tp.transporter_id
+  where tp.id = new.transporter_payee_id
+    and tp.is_active = true
+    and t.verification_status = 'approved'
+    and t.account_status = 'active';
+
+  if v_vehicle_transporter_id is null
+     or v_payee_transporter_id is null
+     or v_vehicle_transporter_id is distinct from v_payee_transporter_id then
+    raise exception 'Selected payout payee does not own the assigned approved fleet vehicle.';
+  end if;
+
+  return new;
+end;
+$function$;
+
+revoke all on function public.validate_transporter_settlement_payee() from public, anon, authenticated;
+
+drop trigger if exists validate_transporter_settlement_payee on public.payments;
+create trigger validate_transporter_settlement_payee
+before insert or update of load_id, transporter_payee_id, payment_type, payment_direction
+on public.payments
+for each row
+execute function public.validate_transporter_settlement_payee();
