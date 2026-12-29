@@ -51,7 +51,7 @@ export default async function TransporterDashboard() {
       .eq("transporter_id", transporter.id)
       .order("created_at", { ascending: false }),
     supabase.from("transporter_driver_links")
-      .select("id, link_status, driver_id, drivers:drivers!inner(licence_number, verification_status, account_status, transporter_id)")
+      .select("id, link_status, driver_id, drivers:drivers!inner(licence_number, verification_status, account_status, transporter_id, profiles:profiles!drivers_user_id_fkey(full_name, phone))")
       .eq("transporter_id", transporter.id)
       .eq("drivers.transporter_id", transporter.id)
       .order("created_at", { ascending: false }),
@@ -167,8 +167,8 @@ export default async function TransporterDashboard() {
                 return (
                   <div key={link.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-700 bg-[#071426] p-4">
                     <div>
-                      <p className="font-medium">{driver?.licence_number || "Driver record"}</p>
-                      <p className="mt-1 text-xs text-slate-400">Driver verification: {driver?.verification_status || "Unavailable"} · Account: {driver?.account_status || "Unavailable"}</p>
+                      <p className="font-medium">{driver?.profiles?.full_name || driver?.licence_number || "Driver record"}</p>
+                      <p className="mt-1 text-xs text-slate-400">{driver?.licence_number || "Licence not available"} · Driver verification: {driver?.verification_status || "Unavailable"} · Account: {driver?.account_status || "Unavailable"}</p>
                     </div>
                     <span className="text-xs capitalize text-[#d4af57]">{link.link_status}</span>
                   </div>
