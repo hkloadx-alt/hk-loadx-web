@@ -154,15 +154,16 @@ export async function assignTransporterFleetDriver(formData: FormData) {
 }
 
 
-export async function assignTransporterLoadToFleet(loadId: string, vehicleId: string) {
+export async function assignTransporterLoadToFleet(loadId: string, vehicleId: string, driverId: string) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return { success: false, message: "Please login first." };
-  if (!loadId || !vehicleId) return { success: false, message: "Select an order and an available fleet vehicle." };
+  if (!loadId || !vehicleId || !driverId) return { success: false, message: "Select an order, vehicle, and linked Driver." };
 
   const { error } = await supabase.rpc("transporter_assign_load_to_driver", {
     p_load_id: loadId,
     p_transporter_vehicle_id: vehicleId,
+    p_driver_id: driverId,
   });
   if (error) return { success: false, message: error.message };
 
