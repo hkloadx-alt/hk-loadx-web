@@ -94,7 +94,7 @@ export async function companyRespondToRate(
     return { success: false, message: "Enter a valid offer rate." };
   }
 
-  const { error } = await supabase.rpc("company_respond_to_rate", {
+  const { data, error } = await supabase.rpc("company_respond_to_rate", {
     p_load_id: loadId,
     p_action: action,
     p_offer_rate: action === "offer" ? offerRate : null,
@@ -103,6 +103,11 @@ export async function companyRespondToRate(
 
   if (error) {
     return { success: false, message: error.message };
+  }
+
+  const result = data as { success?: boolean; message?: string } | null;
+  if (result?.success !== true) {
+    return { success: false, message: result?.message || "Rate response could not be saved." };
   }
 
   revalidatePath("/company");
