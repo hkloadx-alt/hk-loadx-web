@@ -5,7 +5,17 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/api/"],
+      disallow: [
+        "/api/",
+        "/admin/",
+        "/company/",
+        "/driver/",
+        "/login/",
+        "/register/",
+        "/enquiries/",
+        "/update-password/",
+        "/request-quote/track",
+      ],
     },
     sitemap: "https://www.hkloadx.com/sitemap.xml",
     host: "https://www.hkloadx.com",
