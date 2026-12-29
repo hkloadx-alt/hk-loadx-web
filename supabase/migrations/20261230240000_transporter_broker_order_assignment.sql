@@ -87,7 +87,8 @@ grant execute on function public.admin_assign_load_to_transporter(uuid, uuid) to
 
 create or replace function public.transporter_assign_load_to_driver(
   p_load_id uuid,
-  p_transporter_vehicle_id uuid
+  p_transporter_vehicle_id uuid,
+  p_driver_id uuid
 )
 returns jsonb
 language plpgsql
@@ -144,7 +145,6 @@ begin
     and transporter_id = v_transporter.id
     and verification_status = 'approved'
     and availability = true
-    and assigned_driver_id is not null
   for update;
 
   if not found then
@@ -153,7 +153,7 @@ begin
 
   select * into v_driver
   from public.drivers
-  where id = v_vehicle.assigned_driver_id
+  where id = p_driver_id
     and verification_status = 'approved'
     and account_status = 'active';
 
@@ -164,6 +164,14 @@ begin
       and tdl.link_status = 'approved'
   ) then
     raise exception 'The selected Driver must be approved, active, and linked to your Transporter account.';
+  end if;
+
+  if exists (
+    select 1 from public.loads active_load
+    where active_load.assigned_to = v_driver.user_id
+      and active_load.status in ('assigned','accepted','in_transit')
+  ) then
+    raise exception 'Selected Driver is already assigned to an active order.';
   end if;
 
   v_weight_text := lower(trim(coalesce(v_load.weight, '')));
@@ -201,7 +209,8 @@ begin
   end if;
 
   update public.transporter_vehicles
-  set availability = false,
+  set assigned_driver_id = p_driver_id,
+      availability = false,
       updated_at = now()
   where id = v_vehicle.id
     and availability = true;
@@ -215,8 +224,8 @@ begin
 end;
 $function$;
 
-revoke all on function public.transporter_assign_load_to_driver(uuid, uuid) from public, anon;
-grant execute on function public.transporter_assign_load_to_driver(uuid, uuid) to authenticated;
+revoke all on function public.transporter_assign_load_to_driver(uuid, uuid, uuid) from public, anon;
+grant execute on function public.transporter_assign_load_to_driver(uuid, uuid, uuid) to authenticated;
 
 
 -- Transporters may read only orders explicitly assigned to their own account.
