@@ -55,6 +55,7 @@ export default async function LoadsPage() {
         driver_response_at,
         assigned_to,
         assigned_vehicle_id,
+        assigned_transporter_vehicle_id,
         payee_type,
         transporter_payee_id,
         created_at,
@@ -104,6 +105,26 @@ export default async function LoadsPage() {
     .order("created_at", { ascending: true });
   const transporterPayees = transporterPayeesResult.data || [];
   const eligibleDrivers = eligibleDriversResult.data || [];
+  const { data: fleetRows } = await supabase.from("transporter_vehicles")
+    .select("id, transporter_id, assigned_driver_id, vehicle_type, registration_number, capacity_tonnes, verification_status")
+    .eq("verification_status", "approved").not("assigned_driver_id", "is", null);
+  const fleetTransporterIds = [...new Set((fleetRows || []).map((v) => v.transporter_id))];
+  const fleetDriverIds = [...new Set((fleetRows || []).map((v) => v.assigned_driver_id).filter(Boolean))] as string[];
+  const fleetTransportersResult = fleetTransporterIds.length ? await supabase.from("transporters").select("id, business_name, verification_status, account_status").in("id", fleetTransporterIds) : { data: [] };
+  const fleetDriversResult = fleetDriverIds.length ? await supabase.from("drivers").select("id, user_id, verification_status, account_status").in("id", fleetDriverIds) : { data: [] };
+  const fleetLinksResult = fleetTransporterIds.length && fleetDriverIds.length ? await supabase.from("transporter_driver_links").select("transporter_id, driver_id").in("transporter_id", fleetTransporterIds).in("driver_id", fleetDriverIds).eq("link_status", "approved") : { data: [] };
+  const fleetUserIds = [...new Set((fleetDriversResult.data || []).map((d) => d.user_id))];
+  const fleetProfilesResult = fleetUserIds.length ? await supabase.from("profiles").select("id, full_name").in("id", fleetUserIds) : { data: [] };
+  const transporterById = new Map((fleetTransportersResult.data || []).map((t) => [t.id, t]));
+  const fleetDriverById = new Map((fleetDriversResult.data || []).map((d) => [d.id, d]));
+  const fleetProfileById = new Map((fleetProfilesResult.data || []).map((p) => [p.id, p.full_name]));
+  const acceptedFleetLinks = new Set((fleetLinksResult.data || []).map((l) => l.transporter_id + ":" + l.driver_id));
+  const transporterFleetVehicles = (fleetRows || []).flatMap((v) => {
+    const t = transporterById.get(v.transporter_id);
+    const d = v.assigned_driver_id ? fleetDriverById.get(v.assigned_driver_id) : null;
+    if (!t || t.verification_status !== "approved" || t.account_status !== "active" || !d || d.verification_status !== "approved" || d.account_status !== "active" || !acceptedFleetLinks.has(v.transporter_id + ":" + v.assigned_driver_id)) return [];
+    return [{ id: v.id, transporter_id: v.transporter_id, driver_user_id: d.user_id, registration_number: v.registration_number, vehicle_type: v.vehicle_type, capacity_tonnes: v.capacity_tonnes, transporter_name: t.business_name, driver_name: fleetProfileById.get(d.user_id) || "Approved Driver" }];
+  });
 
   type NegotiationEvent = {
     id: string;
