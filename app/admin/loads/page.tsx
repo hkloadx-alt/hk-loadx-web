@@ -289,7 +289,7 @@ export default async function LoadsPage() {
   const rated =
     loads?.filter((load) => load.company_rate !== null).length || 0;
   const assigned =
-    loads?.filter((load) => load.assigned_to !== null).length || 0;
+    loads?.filter((load) => load.assigned_to !== null || load.assigned_transporter_id !== null).length || 0;
 
   const trackableLoads = loadRows.filter((load) => Boolean(load.assigned_to) && load.status === "in_transit");
   const activeTripLoadIds = trackableLoads.map((load) => load.id);
@@ -310,7 +310,7 @@ export default async function LoadsPage() {
         </h1>
 
         <p className="mb-8 text-slate-400">
-          Review company orders, set company rates and assign verified drivers.
+          Review company orders, set company rates, assign Individual Drivers or route orders to approved Transporters for fleet dispatch.
         </p>
 
         {loadsError ? (
@@ -324,7 +324,7 @@ export default async function LoadsPage() {
                 { label: "Total Orders", value: total },
                 { label: "Pending Orders", value: pending },
                 { label: "Rate Set", value: rated },
-                { label: "Driver Assigned", value: assigned },
+                { label: "Assigned / Routed", value: assigned },
               ].map((item) => (
                 <div
                   key={item.label}
