@@ -105,6 +105,22 @@ export default async function LoadsPage() {
     .eq("verification_status", "pending")
     .order("created_at", { ascending: true });
   const transporterPayees = transporterPayeesResult.data || [];
+  const { data: approvedTransporters } = await supabase
+    .from("transporters")
+    .select("id, business_name")
+    .eq("verification_status", "approved")
+    .eq("account_status", "active")
+    .order("business_name", { ascending: true });
+  const { data: linkedTransporterPayees } = await supabase
+    .from("transporter_payees")
+    .select("transporter_id")
+    .eq("is_active", true)
+    .not("transporter_id", "is", null);
+  const transportersForAssignment = (approvedTransporters || []).map((item) => ({
+    id: item.id,
+    business_name: item.business_name,
+    has_active_payee: (linkedTransporterPayees || []).some((payee) => payee.transporter_id === item.id),
+  }));
   const eligibleDrivers = eligibleDriversResult.data || [];
   const { data: fleetRows } = await supabase.from("transporter_vehicles")
     .select("id, transporter_id, assigned_driver_id, vehicle_type, registration_number, capacity_tonnes, verification_status, availability")
@@ -338,7 +354,7 @@ export default async function LoadsPage() {
             </section>
             <InsuranceReviewManager documents={insuranceReviews} />
             <DeliveryProofManager proofs={proofLoads} />
-          <LoadFilters loads={loadsWithAssignmentDetails} drivers={driversWithProfiles} transporterPayees={transporterPayees || []} transporterFleetVehicles={transporterFleetVehicles} />
+          <LoadFilters loads={loadsWithAssignmentDetails} drivers={driversWithProfiles} transporterPayees={transporterPayees || []} transporterFleetVehicles={transporterFleetVehicles} transporters={transportersForAssignment} />
           </>
         )}
       </div>
