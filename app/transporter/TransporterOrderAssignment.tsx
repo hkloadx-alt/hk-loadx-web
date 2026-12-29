@@ -55,7 +55,7 @@ export default function TransporterOrderAssignment({
     const vehicleId = selected[orderId];
     const driverId = selectedDrivers[orderId];
     if (!vehicleId || !driverId) {
-      alert("Select a compatible approved vehicle and one of your accepted linked Drivers.");
+      alert("Select a compatible approved vehicle and one of your approved Drivers registered under your Transporter account.");
       return;
     }
     setBusy(orderId);
@@ -80,7 +80,7 @@ export default function TransporterOrderAssignment({
         <h3 className="text-xl font-bold text-sky-200">Orders from HK LOADX</h3>
         <span className="rounded-full border border-sky-700 px-3 py-1 text-xs text-sky-200">{orders.length} awaiting fleet assignment</span>
       </div>
-      <p className="mt-2 text-sm text-slate-400">Choose a compatible approved vehicle and one of your accepted linked Drivers. The selected Driver will receive the order to accept or reject.</p>
+      <p className="mt-2 text-sm text-slate-400">Choose a compatible approved vehicle and one of your approved Drivers registered under your Transporter account. The selected Driver will receive the order to accept or reject.</p>
       {!orders.length ? (
         <p className="mt-4 rounded-xl border border-slate-700 bg-[#071426] p-4 text-sm text-slate-400">No new HK LOADX orders are waiting for your fleet assignment.</p>
       ) : (
@@ -118,7 +118,7 @@ export default function TransporterOrderAssignment({
                     disabled={busy === order.id || !drivers.length}
                     className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-3 text-sm text-white"
                   >
-                    <option value="">{drivers.length ? "Select your accepted Driver" : "No accepted linked Drivers"}</option>
+                    <option value="">{drivers.length ? "Select your approved fleet Driver" : "No approved Drivers registered under your Transporter account"}</option>
                     {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.licence_number}</option>)}
                   </select>
                   <button
