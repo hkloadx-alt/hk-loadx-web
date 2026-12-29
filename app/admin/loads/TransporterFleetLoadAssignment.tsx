@@ -1,20 +1,75 @@
 "use client";
+
 import { useState } from "react";
-import { assignTransporterVehicleToLoad } from "./actions";
-type Vehicle = { id: string; transporter_id: string; driver_user_id: string; registration_number: string; vehicle_type: string; capacity_tonnes: number | null; transporter_name: string; driver_name: string };
-type Payee = { id: string; transporter_name: string; is_active: boolean };
-export default function TransporterFleetLoadAssignment({ loadId, truckType, weight, rateAgreed, vehicles, payees }: { loadId: string; truckType: string; weight: string; rateAgreed: boolean; vehicles: Vehicle[]; payees: Payee[] }) {
- const [selected,setSelected]=useState(""); const [payeeId,setPayeeId]=useState(""); const [manual,setManual]=useState(false); const [busy,setBusy]=useState(false);
- const parsedWeight=Number(weight.trim().toLowerCase().match(/^(\d+(?:\.\d+)?)/)?.[1]);
- const eligible=vehicles.filter(v=>v.capacity_tonnes!==null&&v.capacity_tonnes>0&&(manual||(v.vehicle_type.trim().toLowerCase()===truckType.trim().toLowerCase()&&Number.isFinite(parsedWeight)&&parsedWeight>0&&v.capacity_tonnes>=parsedWeight)));
- const selectedVehicle=eligible.find(v=>v.id===selected);
- const matchingPayees=selectedVehicle?payees.filter(p=>p.transporter_name.trim().toLowerCase()===selectedVehicle.transporter_name.trim().toLowerCase()):[];
- async function assign(){ if(!rateAgreed){alert("Final company rate agreement is required.");return;} if(!selected||!payeeId){alert("Select a fleet vehicle and its matching transporter payout account.");return;} const capacityOverride=Boolean(manual&&selectedVehicle&&Number.isFinite(parsedWeight)&&selectedVehicle.capacity_tonnes!==null&&selectedVehicle.capacity_tonnes<parsedWeight); if(capacityOverride&&!window.confirm("WARNING: Fleet vehicle capacity is below this load weight. Continue only after independently verifying safe and legal carrying capacity. Continue?"))return; setBusy(true); try{const result=await assignTransporterVehicleToLoad(loadId,selected,manual,payeeId,capacityOverride);alert(result.message);if(result.success)window.location.reload();}catch{alert("Transporter fleet assignment failed. Please try again.");}finally{setBusy(false);}}
- if(!vehicles.length)return <p className="mt-2 text-[11px] text-slate-500">No eligible approved transporter fleet vehicles yet.</p>;
- return <div className="mt-3 space-y-2 rounded-md border border-sky-800/70 bg-slate-950 p-2"><p className="text-[11px] font-semibold text-sky-300">Transporter Fleet Assignment</p>
- <label className="flex items-center gap-2 text-[11px] text-slate-400"><input type="checkbox" checked={manual} onChange={e=>{setManual(e.target.checked);setSelected("");}}/>Manual Compatible review</label>
- <select value={selected} onChange={e=>{setSelected(e.target.value);setPayeeId("");}} disabled={!rateAgreed||busy} className="w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white"><option value="">{rateAgreed?"Select approved fleet vehicle + assigned Driver":"Final rate agreement required"}</option>{eligible.map(v=><option key={v.id} value={v.id}>{v.transporter_name+" · "+v.registration_number+" · "+v.vehicle_type+" · "+v.capacity_tonnes+"T · "+v.driver_name}</option>)}</select>
- <select value={payeeId} onChange={e=>setPayeeId(e.target.value)} disabled={busy} className="w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white"><option value="">Select matching active transporter payout account</option>{matchingPayees.map(p=><option key={p.id} value={p.id}>{p.transporter_name}</option>)}</select>
- {selectedVehicle&&matchingPayees.length===0&&<p className="text-[11px] text-amber-300">No active payout account has the exact same business name. Verify/create the matching Admin payout record before assignment.</p>}
- <button type="button" onClick={assign} disabled={!rateAgreed||!selected||!payeeId||busy} className="w-full rounded-md bg-sky-400 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40">{busy?"Assigning...":"Assign Fleet Vehicle"}</button></div>;
+import { useRouter } from "next/navigation";
+import { assignLoadToTransporter } from "./actions";
+
+type Transporter = {
+  id: string;
+  business_name: string;
+  has_active_payee: boolean;
+};
+
+export default function TransporterFleetLoadAssignment({
+  loadId,
+  rateAgreed,
+  transporters,
+}: {
+  loadId: string;
+  rateAgreed: boolean;
+  transporters: Transporter[];
+}) {
+  const [transporterId, setTransporterId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const router = useRouter();
+
+  async function assign() {
+    if (!rateAgreed) {
+      alert("Final company rate agreement is required.");
+      return;
+    }
+    const selected = transporters.find(item => item.id === transporterId);
+    if (!selected || !selected.has_active_payee) {
+      alert("Select a Transporter with an active Admin-linked payout account.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await assignLoadToTransporter(loadId, transporterId);
+      alert(result.message);
+      if (result.success) router.refresh();
+    } catch {
+      alert("Transporter assignment failed. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-3 space-y-2 rounded-md border border-sky-800/70 bg-slate-950 p-2">
+      <p className="text-[11px] font-semibold text-sky-300">Assign order to Transporter</p>
+      <p className="text-[11px] text-slate-400">Transporter will select its own approved fleet vehicle and linked Driver.</p>
+      <select
+        value={transporterId}
+        onChange={event => setTransporterId(event.target.value)}
+        disabled={!rateAgreed || busy}
+        className="w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white disabled:opacity-50"
+      >
+        <option value="">{rateAgreed ? "Select approved Transporter" : "Final rate agreement required"}</option>
+        {transporters.map(item => (
+          <option key={item.id} value={item.id} disabled={!item.has_active_payee}>
+            {item.business_name}{item.has_active_payee ? "" : " · payout mapping required"}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        onClick={assign}
+        disabled={!rateAgreed || !transporterId || busy || !transporters.some(item => item.id === transporterId && item.has_active_payee)}
+        className="w-full rounded-md bg-sky-400 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40"
+      >
+        {busy ? "Assigning..." : "Send Order to Transporter"}
+      </button>
+    </div>
+  );
 }
