@@ -58,7 +58,7 @@ export default async function TransporterDashboard() {
 
   const { data: assignedOrders, error: assignedOrdersError } = transporter.verification_status === "approved" && transporter.account_status === "active"
     ? await supabase.from("loads")
-        .select("id, pickup_city, drop_city, material_type, truck_type, weight, pickup_date")
+        .select("id, pickup_city, drop_city, material_type, truck_type, weight, pickup_date, final_transporter_rate")
         .eq("assigned_transporter_id", transporter.id)
         .eq("status", "pending")
         .is("assigned_to", null)
