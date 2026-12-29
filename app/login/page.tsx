@@ -97,7 +97,7 @@ export default function LoginPage() {
           Choose Your Login Portal
         </p>
 
-        <div className="mt-6 grid grid-cols-2 gap-3">
+        <div className="mt-6 grid grid-cols-3 gap-2">
           <Link href="/login/company" className="rounded-xl border border-[#c9a44c]/40 bg-[#071426] p-4 text-center text-white transition hover:border-[#d4af57] hover:bg-[#172d47]">
             <span className="block text-lg font-bold text-[#d4af57]">Company</span>
             <span className="mt-1 block text-xs text-gray-300">Company Login</span>
@@ -105,6 +105,10 @@ export default function LoginPage() {
           <Link href="/login/driver" className="rounded-xl border border-[#c9a44c]/40 bg-[#071426] p-4 text-center text-white transition hover:border-[#d4af57] hover:bg-[#172d47]">
             <span className="block text-lg font-bold text-[#d4af57]">Driver</span>
             <span className="mt-1 block text-xs text-gray-300">Driver Login</span>
+          </Link>
+          <Link href="/login/transporter" className="rounded-xl border border-[#c9a44c]/40 bg-[#071426] p-3 text-center text-white transition hover:border-[#d4af57] hover:bg-[#172d47]">
+            <span className="block text-sm font-bold text-[#d4af57]">Transporter</span>
+            <span className="mt-1 block text-[11px] text-gray-300">Fleet Login</span>
           </Link>
         </div>
 
