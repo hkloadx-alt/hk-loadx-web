@@ -13,14 +13,17 @@ type Transporter = {
 export default function TransporterFleetLoadAssignment({
   loadId,
   rateAgreed,
+  companyRate,
   transporters,
 }: {
   loadId: string;
   rateAgreed: boolean;
+  companyRate: number | null;
   transporters: Transporter[];
 }) {
   const [transporterId, setTransporterId] = useState("");
   const [busy, setBusy] = useState(false);
+  const [rate, setRate] = useState("");
   const router = useRouter();
 
   async function assign() {
@@ -29,13 +32,18 @@ export default function TransporterFleetLoadAssignment({
       return;
     }
     const selected = transporters.find(item => item.id === transporterId);
+    const payoutRate = Number(rate);
+    if (!Number.isFinite(payoutRate) || payoutRate <= 0 || !companyRate || payoutRate >= companyRate) {
+      alert("Enter a positive Transporter payout rate below the final company rate.");
+      return;
+    }
     if (!selected || !selected.has_active_payee) {
       alert("Select a Transporter with an active Admin-linked payout account.");
       return;
     }
     setBusy(true);
     try {
-      const result = await assignLoadToTransporter(loadId, transporterId);
+      const result = await assignLoadToTransporter(loadId, transporterId, payoutRate);
       alert(result.message);
       if (result.success) router.refresh();
     } catch {
@@ -49,6 +57,9 @@ export default function TransporterFleetLoadAssignment({
     <div className="mt-3 space-y-2 rounded-md border border-sky-800/70 bg-slate-950 p-2">
       <p className="text-[11px] font-semibold text-sky-300">Assign order to Transporter</p>
       <p className="text-[11px] text-slate-400">Transporter will select its own approved fleet vehicle and linked Driver.</p>
+      <label className="block text-[11px] text-slate-400">Final Transporter payout (₹)
+        <input type="number" min="0.01" max={companyRate ? companyRate - 0.01 : undefined} step="0.01" value={rate} onChange={event => setRate(event.target.value)} disabled={!rateAgreed || busy} placeholder="Set Transporter payout rate" className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white" />
+      </label>
       <select
         value={transporterId}
         onChange={event => setTransporterId(event.target.value)}
@@ -65,7 +76,7 @@ export default function TransporterFleetLoadAssignment({
       <button
         type="button"
         onClick={assign}
-        disabled={!rateAgreed || !transporterId || busy || !transporters.some(item => item.id === transporterId && item.has_active_payee)}
+        disabled={!rateAgreed || !transporterId || !rate || busy || !transporters.some(item => item.id === transporterId && item.has_active_payee)}
         className="w-full rounded-md bg-sky-400 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40"
       >
         {busy ? "Assigning..." : "Send Order to Transporter"}
