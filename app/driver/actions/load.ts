@@ -33,6 +33,14 @@ export async function updateAssignedLoad(
     return { success: false, message: error.message };
   }
 
+  const result = data as { success?: boolean; message?: string } | null;
+  if (result?.success !== true) {
+    return {
+      success: false,
+      message: result?.message || "Load status could not be updated. Please refresh and try again.",
+    };
+  }
+
   revalidatePath("/driver");
   revalidatePath("/admin/loads");
   revalidatePath("/admin");
