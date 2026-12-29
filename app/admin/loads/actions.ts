@@ -347,8 +347,8 @@ export async function assignTransporterVehicleToLoad(loadId: string, transporter
   if (loadError || !load) return { success: false, message: "Transport order not found." };
   if (load.assigned_to || load.assigned_vehicle_id || load.assigned_transporter_vehicle_id || load.status !== "pending") return { success: false, message: "This order is not available for assignment." };
   if (load.rate_negotiation_status !== "agreed" || !load.final_company_rate || load.final_company_rate <= 0) return { success: false, message: "Final company rate agreement is required before assignment." };
-  const { data: payee } = await supabase.from("transporter_payees").select("id").eq("id", transporterPayeeId).eq("is_active", true).maybeSingle();
-  if (!payee) return { success: false, message: "Active transporter payee not found." };
+  const { data: payee, error: payeeError } = await supabase.from("transporter_payees").select("id, transporter_name").eq("id", transporterPayeeId).eq("is_active", true).maybeSingle();
+  if (payeeError || !payee) return { success: false, message: "Active transporter payee not found." };
   const { data: vehicle, error: vehicleError } = await supabase.from("transporter_vehicles").select("id, transporter_id, assigned_driver_id, vehicle_type, capacity_tonnes, verification_status").eq("id", transporterVehicleId).maybeSingle();
   if (vehicleError || !vehicle || vehicle.verification_status !== "approved" || !vehicle.assigned_driver_id) return { success: false, message: "An approved transporter fleet vehicle with an assigned Driver is required." };
   const { data: activeVehicleLoad, error: activeVehicleLoadError } = await supabase.from("loads").select("id").eq("assigned_transporter_vehicle_id", vehicle.id).in("status", ["assigned", "accepted", "in_transit"]).limit(1).maybeSingle();
@@ -360,6 +360,7 @@ export async function assignTransporterVehicleToLoad(loadId: string, transporter
     supabase.from("transporter_driver_links").select("id").eq("transporter_id", vehicle.transporter_id).eq("driver_id", vehicle.assigned_driver_id).eq("link_status", "approved").maybeSingle(),
   ]);
   const transporter = transporterResult.data; const driver = driverResult.data;
+  if (payee.transporter_name.trim().toLowerCase() !== (transporter.business_name || "").trim().toLowerCase()) return { success: false, message: "Selected payout account does not match this Transporter business name. Admin must verify the payout mapping first." };
   if (!transporter || transporter.verification_status !== "approved" || transporter.account_status !== "active" || !driver || driver.verification_status !== "approved" || driver.account_status !== "active" || !linkResult.data) return { success: false, message: "Transporter, vehicle, and accepted Driver link must all be approved and active." };
   const weightText = (load.weight || "").trim().toLowerCase();
   const weightMatch = weightText.match(/^(\d+(?:\.\d+)?)\s*(?:t|ton|tons|tonne|tonnes)?$/);
