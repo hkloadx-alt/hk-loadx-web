@@ -486,11 +486,6 @@ export default function LoadFilters({
             : "Please select a driver and vehicle first.");
           return;
         }
-        const currentPayeeType = selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver");
-        if (currentPayeeType === "transporter" && !(selectedTransporterPayees[load.id] || load.transporter_payee_id)) {
-          alert("Please select an active transporter payee.");
-          return;
-        }
         const selectedVehicle = assignmentOptions.find(({ driver, vehicle }) => driver.user_id === driverUserId && vehicle.id === vehicleId)?.vehicle;
         const capacityOverride = Boolean(manualAssignment[load.id] && selectedVehicle && Number.isFinite(parsedLoadWeight) && selectedVehicle.capacity_tonnes !== null && selectedVehicle.capacity_tonnes < parsedLoadWeight);
         if (capacityOverride) {
@@ -499,15 +494,13 @@ export default function LoadFilters({
         }
         setAssigningLoadId(load.id);
         try {
-          const payeeType = selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver");
-          const transporterPayeeId = selectedTransporterPayees[load.id] || load.transporter_payee_id || undefined;
           const result = await assignDriverToLoad(
             load.id,
             driverUserId,
             vehicleId,
             manualAssignment[load.id] === true,
-            payeeType,
-            transporterPayeeId,
+            "driver",
+            undefined,
             capacityOverride
           );
           alert(result.message);
