@@ -47,6 +47,18 @@ begin
   end if;
 
   if not exists (
+    select 1
+    from public.load_insurance_documents li
+    where li.load_id = v_load.id
+      and li.verification_status = 'approved'
+      and li.invoice_value = li.insured_value
+      and li.policy_start_date <= coalesce(v_load.pickup_date::date, current_date)
+      and li.policy_expiry_date >= coalesce(v_load.pickup_date::date, current_date)
+  ) then
+    raise exception 'Admin-verified, value-matched, valid Goods-in-Transit insurance is required before Transporter assignment.';
+  end if;
+
+  if not exists (
     select 1 from public.transporters t
     where t.id = p_transporter_id
       and t.verification_status = 'approved'
@@ -137,6 +149,18 @@ begin
     or v_load.final_company_rate is null
     or v_load.final_company_rate <= 0 then
     raise exception 'Final company rate agreement is required.';
+  end if;
+
+  if not exists (
+    select 1
+    from public.load_insurance_documents li
+    where li.load_id = v_load.id
+      and li.verification_status = 'approved'
+      and li.invoice_value = li.insured_value
+      and li.policy_start_date <= coalesce(v_load.pickup_date::date, current_date)
+      and li.policy_expiry_date >= coalesce(v_load.pickup_date::date, current_date)
+  ) then
+    raise exception 'Admin-verified, value-matched, valid Goods-in-Transit insurance is required before fleet dispatch.';
   end if;
 
   select * into v_vehicle
