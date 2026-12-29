@@ -58,21 +58,7 @@ export default async function DriverDashboard() {
 
   const status = driver?.verification_status || "pending";
   const { data: assignedLoads } = await supabase
-    .from("loads")
-    .select(`
-      id,
-      pickup_city,
-      drop_city,
-      material_type,
-      truck_type,
-      weight,
-      pickup_date,
-      final_company_rate,
-      status,
-      driver_response
-    `)
-    .eq("assigned_to", user.id)
-    .order("created_at", { ascending: false });
+    .rpc("driver_get_assigned_loads");
 
   const assignedLoadIds = (assignedLoads || []).map((load) => load.id);
   const { data: driverPayments } = driver?.id
