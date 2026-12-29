@@ -169,6 +169,12 @@ begin
     raise exception 'Final company rate agreement is required.';
   end if;
 
+  if v_load.final_transporter_rate is null
+    or v_load.final_transporter_rate <= 0
+    or v_load.final_transporter_rate >= v_load.final_company_rate then
+    raise exception 'Admin must set a valid Transporter payout rate before fleet assignment.';
+  end if;
+
   if not exists (
     select 1
     from public.load_insurance_documents li
