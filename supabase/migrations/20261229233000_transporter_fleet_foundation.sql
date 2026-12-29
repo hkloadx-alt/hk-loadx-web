@@ -219,3 +219,45 @@ using (
       and p.role in ('driver','company','transporter')
   )
 );
+
+
+-- Driver consent: a transporter may invite only an already approved and active driver.
+drop policy if exists "Active transporter invite approved drivers" on public.transporter_driver_links;
+create policy "Active transporter invite approved drivers"
+on public.transporter_driver_links for insert to authenticated
+with check (
+  link_status = 'pending'
+  and exists (
+    select 1 from public.transporters t
+    where t.id = transporter_driver_links.transporter_id
+      and t.user_id = (select auth.uid())
+      and t.verification_status = 'approved'
+      and t.account_status = 'active'
+  )
+  and exists (
+    select 1 from public.drivers d
+    where d.id = transporter_driver_links.driver_id
+      and d.verification_status = 'approved'
+      and d.account_status = 'active'
+  )
+);
+
+drop policy if exists "Driver responds to own transporter invitation" on public.transporter_driver_links;
+create policy "Driver responds to own transporter invitation"
+on public.transporter_driver_links for update to authenticated
+using (
+  link_status = 'pending'
+  and exists (
+    select 1 from public.drivers d
+    where d.id = transporter_driver_links.driver_id
+      and d.user_id = (select auth.uid())
+  )
+)
+with check (
+  link_status in ('approved','rejected')
+  and exists (
+    select 1 from public.drivers d
+    where d.id = transporter_driver_links.driver_id
+      and d.user_id = (select auth.uid())
+  )
+);
