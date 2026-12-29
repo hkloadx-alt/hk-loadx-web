@@ -32,7 +32,7 @@ export async function setCompanyRate(
     return { success: false, message: "Enter a valid rate greater than zero." };
   }
 
-  const { error } = await supabase.rpc("admin_set_initial_rate", {
+  const { data, error } = await supabase.rpc("admin_set_initial_rate", {
     p_load_id: loadId,
     p_rate: rateValue,
     p_message: null,
@@ -40,6 +40,11 @@ export async function setCompanyRate(
 
   if (error) {
     return { success: false, message: error.message };
+  }
+
+  const result = data as { success?: boolean; message?: string } | null;
+  if (result?.success !== true) {
+    return { success: false, message: result?.message || "Initial quote could not be saved." };
   }
 
   revalidatePath("/admin/loads");
@@ -255,7 +260,7 @@ export async function adminRespondToCompanyOffer(
     return { success: false, message: "Enter a valid counter rate." };
   }
 
-  const { error } = await supabase.rpc("admin_respond_to_company_offer", {
+  const { data, error } = await supabase.rpc("admin_respond_to_company_offer", {
     p_load_id: loadId,
     p_action: action,
     p_rate: action === "counter" ? rate : null,
@@ -264,6 +269,11 @@ export async function adminRespondToCompanyOffer(
 
   if (error) {
     return { success: false, message: error.message };
+  }
+
+  const result = data as { success?: boolean; message?: string } | null;
+  if (result?.success !== true) {
+    return { success: false, message: result?.message || "Company offer response could not be saved." };
   }
 
   revalidatePath("/admin/loads");
