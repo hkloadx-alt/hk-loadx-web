@@ -233,7 +233,7 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if new.verification_status in ('pending', 'verified') then
+  if new.verification_status = 'verified' then
     update public.driver_trip_locations
     set ended_at = coalesce(ended_at, now()),
         updated_at = now()
