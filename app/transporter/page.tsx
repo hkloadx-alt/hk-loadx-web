@@ -51,8 +51,9 @@ export default async function TransporterDashboard() {
       .eq("transporter_id", transporter.id)
       .order("created_at", { ascending: false }),
     supabase.from("transporter_driver_links")
-      .select("id, link_status, driver_id, drivers:drivers!transporter_driver_links_driver_id_fkey(licence_number, verification_status, account_status)")
+      .select("id, link_status, driver_id, drivers:drivers!inner(licence_number, verification_status, account_status, transporter_id)")
       .eq("transporter_id", transporter.id)
+      .eq("drivers.transporter_id", transporter.id)
       .order("created_at", { ascending: false }),
   ]);
 
@@ -106,7 +107,7 @@ export default async function TransporterDashboard() {
         <section className="mt-6 grid gap-4 sm:grid-cols-3">
           {[
             { label: "Registered Vehicles", value: vehicles?.length || 0 },
-            { label: "Linked Drivers", value: links?.length || 0 },
+            { label: "Your Drivers", value: links?.length || 0 },
             { label: "Approved Vehicles", value: vehicles?.filter(v => v.verification_status === "approved").length || 0 },
           ].map(item => (
             <div key={item.label} className="rounded-xl border border-slate-700 bg-[#10233b] p-5">
@@ -152,8 +153,8 @@ export default async function TransporterDashboard() {
         </section>
 
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
-          <h3 className="text-xl font-bold">Invite an Approved Driver</h3>
-          <p className="mt-2 text-sm text-slate-400">Enter the Driver’s exact licence number. The Driver must accept before the link becomes active.</p>
+          <h3 className="text-xl font-bold">Register New Fleet Driver</h3>
+          <p className="mt-2 text-sm text-slate-400">Create a secure, single-use registration invitation for a new Driver. The Driver gets a separate login and belongs only to your Transporter fleet.</p>
           <TransporterDriverInviteForm enabled={transporter.verification_status === "approved" && transporter.account_status === "active"} />
         </section>
 
@@ -175,7 +176,7 @@ export default async function TransporterDashboard() {
               })}
             </div>
           ) : (
-            <p className="mt-3 text-sm text-slate-400">No drivers linked yet. Use the invitation form above to invite an approved Driver.</p>
+            <p className="mt-3 text-sm text-slate-400">No Transporter-owned Drivers registered yet. Create a new Driver invitation above.</p>
           )}
         </section>
         <p className="mt-8 text-center text-xs text-slate-500">Connecting India. Delivering Trust.</p>
