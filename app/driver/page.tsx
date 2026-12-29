@@ -4,7 +4,6 @@ import { connection } from "next/server";
 import { createClient } from "../../lib/supabase/server";
 import VehicleRegistrationForm from "./VehicleRegistrationForm";
 import AssignedLoads from "./AssignedLoads";
-import TransporterInvitations from "./TransporterInvitations";
 export const instant = false;
 async function logout() {
   "use server";
@@ -45,6 +44,7 @@ export default async function DriverDashboard() {
       availability,
       verification_status,
       account_status,
+      transporter_id,
       vehicles (
         id,
         vehicle_type,
@@ -56,14 +56,14 @@ export default async function DriverDashboard() {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  const { data: transporterInvitations } = driver?.id
+  const { data: fleetVehicle } = driver?.transporter_id
     ? await supabase
-        .from("transporter_driver_links")
-        .select("id, link_status, transporters:transporters!transporter_driver_links_transporter_id_fkey(business_name)")
-        .eq("driver_id", driver.id)
-        .eq("link_status", "pending")
-        .order("created_at", { ascending: false })
-    : { data: [] };
+        .from("transporter_vehicles")
+        .select("id, vehicle_type, registration_number, capacity_tonnes, verification_status, availability")
+        .eq("transporter_id", driver.transporter_id)
+        .eq("assigned_driver_id", driver.id)
+        .maybeSingle()
+    : { data: null };
 
   const status = driver?.verification_status || "pending";
   const { data: assignedLoads } = await supabase
@@ -196,39 +196,40 @@ export default async function DriverDashboard() {
         </section>
 
         <AssignedLoads loads={loadsWithProof} userId={user.id} />
-        <TransporterInvitations invitations={(transporterInvitations || []) as any} />
-        <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
-          <h3 className="text-xl font-bold">My Vehicles</h3>
-          <VehicleRegistrationForm />
-
-          {driver?.vehicles && driver.vehicles.length > 0 ? (
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              {driver.vehicles.map((vehicle) => (
-                <div
-                  key={vehicle.id}
-                  className="rounded-xl border border-gray-700 bg-[#071426] p-4"
-                >
-                  <p className="font-semibold">
-                    {vehicle.registration_number}
-                  </p>
-                  <p className="mt-1 text-sm text-gray-300">
-                    {vehicle.vehicle_type}
-                  </p>
-                  <p className="mt-1 text-sm text-gray-400">
-                    Capacity: {vehicle.capacity_tonnes ?? "Not added"} tonnes
-                  </p>
-                  <p className="mt-2 text-sm text-[#d4af57] capitalize">
-                    Verification: {vehicle.verification_status}
-                  </p>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-3 text-sm text-gray-400">
-              No vehicles registered yet.
-            </p>
-          )}
-        </section>
+        {driver?.transporter_id ? (
+          <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
+            <h3 className="text-xl font-bold">Transporter Fleet Vehicle</h3>
+            {fleetVehicle ? (
+              <div className="mt-4 rounded-xl border border-slate-700 bg-[#071426] p-4">
+                <p className="font-semibold">{fleetVehicle.registration_number}</p>
+                <p className="mt-1 text-sm text-gray-300">{fleetVehicle.vehicle_type}</p>
+                <p className="mt-1 text-sm text-gray-400">Capacity: {fleetVehicle.capacity_tonnes ?? "Not added"} tonnes</p>
+                <p className="mt-2 text-sm capitalize text-[#d4af57]">Verification: {fleetVehicle.verification_status} · {fleetVehicle.availability ? "Available" : "Unavailable"}</p>
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-gray-400">Your Transporter will assign an approved fleet vehicle. Individual vehicle registration is not available for fleet Drivers.</p>
+            )}
+          </section>
+        ) : (
+          <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
+            <h3 className="text-xl font-bold">My Vehicles</h3>
+            <VehicleRegistrationForm />
+            {driver?.vehicles && driver.vehicles.length > 0 ? (
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                {driver.vehicles.map((vehicle) => (
+                  <div key={vehicle.id} className="rounded-xl border border-gray-700 bg-[#071426] p-4">
+                    <p className="font-semibold">{vehicle.registration_number}</p>
+                    <p className="mt-1 text-sm text-gray-300">{vehicle.vehicle_type}</p>
+                    <p className="mt-1 text-sm text-gray-400">Capacity: {vehicle.capacity_tonnes ?? "Not added"} tonnes</p>
+                    <p className="mt-2 text-sm text-[#d4af57] capitalize">Verification: {vehicle.verification_status}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-gray-400">No vehicles registered yet.</p>
+            )}
+          </section>
+        )}
 
         <p className="mt-8 text-center text-xs text-gray-500">
           Connecting India. Delivering Trust.
