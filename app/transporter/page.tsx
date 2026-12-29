@@ -3,6 +3,7 @@ import { createClient } from "../../lib/supabase/server";
 import TransporterVehicleForm from "./TransporterVehicleForm";
 import TransporterDriverInviteForm from "./TransporterDriverInviteForm";
 import TransporterFleetAssignment from "./TransporterFleetAssignment";
+import TransporterPayoutHistory from "./TransporterPayoutHistory";
 
 export const instant = false;
 
@@ -53,6 +54,10 @@ export default async function TransporterDashboard() {
       .eq("transporter_id", transporter.id)
       .order("created_at", { ascending: false }),
   ]);
+
+  const { data: payoutRows, error: payoutError } = transporter.verification_status === "approved" && transporter.account_status === "active"
+    ? await supabase.rpc("get_my_transporter_payout_history")
+    : { data: [], error: null };
 
   const statusClass = transporter.verification_status === "approved" && transporter.account_status === "active"
     ? "border-emerald-700 bg-emerald-950 text-emerald-200"
