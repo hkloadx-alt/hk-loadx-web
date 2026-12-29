@@ -110,6 +110,7 @@ export default function LoadFilters({
   const [selectedVehicles, setSelectedVehicles] = useState<Record<string, string>>({});
   const [manualAssignment, setManualAssignment] = useState<Record<string, boolean>>({});
   const [assigningLoadId, setAssigningLoadId] = useState<string | null>(null);
+  const [directPayoutRates, setDirectPayoutRates] = useState<Record<string, string>>({});
   const [counterRates, setCounterRates] = useState<Record<string, string>>({});
   const router = useRouter();
 
@@ -443,6 +444,9 @@ export default function LoadFilters({
     )}
 
     <p className="text-[11px] text-slate-500">Direct assignment: Individual Driver. To use a Transporter, send the order to their account below.</p>
+    <label className="block text-[11px] text-slate-400">Final Individual Driver payout (₹)
+      <input type="number" min="0.01" max={load.final_company_rate ? load.final_company_rate - 0.01 : undefined} step="0.01" value={directPayoutRates[load.id] || ""} onChange={event => setDirectPayoutRates(current => ({ ...current, [load.id]: event.target.value }))} disabled={load.rate_negotiation_status !== "agreed" || !load.final_company_rate || assigningLoadId === load.id} placeholder="Set Driver payout rate" className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white" />
+    </label>
 
     <select
       value={selectedVehicles[load.id] || ""}
@@ -486,6 +490,11 @@ export default function LoadFilters({
             : "Please select a driver and vehicle first.");
           return;
         }
+        const payoutRate = Number(directPayoutRates[load.id]);
+        if (!Number.isFinite(payoutRate) || payoutRate <= 0 || !load.final_company_rate || payoutRate >= load.final_company_rate) {
+          alert("Enter a positive Individual Driver payout rate below the final company rate.");
+          return;
+        }
         const selectedVehicle = assignmentOptions.find(({ driver, vehicle }) => driver.user_id === driverUserId && vehicle.id === vehicleId)?.vehicle;
         const capacityOverride = Boolean(manualAssignment[load.id] && selectedVehicle && Number.isFinite(parsedLoadWeight) && selectedVehicle.capacity_tonnes !== null && selectedVehicle.capacity_tonnes < parsedLoadWeight);
         if (capacityOverride) {
@@ -501,7 +510,8 @@ export default function LoadFilters({
             manualAssignment[load.id] === true,
             "driver",
             undefined,
-            capacityOverride
+            capacityOverride,
+            payoutRate
           );
           alert(result.message);
           if (result.success) {
