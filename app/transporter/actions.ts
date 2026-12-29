@@ -137,3 +137,18 @@ export async function respondToTransporterInvitation(linkId: string, decision: "
   revalidatePath("/transporter");
   return { success: true, message: decision === "approve" ? "Transporter link accepted." : "Invitation declined." };
 }
+
+
+export async function assignTransporterFleetDriver(formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { success: false, message: "Please login first." };
+  const vehicleId = String(formData.get("vehicle_id") || "").trim();
+  const driverId = String(formData.get("driver_id") || "").trim();
+  if (!vehicleId || !driverId) return { success: false, message: "Select both an approved vehicle and an accepted Driver." };
+  const { data, error } = await supabase.rpc("assign_transporter_vehicle_driver", { p_vehicle_id: vehicleId, p_driver_id: driverId });
+  if (error || data !== true) return { success: false, message: "Assignment was not completed. Confirm that the vehicle and Driver are approved and the Driver has accepted your invitation." };
+  revalidatePath("/transporter");
+  revalidatePath("/driver");
+  return { success: true, message: "Driver assigned to fleet vehicle. Vehicle availability remains disabled until dispatch integration is ready." };
+}
