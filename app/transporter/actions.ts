@@ -135,32 +135,6 @@ export async function inviteTransporterDriver(formData: FormData) {
   return { success: true, message: "New Driver invitation created. Share the secure registration link with the Driver.", inviteUrl };
 }
 
-export async function respondToTransporterInvitation(linkId: string, decision: "approve" | "reject") {
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return { success: false, message: "Please login first." };
-
-  const { data: driver } = await supabase
-    .from("drivers")
-    .select("id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (!driver) return { success: false, message: "Driver profile not found." };
-
-  const { error } = await supabase
-    .from("transporter_driver_links")
-    .update({ link_status: decision === "approve" ? "approved" : "rejected", updated_at: new Date().toISOString() })
-    .eq("id", linkId)
-    .eq("driver_id", driver.id)
-    .eq("link_status", "pending");
-
-  if (error) return { success: false, message: "Unable to update invitation." };
-  revalidatePath("/driver");
-  revalidatePath("/transporter");
-  return { success: true, message: decision === "approve" ? "Transporter link accepted." : "Invitation declined." };
-}
-
-
 export async function assignTransporterFleetDriver(formData: FormData) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
