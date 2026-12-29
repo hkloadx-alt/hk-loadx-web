@@ -38,6 +38,12 @@ create policy "Admin, assigned driver and owning company view trip location"
       from public.loads l
       where l.id = driver_trip_locations.load_id
         and l.assigned_to = (select auth.uid())
+        and exists (
+          select 1 from public.drivers d
+          where d.user_id = (select auth.uid())
+            and d.verification_status = 'approved'
+            and d.account_status = 'active'
+        )
     )
     or exists (
       select 1
@@ -45,6 +51,8 @@ create policy "Admin, assigned driver and owning company view trip location"
       join public.companies c on c.id = l.company_id
       where l.id = driver_trip_locations.load_id
         and c.user_id = (select auth.uid())
+        and c.verification_status = 'approved'
+        and c.account_status = 'active'
     )
   );
 
@@ -108,7 +116,11 @@ begin
     and payment_direction = 'incoming'
     and status = 'paid';
 
-  v_required_advance := coalesce(v_load.final_company_rate, 0)
+  if v_load.final_company_rate is null or v_load.final_company_rate <= 0 then
+    raise exception 'Final company rate must be confirmed before dispatch.';
+  end if;
+
+  v_required_advance := v_load.final_company_rate
     * coalesce(v_load.company_advance_percent, 30) / 100;
 
   if v_company_paid < v_required_advance then
