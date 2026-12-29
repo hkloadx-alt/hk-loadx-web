@@ -85,7 +85,7 @@ export async function assignDriverToLoad(
 
   const { data: load, error: loadError } = await supabase
     .from("loads")
-    .select("id, truck_type, weight, final_company_rate, final_transporter_rate, rate_negotiation_status, status, assigned_to, assigned_vehicle_id, assigned_transporter_id, payee_type, transporter_payee_id")
+    .select("id, truck_type, weight, pickup_date, final_company_rate, final_transporter_rate, rate_negotiation_status, status, assigned_to, assigned_vehicle_id, assigned_transporter_id, payee_type, transporter_payee_id")
     .eq("id", loadId)
     .maybeSingle();
 
@@ -115,6 +115,18 @@ export async function assignDriverToLoad(
 
   if (typeof finalTransporterRate !== "number" || !Number.isFinite(finalTransporterRate) || finalTransporterRate <= 0 || finalTransporterRate >= load.final_company_rate) {
     return { success: false, message: "Enter a positive Driver payout rate below the final company rate." };
+  }
+
+  const { data: insurance, error: insuranceError } = await supabase
+    .from("load_insurance_documents")
+    .select("invoice_value, insured_value, policy_start_date, policy_expiry_date, verification_status")
+    .eq("load_id", loadId)
+    .eq("verification_status", "verified")
+    .maybeSingle();
+  const pickupDate = load.pickup_date || new Date().toISOString().slice(0, 10);
+  if (insuranceError || !insurance || insurance.invoice_value !== insurance.insured_value ||
+      insurance.policy_start_date > pickupDate || insurance.policy_expiry_date < pickupDate) {
+    return { success: false, message: "Admin-verified, value-matched and pickup-date-valid Goods-in-Transit insurance is required before assignment." };
   }
 
   const weightText = (load.weight || "").trim().toLowerCase();
