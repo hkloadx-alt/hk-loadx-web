@@ -14,7 +14,7 @@ export default function TransporterDriverInviteForm({ enabled }: { enabled: bool
     setInviteUrl("");
     const result = await inviteTransporterDriver(formData);
     setMessage(result.message);
-    if (result.success && result.inviteUrl) setInviteUrl(result.inviteUrl);
+    if (result.success && "inviteUrl" in result && result.inviteUrl) setInviteUrl(result.inviteUrl);
     setBusy(false);
   }
 
