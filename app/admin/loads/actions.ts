@@ -355,7 +355,7 @@ export async function assignTransporterVehicleToLoad(loadId: string, transporter
   if (activeVehicleLoadError) return { success: false, message: "Could not verify fleet vehicle availability. Please refresh and retry." };
   if (activeVehicleLoad) return { success: false, message: "This fleet vehicle is already assigned to an active transport order." };
   const [transporterResult, driverResult, linkResult] = await Promise.all([
-    supabase.from("transporters").select("id, verification_status, account_status").eq("id", vehicle.transporter_id).maybeSingle(),
+    supabase.from("transporters").select("id, business_name, verification_status, account_status").eq("id", vehicle.transporter_id).maybeSingle(),
     supabase.from("drivers").select("id, user_id, verification_status, account_status").eq("id", vehicle.assigned_driver_id).maybeSingle(),
     supabase.from("transporter_driver_links").select("id").eq("transporter_id", vehicle.transporter_id).eq("driver_id", vehicle.assigned_driver_id).eq("link_status", "approved").maybeSingle(),
   ]);
