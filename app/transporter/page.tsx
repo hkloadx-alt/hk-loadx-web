@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "../../lib/supabase/server";
 import TransporterVehicleForm from "./TransporterVehicleForm";
 import TransporterDriverInviteForm from "./TransporterDriverInviteForm";
+import TransporterFleetAssignment from "./TransporterFleetAssignment";
 
 export const instant = false;
 
@@ -44,7 +45,7 @@ export default async function TransporterDashboard() {
 
   const [{ data: vehicles }, { data: links }] = await Promise.all([
     supabase.from("transporter_vehicles")
-      .select("id, vehicle_type, registration_number, capacity_tonnes, verification_status, availability")
+      .select("id, vehicle_type, registration_number, capacity_tonnes, verification_status, availability, assigned_driver_id")
       .eq("transporter_id", transporter.id)
       .order("created_at", { ascending: false }),
     supabase.from("transporter_driver_links")
@@ -120,6 +121,12 @@ export default async function TransporterDashboard() {
           ) : (
             <p className="mt-3 text-sm text-slate-400">No fleet vehicles registered yet. Vehicle registration will be enabled in the next fleet setup stage.</p>
           )}
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
+          <h3 className="text-xl font-bold">Assign Driver to Approved Vehicle</h3>
+          <p className="mt-2 text-sm text-slate-400">Only Admin-approved fleet vehicles and Drivers who have accepted your invitation can be assigned. Vehicle availability remains disabled until dispatch integration is completed.</p>
+          <TransporterFleetAssignment enabled={transporter.verification_status === "approved" && transporter.account_status === "active"} vehicles={(vehicles || []).filter(v => v.verification_status === "approved").map(v => ({ id: v.id, registration_number: v.registration_number, assigned_driver_id: v.assigned_driver_id }))} drivers={(links || []).filter(link => link.link_status === "approved").map(link => { const driver = Array.isArray(link.drivers) ? link.drivers[0] : link.drivers; return driver ? { id: link.driver_id, licence_number: driver.licence_number } : null; }).filter((driver): driver is { id: string; licence_number: string } => Boolean(driver))} />
         </section>
 
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
