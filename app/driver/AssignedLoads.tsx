@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { updateAssignedLoad } from "./actions/load";
+import { updateAssignedLoad, updateTripLocation, type TripLocationInput } from "./actions/load";
 import { createClient } from "../../lib/supabase/client";
 
 type AssignedLoad = {
@@ -36,14 +36,15 @@ export default function AssignedLoads({
     setMessage("");
 
     try {
-      const result = await updateAssignedLoad(loadId, action);
+      const location = action === "start" ? await getCurrentTripLocation() : undefined;
+      const result = await updateAssignedLoad(loadId, action, location);
       setMessage(result.message);
 
       if (result.success) {
         router.refresh();
       }
-    } catch {
-      setMessage("Unable to update load. Please try again.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to update load. Please try again.");
     } finally {
       setBusyId(null);
     }
@@ -101,6 +102,8 @@ export default function AssignedLoads({
                 </div>
               </div>
 
+              {load.status === "in_transit" && <TripLocationTracker loadId={load.id} />}
+
               <div className="mt-4 flex flex-wrap gap-2">
                 {load.status === "assigned" && load.driver_response === "pending" && (
                   <>
@@ -127,7 +130,7 @@ export default function AssignedLoads({
                     onClick={() => handleAction(load.id, "start")}
                     className="rounded-lg bg-[#d4af57] px-4 py-2 text-sm font-semibold text-[#071426] disabled:opacity-50"
                   >
-                    {busyId === load.id ? "Please wait..." : "Start Trip"}
+                    {busyId === load.id ? "Getting GPS fix..." : "Start Trip · Share Location"}
                   </button>
                 )}
 
@@ -145,6 +148,96 @@ export default function AssignedLoads({
         </div>
       )}
     </section>
+  );
+}
+
+
+
+function getCurrentTripLocation(): Promise<TripLocationInput> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("This device or browser does not support GPS location."));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => resolve({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracy_m: position.coords.accuracy,
+        heading_deg: position.coords.heading,
+        speed_mps: position.coords.speed,
+      }),
+      (error) => {
+        const message = error.code === error.PERMISSION_DENIED
+          ? "Location permission denied. Allow location access in your browser settings, then try again."
+          : error.code === error.POSITION_UNAVAILABLE
+            ? "Device location is unavailable. Turn ON Location Services and try again."
+            : "Could not get a GPS fix. Keep Location Services ON and try again.";
+        reject(new Error(message));
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+    );
+  });
+}
+
+function TripLocationTracker({ loadId }: { loadId: string }) {
+  const [status, setStatus] = useState("Connecting to GPS…");
+  const [lastUpdate, setLastUpdate] = useState<string | null>(null);
+  const lastSentAt = useRef(0);
+  const sending = useRef(false);
+
+  useEffect(() => {
+    if (!navigator.geolocation) {
+      setStatus("GPS is not supported by this browser.");
+      return;
+    }
+
+    const watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        setStatus("GPS active · sharing trip location");
+        if (Date.now() - lastSentAt.current < 30000 || sending.current) return;
+
+        sending.current = true;
+        const location: TripLocationInput = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy_m: position.coords.accuracy,
+          heading_deg: position.coords.heading,
+          speed_mps: position.coords.speed,
+        };
+
+        void updateTripLocation(loadId, location)
+          .then((result) => {
+            if (result.success) {
+              lastSentAt.current = Date.now();
+              setLastUpdate(new Date().toLocaleTimeString("en-IN"));
+            } else {
+              setStatus(result.message);
+            }
+          })
+          .catch(() => setStatus("GPS update failed. Check your connection and location permission."))
+          .finally(() => { sending.current = false; });
+      },
+      (error) => {
+        setStatus(error.code === error.PERMISSION_DENIED
+          ? "Location permission is blocked. Allow it in browser settings."
+          : "GPS signal unavailable. Turn ON device Location Services.");
+      },
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 }
+    );
+
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [loadId]);
+
+  return (
+    <div className="mt-3 rounded-lg border border-emerald-400/20 bg-emerald-950/30 px-3 py-2 text-xs">
+      <p className="font-semibold text-emerald-300">{status}</p>
+      <p className="mt-1 text-emerald-100/70">
+        {lastUpdate ? `Last server update: ${lastUpdate}` : "Waiting for the next GPS update…"}
+        {" "}Keep this page open during the trip; mobile browsers may pause location updates in the background.
+      </p>
+    </div>
   );
 }
 
