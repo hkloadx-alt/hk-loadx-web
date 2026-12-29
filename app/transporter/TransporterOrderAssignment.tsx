@@ -20,30 +20,35 @@ type FleetVehicle = {
   registration_number: string;
   vehicle_type: string;
   capacity_tonnes: number | null;
-  assigned_driver_id: string | null;
 };
+
+type LinkedDriver = { id: string; licence_number: string };
 
 export default function TransporterOrderAssignment({
   orders,
   vehicles,
+  drivers,
 }: {
   orders: AssignedOrder[];
   vehicles: FleetVehicle[];
+  drivers: LinkedDriver[];
 }) {
   const [selected, setSelected] = useState<Record<string, string>>({});
+  const [selectedDrivers, setSelectedDrivers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const router = useRouter();
-  const availableVehicles = vehicles.filter(v => v.capacity_tonnes !== null && v.capacity_tonnes > 0 && v.assigned_driver_id);
+  const availableVehicles = vehicles.filter(v => v.capacity_tonnes !== null && v.capacity_tonnes > 0);
 
   async function assign(orderId: string) {
     const vehicleId = selected[orderId];
-    if (!vehicleId) {
-      alert("Select an available approved vehicle with its linked Driver.");
+    const driverId = selectedDrivers[orderId];
+    if (!vehicleId || !driverId) {
+      alert("Select an available approved vehicle and one of your accepted linked Drivers.");
       return;
     }
     setBusy(orderId);
     try {
-      const result = await assignTransporterLoadToFleet(orderId, vehicleId);
+      const result = await assignTransporterLoadToFleet(orderId, vehicleId, driverId);
       alert(result.message);
       if (result.success) {
         setSelected(current => ({ ...current, [orderId]: "" }));
@@ -84,15 +89,24 @@ export default function TransporterOrderAssignment({
                   disabled={busy === order.id}
                   className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-3 text-sm text-white"
                 >
-                  <option value="">{availableVehicles.length ? "Select your available vehicle + linked Driver" : "No available approved fleet vehicle with linked Driver"}</option>
+                  <option value="">{availableVehicles.length ? "Select your available approved vehicle" : "No available approved fleet vehicle"}</option>
                   {availableVehicles.map(vehicle => (
                     <option key={vehicle.id} value={vehicle.id}>{vehicle.registration_number} · {vehicle.vehicle_type} · {vehicle.capacity_tonnes}T</option>
                   ))}
                 </select>
+                <select
+                  value={selectedDrivers[order.id] || ""}
+                  onChange={event => setSelectedDrivers(current => ({ ...current, [order.id]: event.target.value }))}
+                  disabled={busy === order.id}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-3 text-sm text-white"
+                >
+                  <option value="">{drivers.length ? "Select your accepted Driver" : "No accepted linked Drivers"}</option>
+                  {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.licence_number}</option>)}
+                </select>
                 <button
                   type="button"
                   onClick={() => assign(order.id)}
-                  disabled={!selected[order.id] || busy === order.id}
+                  disabled={!selected[order.id] || !selectedDrivers[order.id] || busy === order.id}
                   className="rounded-lg bg-[#d4af57] px-5 py-3 text-sm font-bold text-[#071426] disabled:opacity-40"
                 >
                   {busy === order.id ? "Assigning..." : "Assign to Driver"}
