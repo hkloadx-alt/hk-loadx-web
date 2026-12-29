@@ -22,7 +22,7 @@ type FleetVehicle = {
   capacity_tonnes: number | null;
 };
 
-type LinkedDriver = { id: string; licence_number: string };
+type LinkedDriver = { id: string; licence_number: string; full_name?: string };
 
 export default function TransporterOrderAssignment({
   orders,
@@ -119,7 +119,7 @@ export default function TransporterOrderAssignment({
                     className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-3 text-sm text-white"
                   >
                     <option value="">{drivers.length ? "Select your approved fleet Driver" : "No approved Drivers registered under your Transporter account"}</option>
-                    {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.licence_number}</option>)}
+                    {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.full_name ? `${driver.full_name} · ${driver.licence_number}` : driver.licence_number}</option>)}
                   </select>
                   <button
                     type="button"
