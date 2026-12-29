@@ -94,7 +94,7 @@ export async function companyRespondToRate(
     return { success: false, message: "Enter a valid offer rate." };
   }
 
-  const { data, error } = await supabase.rpc("company_respond_to_rate", {
+  const { error } = await supabase.rpc("company_respond_to_rate", {
     p_load_id: loadId,
     p_action: action,
     p_offer_rate: action === "offer" ? offerRate : null,
@@ -103,11 +103,6 @@ export async function companyRespondToRate(
 
   if (error) {
     return { success: false, message: error.message };
-  }
-
-  const result = data as { success?: boolean; message?: string } | null;
-  if (result?.success !== true) {
-    return { success: false, message: result?.message || "Rate response could not be saved." };
   }
 
   revalidatePath("/company");
@@ -209,25 +204,6 @@ export async function resubmitLoadInsurance(loadId: string, formData: FormData) 
   if (submitError) {
     await supabase.storage.from("hkloadx-private-documents").remove([path]);
     return { success: false, message: submitError.message };
-  }
-
-  if (resultData?.success !== true) {
-    // A failed RPC response may still need a reference check before cleanup.
-    // Never remove a policy file if the database now points to it.
-    const { data: referencedDocument, error: referenceCheckError } = await supabase
-      .from("load_insurance_documents")
-      .select("load_id")
-      .eq("policy_document_path", path)
-      .maybeSingle();
-
-    if (!referenceCheckError && !referencedDocument) {
-      await supabase.storage.from("hkloadx-private-documents").remove([path]);
-    }
-
-    return {
-      success: false,
-      message: resultData?.message || "Insurance submission could not be completed. Please retry.",
-    };
   }
 
   revalidatePath("/company");
