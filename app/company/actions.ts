@@ -206,6 +206,25 @@ export async function resubmitLoadInsurance(loadId: string, formData: FormData) 
     return { success: false, message: submitError.message };
   }
 
+  if (resultData?.success !== true) {
+    // A failed RPC response may still need a reference check before cleanup.
+    // Never remove a policy file if the database now points to it.
+    const { data: referencedDocument, error: referenceCheckError } = await supabase
+      .from("load_insurance_documents")
+      .select("load_id")
+      .eq("policy_document_path", path)
+      .maybeSingle();
+
+    if (!referenceCheckError && !referencedDocument) {
+      await supabase.storage.from("hkloadx-private-documents").remove([path]);
+    }
+
+    return {
+      success: false,
+      message: resultData?.message || "Insurance submission could not be completed. Please retry.",
+    };
+  }
+
   revalidatePath("/company");
   revalidatePath("/admin/loads");
   return { success: resultData?.success === true, message: resultData?.message || "Insurance submitted for Admin verification." };
