@@ -244,8 +244,8 @@ export default async function LoadsPage() {
   const assigned =
     loads?.filter((load) => load.assigned_to !== null).length || 0;
 
-  const activeTripLoads = loadRows.filter((load) => load.status === "in_transit");
-  const activeTripLoadIds = activeTripLoads.map((load) => load.id);
+  const trackableLoads = loadRows.filter((load) => Boolean(load.assigned_to) && ["accepted", "in_transit"].includes(load.status));
+  const activeTripLoadIds = trackableLoads.map((load) => load.id);
   const { data: tripLocationRows } = activeTripLoadIds.length
     ? await supabase
         .from("driver_trip_locations")
@@ -295,11 +295,11 @@ export default async function LoadsPage() {
             <section className="mb-6 rounded-xl border border-emerald-400/20 bg-slate-900 p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-bold text-emerald-300">Live Driver GPS Tracking</h2>
-                <span className="text-xs text-slate-400">{activeTripLoads.length} active trip(s)</span>
+                <span className="text-xs text-slate-400">{trackableLoads.length} assigned trip(s)</span>
               </div>
-              {activeTripLoads.length ? (
+              {trackableLoads.length ? (
                 <div className="grid gap-3 md:grid-cols-2">
-                  {activeTripLoads.map((load) => (
+                  {trackableLoads.map((load) => (
                     <TripLocationViewer
                       key={load.id}
                       loadId={load.id}
@@ -309,7 +309,7 @@ export default async function LoadsPage() {
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-slate-400">No trips are currently in transit.</p>
+                <p className="text-sm text-slate-400">No accepted or active assigned trips are available for GPS tracking.</p>
               )}
             </section>
             <InsuranceReviewManager documents={insuranceReviews} />
