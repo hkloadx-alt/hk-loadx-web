@@ -381,6 +381,7 @@ export async function assignTransporterVehicleToLoad(loadId: string, transporter
   const { data: updated, error: updateError } = await supabase.from("loads").update({ assigned_to: driver.user_id, assigned_vehicle_id: null, assigned_transporter_vehicle_id: vehicle.id, status: "assigned", driver_response: "pending", driver_response_at: null, payee_type: "transporter", transporter_payee_id: transporterPayeeId }).eq("id", loadId).eq("status", "pending").is("assigned_to", null).is("assigned_vehicle_id", null).is("assigned_transporter_vehicle_id", null).not("final_company_rate", "is", null).select("id").maybeSingle();
   if (updateError) return { success: false, message: updateError.message };
   if (!updated) return { success: false, message: "Assignment was not saved. Refresh and check the order." };
+  const { error: availabilityError } = await supabase.from("transporter_vehicles").update({ availability: false }).eq("id", vehicle.id);
   revalidatePath("/admin/loads"); revalidatePath("/admin"); revalidatePath("/driver"); revalidatePath("/transporter");
-  return { success: true, message: "Transporter fleet vehicle and its approved Driver assigned. Awaiting Driver response." };
+  return { success: true, message: availabilityError ? "Load assigned. Fleet availability could not be refreshed; contact Admin." : "Transporter fleet vehicle and its approved Driver assigned. Awaiting Driver response." };
 }
