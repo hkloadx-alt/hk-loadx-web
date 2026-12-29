@@ -12,7 +12,6 @@ type AssignedOrder = {
   truck_type: string | null;
   weight: string | null;
   pickup_date: string | null;
-  final_company_rate: number | null;
 };
 
 type FleetVehicle = {
@@ -95,8 +94,7 @@ export default function TransporterOrderAssignment({
                     <p className="mt-1 text-xs text-slate-400">{order.material_type || "Material"} · {order.truck_type || "Truck type"} · {order.weight || "Weight pending"}</p>
                     <p className="mt-1 text-xs text-slate-400">Pickup: {order.pickup_date || "To be confirmed"}</p>
                   </div>
-                  <p className="text-sm font-semibold text-[#d4af57]">{order.final_company_rate ? "₹" + order.final_company_rate.toLocaleString("en-IN") : "Rate pending"}</p>
-                </div>
+                  </div>
                 {!matchingVehicles.length && (
                   <p className="mt-3 text-xs text-amber-300">No approved vehicle matches this order’s truck type and weight. Check the vehicle details or contact Admin if the load information needs review.</p>
                 )}
