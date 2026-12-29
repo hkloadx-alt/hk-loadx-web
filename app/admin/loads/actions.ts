@@ -358,8 +358,8 @@ export async function assignTransporterVehicleToLoad(loadId: string, transporter
   if (load.rate_negotiation_status !== "agreed" || !load.final_company_rate || load.final_company_rate <= 0) return { success: false, message: "Final company rate agreement is required before assignment." };
   const { data: payee, error: payeeError } = await supabase.from("transporter_payees").select("id, transporter_name").eq("id", transporterPayeeId).eq("is_active", true).maybeSingle();
   if (payeeError || !payee) return { success: false, message: "Active transporter payee not found." };
-  const { data: vehicle, error: vehicleError } = await supabase.from("transporter_vehicles").select("id, transporter_id, assigned_driver_id, vehicle_type, capacity_tonnes, verification_status").eq("id", transporterVehicleId).maybeSingle();
-  if (vehicleError || !vehicle || vehicle.verification_status !== "approved" || !vehicle.assigned_driver_id) return { success: false, message: "An approved transporter fleet vehicle with an assigned Driver is required." };
+  const { data: vehicle, error: vehicleError } = await supabase.from("transporter_vehicles").select("id, transporter_id, assigned_driver_id, vehicle_type, capacity_tonnes, verification_status, availability").eq("id", transporterVehicleId).maybeSingle();
+  if (vehicleError || !vehicle || vehicle.verification_status !== "approved" || vehicle.availability !== true || !vehicle.assigned_driver_id) return { success: false, message: "An approved transporter fleet vehicle with an assigned Driver is required." };
   const { data: activeVehicleLoad, error: activeVehicleLoadError } = await supabase.from("loads").select("id").eq("assigned_transporter_vehicle_id", vehicle.id).in("status", ["assigned", "accepted", "in_transit"]).limit(1).maybeSingle();
   if (activeVehicleLoadError) return { success: false, message: "Could not verify fleet vehicle availability. Please refresh and retry." };
   if (activeVehicleLoad) return { success: false, message: "This fleet vehicle is already assigned to an active transport order." };
