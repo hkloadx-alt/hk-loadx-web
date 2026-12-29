@@ -1,3 +1,14 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Transport & Logistics Network Across India",
+  description:
+    "Arrange goods transportation across India with HK LOADX. Submit company-led load requests and coordinate suitable transport partners and drivers through one logistics network.",
+  alternates: {
+    canonical: "https://www.hkloadx.com/",
+  },
+};
+
 export const instant = false;import Image from "next/image";import EnquiryForm from "./EnquiryForm";import { createClient } from "../lib/supabase/server";
 import IndiaNetworkVisual from "./IndiaNetworkVisual";
 import { connection } from "next/server";
@@ -1786,6 +1797,7 @@ export default async function Home() {
     </main>
   );
 }
+
 
 
 
