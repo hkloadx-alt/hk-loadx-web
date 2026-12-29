@@ -12,6 +12,7 @@ type AssignedOrder = {
   truck_type: string | null;
   weight: string | null;
   pickup_date: string | null;
+  final_transporter_rate: number | null;
 };
 
 type FleetVehicle = {
@@ -93,6 +94,7 @@ export default function TransporterOrderAssignment({
                     <p className="font-semibold text-white">{order.pickup_city} → {order.drop_city}</p>
                     <p className="mt-1 text-xs text-slate-400">{order.material_type || "Material"} · {order.truck_type || "Truck type"} · {order.weight || "Weight pending"}</p>
                     <p className="mt-1 text-xs text-slate-400">Pickup: {order.pickup_date || "To be confirmed"}</p>
+                  <p className="mt-2 text-sm font-semibold text-[#d4af57]">Your payout rate: {order.final_transporter_rate ? "₹" + order.final_transporter_rate.toLocaleString("en-IN") : "Awaiting Admin rate"}</p>
                   </div>
                   </div>
                 {!matchingVehicles.length && (
