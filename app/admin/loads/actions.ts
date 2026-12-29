@@ -74,13 +74,8 @@ export async function assignDriverToLoad(
     return { success: false, message: "Admin access required." };
   }
 
-  if (!loadId || !driverUserId || !vehicleId || !["driver", "transporter"].includes(payeeType)) {
+  if (!loadId || !driverUserId || !vehicleId || payeeType !== "driver") {
     return { success: false, message: "Invalid assignment details." };
-  }
-  if (payeeType === "transporter") {
-    if (!transporterPayeeId) return { success: false, message: "Select the transporter payee." };
-    const { data: payee } = await supabase.from("transporter_payees").select("id").eq("id", transporterPayeeId).eq("is_active", true).maybeSingle();
-    if (!payee) return { success: false, message: "Active transporter payee not found." };
   }
 
   const { data: load, error: loadError } = await supabase
@@ -369,46 +364,22 @@ export async function reviewLoadInsurance(loadId: string, action: "verify" | "re
   return { success: result?.success === true, message: result?.message || "Insurance review completed." };
 }
 
-export async function assignTransporterVehicleToLoad(loadId: string, transporterVehicleId: string, allowVehicleTypeOverride = false, transporterPayeeId?: string, allowCapacityOverride = false) {
+export async function assignTransporterVehicleToLoad(
+  _loadId: string,
+  _transporterVehicleId: string,
+  _allowVehicleTypeOverride = false,
+  _transporterPayeeId?: string,
+  _allowCapacityOverride = false
+) {
   const supabase = await createClient();
-  const [authResult, adminResult] = await Promise.all([supabase.auth.getUser(), supabase.rpc("is_hkloadx_admin")]);
-  const { data: { user }, error: authError } = authResult;
-  const { data: isAdmin, error: adminError } = adminResult;
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return { success: false, message: "Please login again." };
+  const { data: isAdmin, error: adminError } = await supabase.rpc("is_hkloadx_admin");
   if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
-  if (!loadId || !transporterVehicleId || !transporterPayeeId) return { success: false, message: "Select a fleet vehicle and active transporter payee." };
-  const { data: load, error: loadError } = await supabase.from("loads").select("id, truck_type, weight, final_company_rate, rate_negotiation_status, status, assigned_to, assigned_vehicle_id, assigned_transporter_vehicle_id").eq("id", loadId).maybeSingle();
-  if (loadError || !load) return { success: false, message: "Transport order not found." };
-  if (load.assigned_to || load.assigned_vehicle_id || load.assigned_transporter_vehicle_id || load.status !== "pending") return { success: false, message: "This order is not available for assignment." };
-  if (load.rate_negotiation_status !== "agreed" || !load.final_company_rate || load.final_company_rate <= 0) return { success: false, message: "Final company rate agreement is required before assignment." };
-  const { data: payee, error: payeeError } = await supabase.from("transporter_payees").select("id, transporter_name").eq("id", transporterPayeeId).eq("is_active", true).maybeSingle();
-  if (payeeError || !payee) return { success: false, message: "Active transporter payee not found." };
-  const { data: vehicle, error: vehicleError } = await supabase.from("transporter_vehicles").select("id, transporter_id, assigned_driver_id, vehicle_type, capacity_tonnes, verification_status, availability").eq("id", transporterVehicleId).maybeSingle();
-  if (vehicleError || !vehicle || vehicle.verification_status !== "approved" || vehicle.availability !== true || !vehicle.assigned_driver_id) return { success: false, message: "An approved transporter fleet vehicle with an assigned Driver is required." };
-  const { data: activeVehicleLoad, error: activeVehicleLoadError } = await supabase.from("loads").select("id").eq("assigned_transporter_vehicle_id", vehicle.id).in("status", ["assigned", "accepted", "in_transit"]).limit(1).maybeSingle();
-  if (activeVehicleLoadError) return { success: false, message: "Could not verify fleet vehicle availability. Please refresh and retry." };
-  if (activeVehicleLoad) return { success: false, message: "This fleet vehicle is already assigned to an active transport order." };
-  const [transporterResult, driverResult, linkResult] = await Promise.all([
-    supabase.from("transporters").select("id, business_name, verification_status, account_status").eq("id", vehicle.transporter_id).maybeSingle(),
-    supabase.from("drivers").select("id, user_id, verification_status, account_status").eq("id", vehicle.assigned_driver_id).maybeSingle(),
-    supabase.from("transporter_driver_links").select("id").eq("transporter_id", vehicle.transporter_id).eq("driver_id", vehicle.assigned_driver_id).eq("link_status", "approved").maybeSingle(),
-  ]);
-  const transporter = transporterResult.data; const driver = driverResult.data;
-  if (payee.transporter_name.trim().toLowerCase() !== (transporter.business_name || "").trim().toLowerCase()) return { success: false, message: "Selected payout account does not match this Transporter business name. Admin must verify the payout mapping first." };
-  if (!transporter || transporter.verification_status !== "approved" || transporter.account_status !== "active" || !driver || driver.verification_status !== "approved" || driver.account_status !== "active" || !linkResult.data) return { success: false, message: "Transporter, vehicle, and accepted Driver link must all be approved and active." };
-  const weightText = (load.weight || "").trim().toLowerCase();
-  const weightMatch = weightText.match(/^(\d+(?:\.\d+)?)\s*(?:t|ton|tons|tonne|tonnes)?$/);
-  const requiredWeight = weightMatch ? Number(weightMatch[1]) : NaN;
-  if (!Number.isFinite(requiredWeight) || requiredWeight <= 0 || !load.truck_type?.trim()) return { success: false, message: "Truck type or numeric load weight needs review before assignment." };
-  if (vehicle.vehicle_type.trim().toLowerCase() !== load.truck_type.trim().toLowerCase() && !allowVehicleTypeOverride) return { success: false, message: "Vehicle truck type does not match. Use Manual Compatible review only after checking suitability." };
-  if (vehicle.capacity_tonnes === null || vehicle.capacity_tonnes <= 0) return { success: false, message: "Fleet vehicle capacity is missing or invalid." };
-  if (vehicle.capacity_tonnes < requiredWeight && !allowCapacityOverride) return { success: false, message: "Vehicle capacity is below load weight. Explicit Admin confirmation is required." };
-  const { data: updated, error: updateError } = await supabase.from("loads").update({ assigned_to: driver.user_id, assigned_vehicle_id: null, assigned_transporter_vehicle_id: vehicle.id, status: "assigned", driver_response: "pending", driver_response_at: null, payee_type: "transporter", transporter_payee_id: transporterPayeeId }).eq("id", loadId).eq("status", "pending").is("assigned_to", null).is("assigned_vehicle_id", null).is("assigned_transporter_vehicle_id", null).not("final_company_rate", "is", null).select("id").maybeSingle();
-  if (updateError) return { success: false, message: updateError.message };
-  if (!updated) return { success: false, message: "Assignment was not saved. Refresh and check the order." };
-  const { error: availabilityError } = await supabase.from("transporter_vehicles").update({ availability: false }).eq("id", vehicle.id);
-  revalidatePath("/admin/loads"); revalidatePath("/admin"); revalidatePath("/driver"); revalidatePath("/transporter");
-  return { success: true, message: availabilityError ? "Load assigned. Fleet availability could not be refreshed; contact Admin." : "Transporter fleet vehicle and its approved Driver assigned. Awaiting Driver response." };
+  return {
+    success: false,
+    message: "Direct fleet-vehicle assignment is disabled. Assign the order to its Transporter; the Transporter will select its own Driver and vehicle.",
+  };
 }
 
 export async function assignLoadToTransporter(loadId: string, transporterId: string, transporterRate: number) {
