@@ -3,7 +3,6 @@
 
 create table if not exists public.driver_trip_locations (
   load_id uuid primary key references public.loads(id) on delete cascade,
-  driver_user_id uuid not null references auth.users(id) on delete cascade,
   latitude double precision not null check (latitude between -90 and 90),
   longitude double precision not null check (longitude between -180 and 180),
   accuracy_m double precision not null check (accuracy_m >= 0 and accuracy_m <= 10000),
@@ -16,9 +15,6 @@ create table if not exists public.driver_trip_locations (
 
 comment on table public.driver_trip_locations is
   'Stores only the latest GPS fix for an active HK LOADX trip; access is restricted to the assigned driver, owning company and HK LOADX Admin.';
-
-create index if not exists driver_trip_locations_driver_user_id_idx
-  on public.driver_trip_locations (driver_user_id);
 
 alter table public.driver_trip_locations enable row level security;
 
@@ -37,7 +33,12 @@ create policy "Admin, assigned driver and owning company view trip location"
   to authenticated
   using (
     public.is_hkloadx_admin()
-    or driver_user_id = (select auth.uid())
+    or exists (
+      select 1
+      from public.loads l
+      where l.id = driver_trip_locations.load_id
+        and l.assigned_to = (select auth.uid())
+    )
     or exists (
       select 1
       from public.loads l
@@ -127,15 +128,14 @@ begin
   end if;
 
   insert into public.driver_trip_locations (
-    load_id, driver_user_id, latitude, longitude, accuracy_m,
+    load_id, latitude, longitude, accuracy_m,
     heading_deg, speed_mps, started_at, updated_at, ended_at
   ) values (
-    p_load_id, v_user_id, p_latitude, p_longitude, p_accuracy_m,
+    p_load_id, p_latitude, p_longitude, p_accuracy_m,
     p_heading_deg, p_speed_mps, now(), now(), null
   )
   on conflict (load_id) do update
-  set driver_user_id = excluded.driver_user_id,
-      latitude = excluded.latitude,
+  set latitude = excluded.latitude,
       longitude = excluded.longitude,
       accuracy_m = excluded.accuracy_m,
       heading_deg = excluded.heading_deg,
@@ -198,7 +198,6 @@ begin
       updated_at = now()
   from public.loads l
   where t.load_id = p_load_id
-    and t.driver_user_id = v_user_id
     and t.ended_at is null
     and l.id = t.load_id
     and l.assigned_to = v_user_id
@@ -228,7 +227,6 @@ begin
     set ended_at = coalesce(ended_at, now()),
         updated_at = now()
     where load_id = new.load_id
-      and driver_user_id = new.driver_user_id
       and ended_at is null;
   end if;
   return new;
