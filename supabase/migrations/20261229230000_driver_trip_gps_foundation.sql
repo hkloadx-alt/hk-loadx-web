@@ -36,7 +36,6 @@ create policy "Admin, assigned driver and owning company view trip location"
       where l.id = driver_trip_locations.load_id
         and l.assigned_to = (select auth.uid())
         and l.status = 'in_transit'
-        and driver_trip_locations.ended_at is null
         and exists (
           select 1 from public.drivers d
           where d.user_id = (select auth.uid())
