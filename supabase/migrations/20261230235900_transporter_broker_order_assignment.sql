@@ -11,7 +11,8 @@ create index if not exists loads_assigned_transporter_idx
 
 create or replace function public.admin_assign_load_to_transporter(
   p_load_id uuid,
-  p_transporter_id uuid
+  p_transporter_id uuid,
+  p_transporter_rate numeric
 )
 returns jsonb
 language plpgsql
@@ -44,6 +45,11 @@ begin
     or v_load.final_company_rate is null
     or v_load.final_company_rate <= 0 then
     raise exception 'Final company rate agreement is required before assignment.';
+  end if;
+
+  if p_transporter_rate is null or p_transporter_rate <= 0
+    or p_transporter_rate >= v_load.final_company_rate then
+    raise exception 'Set a positive Transporter payout rate below the final company rate.';
   end if;
 
   if not exists (
@@ -79,6 +85,7 @@ begin
 
   update public.loads
   set assigned_transporter_id = p_transporter_id,
+      final_transporter_rate = p_transporter_rate,
       payee_type = 'transporter',
       transporter_payee_id = v_payee_id
   where id = p_load_id
@@ -93,8 +100,8 @@ begin
 end;
 $function$;
 
-revoke all on function public.admin_assign_load_to_transporter(uuid, uuid) from public, anon;
-grant execute on function public.admin_assign_load_to_transporter(uuid, uuid) to authenticated;
+revoke all on function public.admin_assign_load_to_transporter(uuid, uuid, numeric) from public, anon;
+grant execute on function public.admin_assign_load_to_transporter(uuid, uuid, numeric) to authenticated;
 
 
 create or replace function public.transporter_assign_load_to_driver(
