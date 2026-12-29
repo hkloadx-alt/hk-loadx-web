@@ -32,6 +32,11 @@ begin
       raise exception 'Company advance must be received and verified before dispatch.';
     end if;
   end if;
+  if p_action = 'reject' then
+    update public.transporter_vehicles
+    set availability = true, updated_at = now()
+    where id = (select assigned_transporter_vehicle_id from public.loads where id = p_load_id and assigned_to = v_user_id);
+  end if;
   update public.loads
   set status = case when p_action = 'accept' then 'accepted' when p_action = 'reject' then 'pending' when p_action = 'start' then 'in_transit' end,
     driver_response = case when p_action = 'accept' then 'accepted' when p_action = 'reject' then 'rejected' else driver_response end,
