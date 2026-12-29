@@ -37,7 +37,18 @@ export default function TransporterOrderAssignment({
   const [selectedDrivers, setSelectedDrivers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const router = useRouter();
-  const availableVehicles = vehicles.filter(v => v.capacity_tonnes !== null && v.capacity_tonnes > 0);
+  function compatibleVehicles(order: AssignedOrder) {
+    const weightText = (order.weight || "").trim().toLowerCase();
+    const weightMatch = weightText.match(/^([0-9]+(?:\\.[0-9]+)?)[ ]*(?:t|ton|tons|tonne|tonnes)?$/);
+    if (!weightMatch || !order.truck_type) return [];
+    const requiredTonnes = Number(weightMatch[1]);
+    if (!Number.isFinite(requiredTonnes) || requiredTonnes <= 0) return [];
+    return vehicles.filter(vehicle =>
+      vehicle.capacity_tonnes !== null &&
+      vehicle.capacity_tonnes >= requiredTonnes &&
+      vehicle.vehicle_type.trim().toLowerCase() === order.truck_type!.trim().toLowerCase()
+    );
+  }
 
   async function assign(orderId: string) {
     const vehicleId = selected[orderId];
@@ -83,15 +94,15 @@ export default function TransporterOrderAssignment({
                 </div>
                 <p className="text-sm font-semibold text-[#d4af57]">{order.final_company_rate ? "₹" + order.final_company_rate.toLocaleString("en-IN") : "Rate pending"}</p>
               </div>
-              <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+              {!matchingVehicles.length && <p className="mt-3 text-xs text-amber-300">No approved vehicle matches this order’s truck type and weight. Check the vehicle capacity/type or contact Admin if the load details need review.</p>}\n              <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                 <select
                   value={selected[order.id] || ""}
                   onChange={event => setSelected(current => ({ ...current, [order.id]: event.target.value }))}
                   disabled={busy === order.id}
                   className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-3 text-sm text-white"
                 >
-                  <option value="">{availableVehicles.length ? "Select your available approved vehicle" : "No available approved fleet vehicle"}</option>
-                  {availableVehicles.map(vehicle => (
+                  <option value="">{matchingVehicles.length ? "Select compatible approved vehicle" : "No compatible approved vehicle"}</option>
+                  {matchingVehicles.map(vehicle => (
                     <option key={vehicle.id} value={vehicle.id}>{vehicle.registration_number} · {vehicle.vehicle_type} · {vehicle.capacity_tonnes}T</option>
                   ))}
                 </select>
