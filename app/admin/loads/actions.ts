@@ -388,7 +388,7 @@ export async function assignTransporterVehicleToLoad(loadId: string, transporter
   return { success: true, message: availabilityError ? "Load assigned. Fleet availability could not be refreshed; contact Admin." : "Transporter fleet vehicle and its approved Driver assigned. Awaiting Driver response." };
 }
 
-export async function assignLoadToTransporter(loadId: string, transporterId: string) {
+export async function assignLoadToTransporter(loadId: string, transporterId: string, transporterRate: number) {
   const supabase = await createClient();
   const [authResult, adminResult] = await Promise.all([
     supabase.auth.getUser(),
@@ -398,11 +398,12 @@ export async function assignLoadToTransporter(loadId: string, transporterId: str
   const { data: isAdmin, error: adminError } = adminResult;
   if (authError || !user) return { success: false, message: "Please login again." };
   if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
-  if (!loadId || !transporterId) return { success: false, message: "Select an approved Transporter." };
+  if (!loadId || !transporterId || !Number.isFinite(transporterRate) || transporterRate <= 0) return { success: false, message: "Select an approved Transporter and enter its payout rate." };
 
   const { error } = await supabase.rpc("admin_assign_load_to_transporter", {
     p_load_id: loadId,
     p_transporter_id: transporterId,
+    p_transporter_rate: transporterRate,
   });
   if (error) return { success: false, message: error.message };
 
