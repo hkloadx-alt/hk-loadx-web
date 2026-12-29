@@ -396,7 +396,12 @@ export default function LoadFilters({
       </p>
     )}
   </div>
-) : load.assigned_transporter_id ? (\n  <div className="min-w-[170px] space-y-1">\n    <p className="text-sm font-semibold text-sky-300">Sent to Transporter</p>\n    <p className="text-xs text-slate-400">Waiting for Transporter to select its fleet vehicle and Driver.</p>\n  </div>\n) : load.status !== "pending" ? (
+) : load.assigned_transporter_id ? (
+  <div className="min-w-[170px] space-y-1">
+    <p className="text-sm font-semibold text-sky-300">Sent to Transporter</p>
+    <p className="text-xs text-slate-400">Waiting for Transporter to select its fleet vehicle and Driver.</p>
+  </div>
+) : load.status !== "pending" ? (
   <span className="text-sm text-slate-400">{load.status}</span>
 ) : (
   <div className="min-w-[230px] space-y-2">
