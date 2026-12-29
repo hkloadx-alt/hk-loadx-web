@@ -84,7 +84,7 @@ export async function assignDriverToLoad(
 
   const { data: load, error: loadError } = await supabase
     .from("loads")
-    .select("id, truck_type, weight, final_company_rate, rate_negotiation_status, status, assigned_to, assigned_vehicle_id, payee_type, transporter_payee_id")
+    .select("id, truck_type, weight, final_company_rate, rate_negotiation_status, status, assigned_to, assigned_vehicle_id, assigned_transporter_id, payee_type, transporter_payee_id")
     .eq("id", loadId)
     .maybeSingle();
 
@@ -95,6 +95,7 @@ export async function assignDriverToLoad(
   if (
     load.assigned_to ||
     load.assigned_vehicle_id ||
+    load.assigned_transporter_id ||
     load.status !== "pending"
   ) {
     return { success: false, message: "This order is not available for assignment." };
@@ -201,6 +202,7 @@ export async function assignDriverToLoad(
     .eq("status", "pending")
     .is("assigned_to", null)
     .is("assigned_vehicle_id", null)
+    .is("assigned_transporter_id", null)
     .not("final_company_rate", "is", null)
     .select("id")
     .maybeSingle();
