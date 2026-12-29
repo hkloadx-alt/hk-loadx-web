@@ -94,21 +94,16 @@ export async function inviteTransporterDriver(formData: FormData) {
     return { success: false, message: "Enter the Driver's exact licence number." };
   }
 
-  const { data: driver, error: driverError } = await supabase
-    .from("drivers")
-    .select("id")
-    .eq("licence_number", licenceNumber)
-    .eq("verification_status", "approved")
-    .eq("account_status", "active")
-    .maybeSingle();
+  const { data: driverId, error: driverError } = await supabase
+    .rpc("find_approved_driver_for_transporter", { p_licence_number: licenceNumber });
 
-  if (driverError || !driver) {
+  if (driverError || !driverId) {
     return { success: false, message: "No approved active Driver found with that licence number." };
   }
 
   const { error: linkError } = await supabase
     .from("transporter_driver_links")
-    .insert({ transporter_id: transporter.id, driver_id: driver.id, link_status: "pending" });
+    .insert({ transporter_id: transporter.id, driver_id: driverId, link_status: "pending" });
 
   if (linkError) {
     return { success: false, message: linkError.code === "23505" ? "This Driver is already linked or has a pending invitation." : "Unable to send Driver invitation." };
