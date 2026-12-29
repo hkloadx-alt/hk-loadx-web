@@ -201,8 +201,30 @@ function DeliveryProofForm({ loadId, userId, proofStatus, adminNote }: {
       setMessage("POD submitted. Waiting for Admin verification.");
       router.refresh();
     } catch (error) {
-      const paths = [photoPath, receiptPath].filter(Boolean) as string[];
-      await supabase.storage.from("hkloadx-private-documents").remove(paths);
+      // The RPC may have committed even if its response was lost.
+      // Check the database before deleting uploads so referenced POD files survive.
+      const { data: savedProof, error: proofCheckError } = await supabase
+        .from("load_delivery_proofs")
+        .select("delivery_photo_path, receipt_document_path")
+        .eq("load_id", loadId)
+        .eq("driver_user_id", userId)
+        .maybeSingle();
+
+      if (!proofCheckError) {
+        const referencedPaths = new Set(
+          [savedProof?.delivery_photo_path, savedProof?.receipt_document_path].filter(
+            (path): path is string => Boolean(path)
+          )
+        );
+        const unreferencedPaths = [photoPath, receiptPath].filter(
+          (path): path is string => Boolean(path) && !referencedPaths.has(path)
+        );
+
+        if (unreferencedPaths.length > 0) {
+          await supabase.storage.from("hkloadx-private-documents").remove(unreferencedPaths);
+        }
+      }
+
       setMessage(error instanceof Error ? error.message : "POD submission failed.");
     } finally {
       setBusy(false);
