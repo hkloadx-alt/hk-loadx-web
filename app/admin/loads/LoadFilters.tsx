@@ -43,6 +43,7 @@ type Load = {
   assigned_to: string | null;
   assigned_vehicle_id: string | null;
   assigned_transporter_vehicle_id?: string | null;
+  assigned_transporter_id?: string | null;
   payee_type: string | null;
   transporter_payee_id: string | null;
   assignedDriver: {
@@ -87,18 +88,21 @@ type EligibleDriver = {
 };
 
 type TransporterPayee = { id: string; transporter_name: string; is_active: boolean };
-type TransporterFleetVehicle = { id: string; transporter_id: string; driver_user_id: string; registration_number: string; vehicle_type: string; capacity_tonnes: number | null; transporter_name: string; driver_name: string };\ntype ApprovedTransporter = { id: string; business_name: string; has_active_payee: boolean };
+type TransporterFleetVehicle = { id: string; transporter_id: string; driver_user_id: string; registration_number: string; vehicle_type: string; capacity_tonnes: number | null; transporter_name: string; driver_name: string };
+type ApprovedTransporter = { id: string; business_name: string; has_active_payee: boolean };
 
 export default function LoadFilters({
   loads,
   drivers,
   transporterPayees,
   transporterFleetVehicles,
+  transporters,
 }: {
   loads: Load[];
   drivers: EligibleDriver[];
   transporterPayees: TransporterPayee[];
   transporterFleetVehicles: TransporterFleetVehicle[];
+  transporters: ApprovedTransporter[];
 }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
@@ -107,8 +111,6 @@ export default function LoadFilters({
   const [manualAssignment, setManualAssignment] = useState<Record<string, boolean>>({});
   const [assigningLoadId, setAssigningLoadId] = useState<string | null>(null);
   const [counterRates, setCounterRates] = useState<Record<string, string>>({});
-  const [selectedPayeeTypes, setSelectedPayeeTypes] = useState<Record<string, "driver" | "transporter">>({});
-  const [selectedTransporterPayees, setSelectedTransporterPayees] = useState<Record<string, string>>({});
   const router = useRouter();
 
   // Build the approved, active driver/vehicle pool once instead of rebuilding it
