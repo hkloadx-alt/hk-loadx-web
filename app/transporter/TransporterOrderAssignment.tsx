@@ -37,9 +37,10 @@ export default function TransporterOrderAssignment({
   const [selectedDrivers, setSelectedDrivers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const router = useRouter();
+
   function compatibleVehicles(order: AssignedOrder) {
     const weightText = (order.weight || "").trim().toLowerCase();
-    const weightMatch = weightText.match(/^([0-9]+(?:\\.[0-9]+)?)[ ]*(?:t|ton|tons|tonne|tonnes)?$/);
+    const weightMatch = weightText.match(/^([0-9]+(?:\.[0-9]+)?)[ ]*(?:t|ton|tons|tonne|tonnes)?$/);
     if (!weightMatch || !order.truck_type) return [];
     const requiredTonnes = Number(weightMatch[1]);
     if (!Number.isFinite(requiredTonnes) || requiredTonnes <= 0) return [];
@@ -54,7 +55,7 @@ export default function TransporterOrderAssignment({
     const vehicleId = selected[orderId];
     const driverId = selectedDrivers[orderId];
     if (!vehicleId || !driverId) {
-      alert("Select an available approved vehicle and one of your accepted linked Drivers.");
+      alert("Select a compatible approved vehicle and one of your accepted linked Drivers.");
       return;
     }
     setBusy(orderId);
@@ -79,53 +80,59 @@ export default function TransporterOrderAssignment({
         <h3 className="text-xl font-bold text-sky-200">Orders from HK LOADX</h3>
         <span className="rounded-full border border-sky-700 px-3 py-1 text-xs text-sky-200">{orders.length} awaiting fleet assignment</span>
       </div>
-      <p className="mt-2 text-sm text-slate-400">Choose one of your available approved vehicles and one of your accepted linked Drivers. The selected Driver will receive the order to accept or reject.</p>
+      <p className="mt-2 text-sm text-slate-400">Choose a compatible approved vehicle and one of your accepted linked Drivers. The selected Driver will receive the order to accept or reject.</p>
       {!orders.length ? (
         <p className="mt-4 rounded-xl border border-slate-700 bg-[#071426] p-4 text-sm text-slate-400">No new HK LOADX orders are waiting for your fleet assignment.</p>
       ) : (
         <div className="mt-4 grid gap-4">
-          {orders.map(order => (
-            <article key={order.id} className="rounded-xl border border-slate-700 bg-[#071426] p-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <p className="font-semibold text-white">{order.pickup_city} → {order.drop_city}</p>
-                  <p className="mt-1 text-xs text-slate-400">{order.material_type || "Material"} · {order.truck_type || "Truck type"} · {order.weight || "Weight pending"}</p>
-                  <p className="mt-1 text-xs text-slate-400">Pickup: {order.pickup_date || "To be confirmed"}</p>
+          {orders.map(order => {
+            const matchingVehicles = compatibleVehicles(order);
+            return (
+              <article key={order.id} className="rounded-xl border border-slate-700 bg-[#071426] p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold text-white">{order.pickup_city} → {order.drop_city}</p>
+                    <p className="mt-1 text-xs text-slate-400">{order.material_type || "Material"} · {order.truck_type || "Truck type"} · {order.weight || "Weight pending"}</p>
+                    <p className="mt-1 text-xs text-slate-400">Pickup: {order.pickup_date || "To be confirmed"}</p>
+                  </div>
+                  <p className="text-sm font-semibold text-[#d4af57]">{order.final_company_rate ? "₹" + order.final_company_rate.toLocaleString("en-IN") : "Rate pending"}</p>
                 </div>
-                <p className="text-sm font-semibold text-[#d4af57]">{order.final_company_rate ? "₹" + order.final_company_rate.toLocaleString("en-IN") : "Rate pending"}</p>
-              </div>
-              {!matchingVehicles.length && <p className="mt-3 text-xs text-amber-300">No approved vehicle matches this order’s truck type and weight. Check the vehicle capacity/type or contact Admin if the load details need review.</p>}\n              <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                <select
-                  value={selected[order.id] || ""}
-                  onChange={event => setSelected(current => ({ ...current, [order.id]: event.target.value }))}
-                  disabled={busy === order.id}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-3 text-sm text-white"
-                >
-                  <option value="">{matchingVehicles.length ? "Select compatible approved vehicle" : "No compatible approved vehicle"}</option>
-                  {matchingVehicles.map(vehicle => (
-                    <option key={vehicle.id} value={vehicle.id}>{vehicle.registration_number} · {vehicle.vehicle_type} · {vehicle.capacity_tonnes}T</option>
-                  ))}
-                </select>
-                <select
-                  value={selectedDrivers[order.id] || ""}
-                  onChange={event => setSelectedDrivers(current => ({ ...current, [order.id]: event.target.value }))}
-                  disabled={busy === order.id}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-3 text-sm text-white"
-                >
-                  <option value="">{drivers.length ? "Select your accepted Driver" : "No accepted linked Drivers"}</option>
-                  {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.licence_number}</option>)}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => assign(order.id)}
-                  disabled={!selected[order.id] || !selectedDrivers[order.id] || busy === order.id}
-                  className="rounded-lg bg-[#d4af57] px-5 py-3 text-sm font-bold text-[#071426] disabled:opacity-40"
-                >
-                  {busy === order.id ? "Assigning..." : "Assign to Driver"}
-                </button>
-              </div>
-            </article>
-          ))}
+                {!matchingVehicles.length && (
+                  <p className="mt-3 text-xs text-amber-300">No approved vehicle matches this order’s truck type and weight. Check the vehicle details or contact Admin if the load information needs review.</p>
+                )}
+                <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                  <select
+                    value={selected[order.id] || ""}
+                    onChange={event => setSelected(current => ({ ...current, [order.id]: event.target.value }))}
+                    disabled={busy === order.id || !matchingVehicles.length}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-3 text-sm text-white"
+                  >
+                    <option value="">{matchingVehicles.length ? "Select compatible approved vehicle" : "No compatible approved vehicle"}</option>
+                    {matchingVehicles.map(vehicle => (
+                      <option key={vehicle.id} value={vehicle.id}>{vehicle.registration_number} · {vehicle.vehicle_type} · {vehicle.capacity_tonnes}T</option>
+                    ))}
+                  </select>
+                  <select
+                    value={selectedDrivers[order.id] || ""}
+                    onChange={event => setSelectedDrivers(current => ({ ...current, [order.id]: event.target.value }))}
+                    disabled={busy === order.id || !drivers.length}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-3 text-sm text-white"
+                  >
+                    <option value="">{drivers.length ? "Select your accepted Driver" : "No accepted linked Drivers"}</option>
+                    {drivers.map(driver => <option key={driver.id} value={driver.id}>{driver.licence_number}</option>)}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => assign(order.id)}
+                    disabled={!selected[order.id] || !selectedDrivers[order.id] || busy === order.id || !matchingVehicles.length}
+                    className="rounded-lg bg-[#d4af57] px-5 py-3 text-sm font-bold text-[#071426] disabled:opacity-40"
+                  >
+                    {busy === order.id ? "Assigning..." : "Assign to Driver"}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
     </section>
