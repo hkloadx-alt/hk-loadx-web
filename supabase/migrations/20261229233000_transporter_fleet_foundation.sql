@@ -320,3 +320,13 @@ with check (
   )
   and (select public.is_approved_active_hkloadx_driver(transporter_driver_links.driver_id))
 );
+
+
+-- Allow Admins to create short-lived signed links for private fleet documents.
+drop policy if exists "Admins view transporter fleet documents" on storage.objects;
+create policy "Admins view transporter fleet documents"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'hkloadx-private-documents'
+  and (select public.is_hkloadx_admin())
+);
