@@ -73,6 +73,46 @@ export const metadata: Metadata = {
   },
 };
 
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://www.hkloadx.com/#organization",
+      name: "HK LOADX",
+      alternateName: "HK LOADX Transport & Logistics",
+      url: "https://www.hkloadx.com/",
+      logo: {
+        "@type": "ImageObject",
+        url: "https://www.hkloadx.com/hk-loadx-final-logo.png",
+      },
+      description:
+        "HK LOADX connects businesses with transport partners and drivers for goods transportation and logistics coordination across India.",
+      slogan: "Connecting India. Delivering Trust.",
+      areaServed: {
+        "@type": "Country",
+        name: "India",
+      },
+      knowsAbout: [
+        "Goods transportation",
+        "Truck booking",
+        "Transport coordination",
+        "Logistics services",
+      ],
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://www.hkloadx.com/#website",
+      url: "https://www.hkloadx.com/",
+      name: "HK LOADX",
+      publisher: {
+        "@id": "https://www.hkloadx.com/#organization",
+      },
+      inLanguage: "en-IN",
+    },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -83,7 +123,15 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }
