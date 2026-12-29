@@ -54,7 +54,7 @@ export async function assignDriverToLoad(
   vehicleId: string,
   allowVehicleTypeOverride: boolean = false,
   payeeType: "driver" | "transporter" = "driver",
-  transporterPayeeId?: string,
+  _transporterPayeeId?: string,
   allowCapacityOverride: boolean = false,
   finalTransporterRate?: number
 ) {
@@ -213,8 +213,8 @@ export async function assignDriverToLoad(
       status: "assigned",
       driver_response: "pending",
       driver_response_at: null,
-      payee_type: payeeType,
-      transporter_payee_id: payeeType === "transporter" ? transporterPayeeId : null,
+      payee_type: "driver",
+      transporter_payee_id: null,
     })
     .eq("id", loadId)
     .eq("status", "pending")
