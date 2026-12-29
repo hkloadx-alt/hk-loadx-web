@@ -369,7 +369,7 @@ export default async function CompanyDashboard() {
                         {order.status.replaceAll("_", " ")}
                       </span>
                     </div>
-                    {order.status === "in_transit" && (
+                    {["accepted", "in_transit"].includes(order.status) && (
                       <div className="mt-4">
                         <TripLocationViewer
                           loadId={order.id}
