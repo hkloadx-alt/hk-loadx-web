@@ -385,3 +385,28 @@ export async function assignTransporterVehicleToLoad(loadId: string, transporter
   revalidatePath("/admin/loads"); revalidatePath("/admin"); revalidatePath("/driver"); revalidatePath("/transporter");
   return { success: true, message: availabilityError ? "Load assigned. Fleet availability could not be refreshed; contact Admin." : "Transporter fleet vehicle and its approved Driver assigned. Awaiting Driver response." };
 }
+
+export async function assignLoadToTransporter(loadId: string, transporterId: string) {
+  const supabase = await createClient();
+  const [authResult, adminResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("is_hkloadx_admin"),
+  ]);
+  const { data: { user }, error: authError } = authResult;
+  const { data: isAdmin, error: adminError } = adminResult;
+  if (authError || !user) return { success: false, message: "Please login again." };
+  if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
+  if (!loadId || !transporterId) return { success: false, message: "Select an approved Transporter." };
+
+  const { error } = await supabase.rpc("admin_assign_load_to_transporter", {
+    p_load_id: loadId,
+    p_transporter_id: transporterId,
+  });
+  if (error) return { success: false, message: error.message };
+
+  revalidatePath("/admin/loads");
+  revalidatePath("/admin");
+  revalidatePath("/transporter");
+  revalidatePath("/company");
+  return { success: true, message: "Order assigned to Transporter. They can now choose their own fleet vehicle and Driver." };
+}
