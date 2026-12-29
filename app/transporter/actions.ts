@@ -146,7 +146,7 @@ export async function assignTransporterFleetDriver(formData: FormData) {
   if (error || data !== true) return { success: false, message: "Assignment was not completed. Confirm that the vehicle and Driver are approved and the Driver has accepted your invitation." };
   revalidatePath("/transporter");
   revalidatePath("/driver");
-  return { success: true, message: "Driver assigned to fleet vehicle. Vehicle availability remains disabled until dispatch integration is ready." };
+  return { success: true, message: "Driver assigned to your approved fleet vehicle. The vehicle is now available for eligible orders." };
 }
 
 
