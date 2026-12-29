@@ -301,6 +301,15 @@ export async function reviewDeliveryProof(loadId: string, action: "verify" | "re
   });
   if (error) return { success: false, message: error.message };
   const result = data as { success?: boolean; message?: string } | null;
+  if (result?.success === true && action === "verify") {
+    const { data: load, error: loadError } = await supabase.from("loads").select("assigned_transporter_vehicle_id").eq("id", loadId).maybeSingle();
+    if (loadError) return { success: true, message: "POD verified and load marked delivered, but fleet availability could not be refreshed. Please contact Admin." };
+    if (load?.assigned_transporter_vehicle_id) {
+      const { error: vehicleError } = await supabase.from("transporter_vehicles").update({ availability: true }).eq("id", load.assigned_transporter_vehicle_id);
+      if (vehicleError) return { success: true, message: "POD verified and load marked delivered, but fleet availability could not be refreshed. Please contact Admin." };
+      revalidatePath("/transporter");
+    }
+  }
   revalidatePath("/admin/loads");
   revalidatePath("/admin");
   revalidatePath("/driver");
