@@ -108,6 +108,29 @@ begin
     raise exception 'Load is not ready to start.';
   end if;
 
+  -- Transporter-owned vehicles must still be approved and linked to this Driver
+  -- at trip start; a previously assigned but later revoked fleet link cannot dispatch.
+  if v_load.assigned_transporter_vehicle_id is not null
+    and not exists (
+      select 1
+      from public.transporter_vehicles tv
+      join public.transporters tr on tr.id = tv.transporter_id
+      join public.drivers d on d.user_id = v_user_id
+      join public.transporter_driver_links tdl
+        on tdl.transporter_id = tr.id
+       and tdl.driver_id = d.id
+      where tv.id = v_load.assigned_transporter_vehicle_id
+        and tv.assigned_driver_id = d.id
+        and tv.verification_status = 'approved'
+        and tr.verification_status = 'approved'
+        and tr.account_status = 'active'
+        and d.verification_status = 'approved'
+        and d.account_status = 'active'
+        and tdl.link_status = 'approved'
+    ) then
+    raise exception 'Transporter vehicle or Driver link is no longer approved.';
+  end if;
+
   select coalesce(sum(amount), 0) into v_company_paid
   from public.payments
   where load_id = p_load_id
