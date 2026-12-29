@@ -113,6 +113,7 @@ declare
   v_load public.loads%rowtype;
   v_vehicle public.transporter_vehicles%rowtype;
   v_driver public.drivers%rowtype;
+  v_payee_id uuid;
   v_required_weight numeric;
   v_weight_text text;
   v_rows integer;
@@ -190,6 +191,16 @@ begin
     raise exception 'The selected Driver must be approved, active, and linked to your Transporter account.';
   end if;
 
+  select tp.id into v_payee_id
+  from public.transporter_payees tp
+  where tp.transporter_id = v_transporter.id
+    and tp.is_active = true
+  limit 1;
+
+  if v_payee_id is null then
+    raise exception 'Your Admin-linked Transporter payout account is unavailable. Contact HK LOADX Admin.';
+  end if;
+
   if exists (
     select 1 from public.loads active_load
     where active_load.assigned_to = v_driver.user_id
@@ -220,7 +231,8 @@ begin
       status = 'assigned',
       driver_response = 'pending',
       driver_response_at = null,
-      payee_type = 'transporter'
+      payee_type = 'transporter',
+      transporter_payee_id = v_payee_id
   where id = p_load_id
     and assigned_transporter_id = v_transporter.id
     and status = 'pending'
