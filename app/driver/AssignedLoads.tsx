@@ -168,13 +168,13 @@ function DeliveryProofForm({ loadId, userId, proofStatus, adminNote }: {
     setMessage("");
     if (!photo) return setMessage("Delivery photo is required.");
     const photoTypes = ["image/jpeg", "image/png", "image/webp"];
-    const receiptTypes = ["image/jpeg", "image/png", "application/pdf"];
+    const receiptTypes = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
     const maxFileSize = 5 * 1024 * 1024;
     if (!photoTypes.includes(photo.type) || photo.size > maxFileSize) {
       return setMessage("Delivery photo must be JPG, PNG or WEBP and maximum 5 MB.");
     }
     if (receipt && (!receiptTypes.includes(receipt.type) || receipt.size > maxFileSize)) {
-      return setMessage("Receipt must be PDF, JPG or PNG and maximum 5 MB.");
+      return setMessage("Receipt must be PDF, JPG, PNG or WEBP and maximum 5 MB.");
     }
     setBusy(true);
     const supabase = createClient();
@@ -249,7 +249,7 @@ function DeliveryProofForm({ loadId, userId, proofStatus, adminNote }: {
           <input required type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0] || null)} className="mt-1 block w-full text-xs" />
         </label>
         <label className="text-xs text-slate-400">Signed receipt (optional)
-          <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>setReceipt(e.target.files?.[0] || null)} className="mt-1 block w-full text-xs" />
+          <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={e=>setReceipt(e.target.files?.[0] || null)} className="mt-1 block w-full text-xs" />
         </label>
       </div>
       <button type="submit" disabled={busy} className="mt-3 rounded bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 disabled:opacity-50">{busy ? "Uploading..." : "Submit POD for Verification"}</button>
