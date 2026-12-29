@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "../../lib/supabase/server";
 import TransporterVehicleForm from "./TransporterVehicleForm";
+import TransporterDriverInviteForm from "./TransporterDriverInviteForm";
 
 export const instant = false;
 
@@ -122,6 +123,12 @@ export default async function TransporterDashboard() {
         </section>
 
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
+          <h3 className="text-xl font-bold">Invite an Approved Driver</h3>
+          <p className="mt-2 text-sm text-slate-400">Enter the Driver’s exact licence number. The Driver must accept before the link becomes active.</p>
+          <TransporterDriverInviteForm enabled={transporter.verification_status === "approved" && transporter.account_status === "active"} />
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
           <h3 className="text-xl font-bold">My Drivers</h3>
           {links?.length ? (
             <div className="mt-4 space-y-3">
@@ -139,7 +146,7 @@ export default async function TransporterDashboard() {
               })}
             </div>
           ) : (
-            <p className="mt-3 text-sm text-slate-400">No drivers linked yet. Driver linking will be enabled after the Admin-approved fleet workflow is completed.</p>
+            <p className="mt-3 text-sm text-slate-400">No drivers linked yet. Use the invitation form above to invite an approved Driver.</p>
           )}
         </section>
         <p className="mt-8 text-center text-xs text-slate-500">Connecting India. Delivering Trust.</p>
