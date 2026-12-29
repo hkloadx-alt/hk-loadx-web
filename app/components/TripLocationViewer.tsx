@@ -21,6 +21,12 @@ export default function TripLocationViewer({
   initialLocation: TripLocation | null;
 }) {
   const [location, setLocation] = useState<TripLocation | null>(initialLocation);
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const supabase = createClient();
@@ -59,14 +65,16 @@ export default function TripLocationViewer({
   }
 
   const mapUrl = `https://www.google.com/maps?q=${location.latitude},${location.longitude}`;
-  const active = !location.ended_at;
+  const ended = Boolean(location.ended_at);
+  const stale = now - new Date(location.updated_at).getTime() > 120000;
+  const active = !ended && !stale;
 
   return (
     <div className="rounded-xl border border-emerald-400/25 bg-slate-950/70 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold text-slate-100">{route}</p>
-        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${active ? "bg-emerald-400/10 text-emerald-300" : "bg-slate-700 text-slate-300"}`}>
-          {active ? "GPS LIVE" : "TRIP LOCATION ENDED"}
+        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${active ? "bg-emerald-400/10 text-emerald-300" : stale && !ended ? "bg-amber-400/10 text-amber-300" : "bg-slate-700 text-slate-300"}`}>
+          {active ? "GPS LIVE" : ended ? "TRIP LOCATION ENDED" : "GPS SIGNAL STALE"}
         </span>
       </div>
       <p className="mt-2 text-xs text-slate-400">
