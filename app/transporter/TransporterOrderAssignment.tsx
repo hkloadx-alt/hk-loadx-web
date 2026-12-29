@@ -52,6 +52,7 @@ export default function TransporterOrderAssignment({
       alert(result.message);
       if (result.success) {
         setSelected(current => ({ ...current, [orderId]: "" }));
+        setSelectedDrivers(current => ({ ...current, [orderId]: "" }));
         router.refresh();
       }
     } catch {
@@ -67,7 +68,7 @@ export default function TransporterOrderAssignment({
         <h3 className="text-xl font-bold text-sky-200">Orders from HK LOADX</h3>
         <span className="rounded-full border border-sky-700 px-3 py-1 text-xs text-sky-200">{orders.length} awaiting fleet assignment</span>
       </div>
-      <p className="mt-2 text-sm text-slate-400">Choose one of your available approved vehicles. Its accepted, linked Driver will receive the order to accept or reject.</p>
+      <p className="mt-2 text-sm text-slate-400">Choose one of your available approved vehicles and one of your accepted linked Drivers. The selected Driver will receive the order to accept or reject.</p>
       {!orders.length ? (
         <p className="mt-4 rounded-xl border border-slate-700 bg-[#071426] p-4 text-sm text-slate-400">No new HK LOADX orders are waiting for your fleet assignment.</p>
       ) : (
@@ -82,7 +83,7 @@ export default function TransporterOrderAssignment({
                 </div>
                 <p className="text-sm font-semibold text-[#d4af57]">{order.final_company_rate ? "₹" + order.final_company_rate.toLocaleString("en-IN") : "Rate pending"}</p>
               </div>
-              <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]">
+              <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                 <select
                   value={selected[order.id] || ""}
                   onChange={event => setSelected(current => ({ ...current, [order.id]: event.target.value }))}
