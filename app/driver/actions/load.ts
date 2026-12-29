@@ -116,7 +116,7 @@ export async function updateTripLocation(loadId: string, location: TripLocationI
     return { success: false, message: result?.message || "Trip location was not saved." };
   }
 
-  revalidatePath("/admin/loads");
-  revalidatePath("/company");
+  // Admin and Company screens receive location changes through Supabase Realtime.
+  // Avoid invalidating server-rendered pages on every GPS heartbeat.
   return { success: true, message: "Location updated." };
 }
