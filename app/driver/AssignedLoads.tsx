@@ -104,7 +104,7 @@ export default function AssignedLoads({
                 </div>
               </div>
 
-              {load.status === "in_transit" && !load.deliveryProofStatus && (
+              {load.status === "in_transit" && (
                 <TripLocationTracker loadId={load.id} />
               )}
 
