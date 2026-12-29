@@ -190,7 +190,8 @@ begin
   from public.drivers
   where id = p_driver_id
     and verification_status = 'approved'
-    and account_status = 'active';
+    and account_status = 'active'
+  for update;
 
   if not found or not exists (
     select 1 from public.transporter_driver_links tdl
