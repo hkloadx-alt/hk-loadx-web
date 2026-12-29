@@ -57,7 +57,8 @@ export default async function DriverDashboard() {
 
   const status = driver?.verification_status || "pending";
   const { data: assignedLoads } = await supabase
-    .rpc("driver_get_assigned_loads");
+    .rpc("driver_get_assigned_loads")
+    .order("created_at", { ascending: false });
 
   const assignedLoadIds = (assignedLoads || []).map((load) => load.id);
   const { data: deliveryProofs } = assignedLoadIds.length
