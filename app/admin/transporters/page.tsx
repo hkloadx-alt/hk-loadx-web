@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "../../../lib/supabase/server";
 import TransporterReviewActions from "./TransporterReviewActions";
 import TransporterVehicleReviewActions from "./TransporterVehicleReviewActions";
+import TransporterPayeeLink from "./TransporterPayeeLink";
 
 export default async function AdminTransportersPage() {
   const supabase = await createClient();
@@ -18,6 +19,11 @@ export default async function AdminTransportersPage() {
   const { data: transporters, error } = await supabase
     .from("transporters")
     .select("id, business_name, contact_person, email, phone, gstin, address, verification_status, account_status, created_at")
+    .order("created_at", { ascending: false });
+
+  const { data: payoutPayees } = await supabase
+    .from("transporter_payees")
+    .select("id, transporter_name, is_active, transporter_id")
     .order("created_at", { ascending: false });
 
   const { data: fleetVehicles, error: fleetError } = await supabase
@@ -66,7 +72,7 @@ export default async function AdminTransportersPage() {
                       <p className="mt-1 text-xs text-slate-400">{item.address}</p>
                       <p className="mt-2 text-xs capitalize text-yellow-400">{item.verification_status} · {item.account_status}</p>
                     </div>
-                    <TransporterReviewActions transporterId={item.id} status={item.verification_status} />
+                    <div className="space-y-3"><TransporterReviewActions transporterId={item.id} status={item.verification_status} /><TransporterPayeeLink transporterId={item.id} businessName={item.business_name} payees={payoutPayees || []} /></div>
                   </div>
                 </article>
               ))}
