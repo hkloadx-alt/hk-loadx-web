@@ -244,7 +244,7 @@ export default async function LoadsPage() {
   const assigned =
     loads?.filter((load) => load.assigned_to !== null).length || 0;
 
-  const trackableLoads = loadRows.filter((load) => Boolean(load.assigned_to) && ["accepted", "in_transit"].includes(load.status));
+  const trackableLoads = loadRows.filter((load) => Boolean(load.assigned_to) && load.status === "in_transit");
   const activeTripLoadIds = trackableLoads.map((load) => load.id);
   const { data: tripLocationRows } = activeTripLoadIds.length
     ? await supabase
