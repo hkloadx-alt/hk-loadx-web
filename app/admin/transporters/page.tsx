@@ -74,6 +74,34 @@ export default async function AdminTransportersPage() {
             </div>
           </>
         )}
+        <section className="mt-10 border-t border-slate-700 pt-8">
+          <h2 className="text-2xl font-bold text-yellow-400">Fleet Vehicle Verification</h2>
+          <p className="mt-2 text-sm text-slate-400">Review the RC document and vehicle photo. Approved vehicles remain unavailable until driver linking and load assignment are completed.</p>
+          {fleetError ? (
+            <p className="mt-4 rounded-xl border border-red-700 bg-red-950 p-4 text-sm text-red-200">Unable to load fleet vehicles: {fleetError.message}</p>
+          ) : vehiclesWithDocuments.length ? (
+            <div className="mt-5 space-y-4">
+              {vehiclesWithDocuments.map(vehicle => {
+                const transporter = Array.isArray(vehicle.transporters) ? vehicle.transporters[0] : vehicle.transporters;
+                return <article key={vehicle.id} className="rounded-xl border border-slate-700 bg-slate-900 p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <h3 className="text-lg font-semibold">{vehicle.registration_number}</h3>
+                      <p className="mt-1 text-sm text-slate-300">{vehicle.vehicle_type} · {vehicle.capacity_tonnes ?? "Capacity not provided"} tonnes</p>
+                      <p className="mt-1 text-sm text-slate-400">Transporter: {transporter?.business_name || "Unknown"} · {transporter?.contact_person || ""}</p>
+                      <p className="mt-2 text-xs capitalize text-yellow-400">Verification: {vehicle.verification_status} · {vehicle.availability ? "Available" : "Unavailable"}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2 text-sm">
+                      {vehicle.rcUrl ? <a href={vehicle.rcUrl} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-600 px-3 py-2 text-sky-300 underline">View RC (10 min)</a> : <span className="text-red-300">RC unavailable</span>}
+                      {vehicle.photoUrl ? <a href={vehicle.photoUrl} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-600 px-3 py-2 text-sky-300 underline">View Vehicle Photo (10 min)</a> : <span className="text-red-300">Photo unavailable</span>}
+                    </div>
+                  </div>
+                  <TransporterVehicleReviewActions vehicleId={vehicle.id} status={vehicle.verification_status} />
+                </article>;
+              })}
+            </div>
+          ) : <p className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-5 text-sm text-slate-400">No transporter fleet vehicles submitted yet.</p>}
+        </section>
       </div>
     </main>
   );
