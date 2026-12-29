@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { createClient } from "../../lib/supabase/server";
 import VehicleRegistrationForm from "./VehicleRegistrationForm";
 import AssignedLoads from "./AssignedLoads";
+import TransporterInvitations from "./TransporterInvitations";
 export const instant = false;
 async function logout() {
   "use server";
@@ -54,6 +55,15 @@ export default async function DriverDashboard() {
     `)
     .eq("user_id", user.id)
     .maybeSingle();
+
+  const { data: transporterInvitations } = driver?.id
+    ? await supabase
+        .from("transporter_driver_links")
+        .select("id, link_status, transporters:transporters!transporter_driver_links_transporter_id_fkey(business_name)")
+        .eq("driver_id", driver.id)
+        .eq("link_status", "pending")
+        .order("created_at", { ascending: false })
+    : { data: [] };
 
   const status = driver?.verification_status || "pending";
   const { data: assignedLoads } = await supabase
@@ -186,6 +196,7 @@ export default async function DriverDashboard() {
         </section>
 
         <AssignedLoads loads={loadsWithProof} userId={user.id} />
+        <TransporterInvitations invitations={(transporterInvitations || []) as any} />
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
           <h3 className="text-xl font-bold">My Vehicles</h3>
           <VehicleRegistrationForm />
