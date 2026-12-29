@@ -72,3 +72,73 @@ export async function registerTransporterVehicle(formData: FormData) {
   revalidatePath("/transporter");
   return { success: true, message: "Vehicle submitted. Admin verification is pending." };
 }
+
+
+export async function inviteTransporterDriver(formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { success: false, message: "Please login first." };
+
+  const { data: transporter } = await supabase
+    .from("transporters")
+    .select("id, verification_status, account_status")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!transporter || transporter.verification_status !== "approved" || transporter.account_status !== "active") {
+    return { success: false, message: "An approved and active Transporter account is required." };
+  }
+
+  const licenceNumber = String(formData.get("licence_number") || "").trim();
+  if (!licenceNumber || licenceNumber.length > 40) {
+    return { success: false, message: "Enter the Driver's exact licence number." };
+  }
+
+  const { data: driver, error: driverError } = await supabase
+    .from("drivers")
+    .select("id")
+    .eq("licence_number", licenceNumber)
+    .eq("verification_status", "approved")
+    .eq("account_status", "active")
+    .maybeSingle();
+
+  if (driverError || !driver) {
+    return { success: false, message: "No approved active Driver found with that licence number." };
+  }
+
+  const { error: linkError } = await supabase
+    .from("transporter_driver_links")
+    .insert({ transporter_id: transporter.id, driver_id: driver.id, link_status: "pending" });
+
+  if (linkError) {
+    return { success: false, message: linkError.code === "23505" ? "This Driver is already linked or has a pending invitation." : "Unable to send Driver invitation." };
+  }
+
+  revalidatePath("/transporter");
+  return { success: true, message: "Invitation sent. The Driver must accept it before the link becomes active." };
+}
+
+export async function respondToTransporterInvitation(linkId: string, decision: "approve" | "reject") {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { success: false, message: "Please login first." };
+
+  const { data: driver } = await supabase
+    .from("drivers")
+    .select("id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!driver) return { success: false, message: "Driver profile not found." };
+
+  const { error } = await supabase
+    .from("transporter_driver_links")
+    .update({ link_status: decision === "approve" ? "approved" : "rejected", updated_at: new Date().toISOString() })
+    .eq("id", linkId)
+    .eq("driver_id", driver.id)
+    .eq("link_status", "pending");
+
+  if (error) return { success: false, message: "Unable to update invitation." };
+  revalidatePath("/driver");
+  revalidatePath("/transporter");
+  return { success: true, message: decision === "approve" ? "Transporter link accepted." : "Invitation declined." };
+}
