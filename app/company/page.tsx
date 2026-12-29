@@ -6,6 +6,7 @@ import CompanyRateNegotiation from "./CompanyRateNegotiation";
 import CompanyPayments from "./CompanyPayments";
 import CompanyGuestBookings from "./CompanyGuestBookings";
 import CompanyInsurance from "./CompanyInsurance";
+import TripLocationViewer from "../components/TripLocationViewer";
 export const instant = false;
 
 async function logout() {
@@ -149,6 +150,18 @@ export default async function CompanyDashboard() {
     `)
     .eq("company_id", company.id)
     .order("created_at", { ascending: false });
+
+  const activeTripOrders = (transportOrders || []).filter((order) => order.status === "in_transit");
+  const activeTripLoadIds = activeTripOrders.map((order) => order.id);
+  const { data: companyTripLocationRows } = activeTripLoadIds.length
+    ? await supabase
+        .from("driver_trip_locations")
+        .select("load_id, latitude, longitude, accuracy_m, updated_at, ended_at")
+        .in("load_id", activeTripLoadIds)
+    : { data: [] };
+  const companyTripLocationByLoadId = new Map(
+    (companyTripLocationRows || []).map((location) => [location.load_id, location])
+  );
 
   const { data: insuranceRows } = await supabase
     .from("load_insurance_documents")
@@ -356,6 +369,15 @@ export default async function CompanyDashboard() {
                         {order.status.replaceAll("_", " ")}
                       </span>
                     </div>
+                    {order.status === "in_transit" && (
+                      <div className="mt-4">
+                        <TripLocationViewer
+                          loadId={order.id}
+                          route={`${order.pickup_city} → ${order.drop_city}`}
+                          initialLocation={companyTripLocationByLoadId.get(order.id) || null}
+                        />
+                      </div>
+                    )}
                     <div className="mt-3 grid gap-2 text-sm text-gray-300 sm:grid-cols-2">
                       <p>Order ID: {order.id.slice(0, 8)}</p>
                       <p>Material: {order.material_type || "Not specified"}</p>
