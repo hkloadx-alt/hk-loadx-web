@@ -12,7 +12,8 @@ returns table (
   weight text,
   pickup_date date,
   status text,
-  driver_response text
+  driver_response text,
+  created_at timestamptz
 )
 language sql
 stable
@@ -28,9 +29,11 @@ as $$
     l.weight,
     l.pickup_date,
     l.status,
-    l.driver_response
+    l.driver_response,
+    l.created_at
   from public.loads l
-  where l.assigned_to = (select auth.uid())
+  where (select auth.uid()) is not null
+    and l.assigned_to = (select auth.uid())
     and exists (
       select 1
       from public.drivers d
