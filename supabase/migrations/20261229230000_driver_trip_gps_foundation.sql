@@ -22,8 +22,11 @@ create index if not exists driver_trip_locations_driver_user_id_idx
 
 alter table public.driver_trip_locations enable row level security;
 
-revoke all on table public.driver_trip_locations from anon, authenticated;
-grant select on table public.driver_trip_locations to authenticated;
+revoke all on table public.driver_trip_locations from public, anon, authenticated;
+grant select (
+  load_id, latitude, longitude, accuracy_m, heading_deg, speed_mps,
+  started_at, updated_at, ended_at
+) on table public.driver_trip_locations to authenticated;
 
 drop policy if exists "Admin, assigned driver and owning company view trip location"
   on public.driver_trip_locations;
