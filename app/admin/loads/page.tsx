@@ -57,6 +57,7 @@ export default async function LoadsPage() {
         assigned_to,
         assigned_vehicle_id,
         assigned_transporter_vehicle_id,
+        assigned_transporter_id,
         payee_type,
         transporter_payee_id,
         created_at,
