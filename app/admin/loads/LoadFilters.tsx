@@ -652,14 +652,15 @@ export default function LoadFilters({
                 },
                 {
                   label: "Vehicle Number",
-                  value: selectedLoad.assignedVehicle?.registration_number || "N/A",
+                  value: selectedLoad.assignedVehicle?.registration_number || selectedLoad.assignedTransporterVehicle?.registration_number || "N/A",
                 },
                 {
                   label: "Vehicle Type & Capacity",
                   value: selectedLoad.assignedVehicle
                     ? `${selectedLoad.assignedVehicle.vehicle_type} - ${selectedLoad.assignedVehicle.capacity_tonnes ?? "N/A"} T`
-                    : "N/A",
-                },].map((item) => (
+                    : selectedLoad.assignedTransporterVehicle
+                      ? `${selectedLoad.assignedTransporterVehicle.vehicle_type} - ${selectedLoad.assignedTransporterVehicle.capacity_tonnes ?? "N/A"} T (Transporter Fleet)`
+                      : "N/A",                },].map((item) => (
                 <div
                   key={item.label}
                   className="border-b border-slate-700 pb-3"
