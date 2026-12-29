@@ -140,7 +140,8 @@ export default async function TransporterDashboard() {
 
         <TransporterOrderAssignment
           orders={assignedOrders || []}
-          vehicles={(vehicles || []).filter(v => v.verification_status === "approved" && v.availability === true && Boolean(v.assigned_driver_id)).map(v => ({ id: v.id, registration_number: v.registration_number, vehicle_type: v.vehicle_type, capacity_tonnes: v.capacity_tonnes, assigned_driver_id: v.assigned_driver_id }))}
+          vehicles={(vehicles || []).filter(v => v.verification_status === "approved" && v.availability === true).map(v => ({ id: v.id, registration_number: v.registration_number, vehicle_type: v.vehicle_type, capacity_tonnes: v.capacity_tonnes }))}
+          drivers={(links || []).filter(link => link.link_status === "approved").map(link => { const driver = Array.isArray(link.drivers) ? link.drivers[0] : link.drivers; return driver?.verification_status === "approved" && driver?.account_status === "active" ? { id: link.driver_id, licence_number: driver.licence_number } : null; }).filter((driver): driver is { id: string; licence_number: string } => Boolean(driver))}
         />
         {assignedOrdersError && <p className="mt-2 text-sm text-red-300">Assigned orders could not be loaded: {assignedOrdersError.message}</p>}
 
