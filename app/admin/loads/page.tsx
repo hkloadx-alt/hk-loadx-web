@@ -141,6 +141,7 @@ export default async function LoadsPage() {
   const proofDriverIds = [...new Set(pendingProofRows.map((proof) => proof.driver_user_id))];
   const assignedDriverIds = [...new Set(loadRows.map((load) => load.assigned_to).filter(Boolean))] as string[];
   const assignedVehicleIds = [...new Set(loadRows.map((load) => load.assigned_vehicle_id).filter(Boolean))] as string[];
+  const assignedTransporterVehicleIds = [...new Set(loadRows.map((load) => load.assigned_transporter_vehicle_id).filter(Boolean))] as string[];
   const driverUserIds = [...new Set(eligibleDrivers.map((driver) => driver.user_id))];
 
   // Fetch all dependent lookup datasets in parallel as well.
@@ -149,6 +150,7 @@ export default async function LoadsPage() {
     negotiationResult,
     assignedProfilesResult,
     assignedVehiclesResult,
+    assignedTransporterVehiclesResult,
     driverProfilesResult,
   ] = await Promise.all([
     proofDriverIds.length
@@ -166,6 +168,9 @@ export default async function LoadsPage() {
       : Promise.resolve({ data: [] }),
     assignedVehicleIds.length
       ? supabase.from("vehicles").select("id, vehicle_type, registration_number, capacity_tonnes").in("id", assignedVehicleIds)
+      : Promise.resolve({ data: [] }),
+    assignedTransporterVehicleIds.length
+      ? supabase.from("transporter_vehicles").select("id, vehicle_type, registration_number, capacity_tonnes").in("id", assignedTransporterVehicleIds)
       : Promise.resolve({ data: [] }),
     driverUserIds.length
       ? supabase.from("profiles").select("id, full_name, phone").in("id", driverUserIds)
@@ -236,6 +241,7 @@ export default async function LoadsPage() {
 
   const assignedProfilesById = new Map((assignedProfilesResult.data || []).map((profile) => [profile.id, profile]));
   const assignedVehiclesById = new Map((assignedVehiclesResult.data || []).map((vehicle) => [vehicle.id, vehicle]));
+  const assignedTransporterVehiclesById = new Map((assignedTransporterVehiclesResult.data || []).map((vehicle) => [vehicle.id, vehicle]));
   const profilesById = new Map((driverProfilesResult.data || []).map((profile) => [profile.id, profile]));
 
   const loadsWithAssignmentDetails = loadRows.map((load) => ({
@@ -246,6 +252,9 @@ export default async function LoadsPage() {
       : null,
     assignedVehicle: load.assigned_vehicle_id
       ? assignedVehiclesById.get(load.assigned_vehicle_id) || null
+      : null,
+    assignedTransporterVehicle: load.assigned_transporter_vehicle_id
+      ? assignedTransporterVehiclesById.get(load.assigned_transporter_vehicle_id) || null
       : null,
   }));
 
@@ -302,7 +311,7 @@ export default async function LoadsPage() {
 
             <InsuranceReviewManager documents={insuranceReviews} />
             <DeliveryProofManager proofs={proofLoads} />
-          <LoadFilters loads={loadsWithAssignmentDetails} drivers={driversWithProfiles} transporterPayees={transporterPayees || []} />
+          <LoadFilters loads={loadsWithAssignmentDetails} drivers={driversWithProfiles} transporterPayees={transporterPayees || []} transporterFleetVehicles={transporterFleetVehicles} />
           </>
         )}
       </div>
