@@ -152,6 +152,7 @@ export async function assignDriverToLoad(
       availability,
       verification_status,
       account_status,
+      transporter_id,
       vehicles (
         id,
         vehicle_type,
@@ -164,6 +165,10 @@ export async function assignDriverToLoad(
 
   if (driverError || !driver) {
     return { success: false, message: "Driver not found." };
+  }
+
+  if (driver.transporter_id) {
+    return { success: false, message: "This Driver belongs to a Transporter fleet. Assign the order to that Transporter so it can select its own Driver and vehicle." };
   }
 
   if (
