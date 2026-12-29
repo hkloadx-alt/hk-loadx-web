@@ -351,6 +351,8 @@ export async function assignTransporterVehicleToLoad(loadId: string, transporter
   if (!payee) return { success: false, message: "Active transporter payee not found." };
   const { data: vehicle, error: vehicleError } = await supabase.from("transporter_vehicles").select("id, transporter_id, assigned_driver_id, vehicle_type, capacity_tonnes, verification_status").eq("id", transporterVehicleId).maybeSingle();
   if (vehicleError || !vehicle || vehicle.verification_status !== "approved" || !vehicle.assigned_driver_id) return { success: false, message: "An approved transporter fleet vehicle with an assigned Driver is required." };
+  const { data: activeVehicleLoad } = await supabase.from("loads").select("id").eq("assigned_transporter_vehicle_id", vehicle.id).in("status", ["assigned", "accepted", "in_transit"]).limit(1).maybeSingle();
+  if (activeVehicleLoad) return { success: false, message: "This fleet vehicle is already assigned to an active transport order." };
   const [transporterResult, driverResult, linkResult] = await Promise.all([
     supabase.from("transporters").select("id, verification_status, account_status").eq("id", vehicle.transporter_id).maybeSingle(),
     supabase.from("drivers").select("id, user_id, verification_status, account_status").eq("id", vehicle.assigned_driver_id).maybeSingle(),
