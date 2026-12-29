@@ -119,14 +119,14 @@ export default async function TransporterDashboard() {
               ))}
             </div>
           ) : (
-            <p className="mt-3 text-sm text-slate-400">No fleet vehicles registered yet. Vehicle registration will be enabled in the next fleet setup stage.</p>
+            <p className="mt-3 text-sm text-slate-400">No fleet vehicles registered yet. Submit a vehicle with its RC document and photo for Admin verification.</p>
           )}
         </section>
 
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
           <h3 className="text-xl font-bold">Assign Driver to Approved Vehicle</h3>
           <p className="mt-2 text-sm text-slate-400">Only Admin-approved fleet vehicles and Drivers who have accepted your invitation can be assigned. Vehicle availability remains disabled until dispatch integration is completed.</p>
-          <TransporterFleetAssignment enabled={transporter.verification_status === "approved" && transporter.account_status === "active"} vehicles={(vehicles || []).filter(v => v.verification_status === "approved").map(v => ({ id: v.id, registration_number: v.registration_number, assigned_driver_id: v.assigned_driver_id }))} drivers={(links || []).filter(link => link.link_status === "approved").map(link => { const driver = Array.isArray(link.drivers) ? link.drivers[0] : link.drivers; return driver ? { id: link.driver_id, licence_number: driver.licence_number } : null; }).filter((driver): driver is { id: string; licence_number: string } => Boolean(driver))} />
+          <TransporterFleetAssignment enabled={transporter.verification_status === "approved" && transporter.account_status === "active"} vehicles={(vehicles || []).filter(v => v.verification_status === "approved").map(v => ({ id: v.id, registration_number: v.registration_number, assigned_driver_id: v.assigned_driver_id }))} drivers={(links || []).filter(link => link.link_status === "approved").map(link => { const driver = Array.isArray(link.drivers) ? link.drivers[0] : link.drivers; return driver?.verification_status === "approved" && driver?.account_status === "active" ? { id: link.driver_id, licence_number: driver.licence_number } : null; }).filter((driver): driver is { id: string; licence_number: string } => Boolean(driver))} />
         </section>
 
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
