@@ -106,8 +106,8 @@ export default async function LoadsPage() {
   const transporterPayees = transporterPayeesResult.data || [];
   const eligibleDrivers = eligibleDriversResult.data || [];
   const { data: fleetRows } = await supabase.from("transporter_vehicles")
-    .select("id, transporter_id, assigned_driver_id, vehicle_type, registration_number, capacity_tonnes, verification_status")
-    .eq("verification_status", "approved").not("assigned_driver_id", "is", null);
+    .select("id, transporter_id, assigned_driver_id, vehicle_type, registration_number, capacity_tonnes, verification_status, availability")
+    .eq("verification_status", "approved").eq("availability", true).not("assigned_driver_id", "is", null);
   const fleetTransporterIds = [...new Set((fleetRows || []).map((v) => v.transporter_id))];
   const fleetDriverIds = [...new Set((fleetRows || []).map((v) => v.assigned_driver_id).filter(Boolean))] as string[];
   const fleetTransportersResult = fleetTransporterIds.length ? await supabase.from("transporters").select("id, business_name, verification_status, account_status").in("id", fleetTransporterIds) : { data: [] };
