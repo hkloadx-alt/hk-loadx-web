@@ -152,3 +152,24 @@ export async function assignTransporterFleetDriver(formData: FormData) {
   revalidatePath("/driver");
   return { success: true, message: "Driver assigned to fleet vehicle. Vehicle availability remains disabled until dispatch integration is ready." };
 }
+
+
+export async function assignTransporterLoadToFleet(loadId: string, vehicleId: string) {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { success: false, message: "Please login first." };
+  if (!loadId || !vehicleId) return { success: false, message: "Select an order and an available fleet vehicle." };
+
+  const { error } = await supabase.rpc("transporter_assign_load_to_driver", {
+    p_load_id: loadId,
+    p_transporter_vehicle_id: vehicleId,
+  });
+  if (error) return { success: false, message: error.message };
+
+  revalidatePath("/transporter");
+  revalidatePath("/driver");
+  revalidatePath("/admin/loads");
+  revalidatePath("/admin");
+  revalidatePath("/company");
+  return { success: true, message: "Fleet vehicle and its linked Driver assigned. The Driver can now accept or reject the order." };
+}
