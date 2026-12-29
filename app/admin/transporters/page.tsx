@@ -3,6 +3,7 @@ export const instant = false;
 import { redirect } from "next/navigation";
 import { createClient } from "../../../lib/supabase/server";
 import TransporterReviewActions from "./TransporterReviewActions";
+import TransporterVehicleReviewActions from "./TransporterVehicleReviewActions";
 
 export default async function AdminTransportersPage() {
   const supabase = await createClient();
@@ -18,6 +19,19 @@ export default async function AdminTransportersPage() {
     .from("transporters")
     .select("id, business_name, contact_person, email, phone, gstin, address, verification_status, account_status, created_at")
     .order("created_at", { ascending: false });
+
+  const { data: fleetVehicles, error: fleetError } = await supabase
+    .from("transporter_vehicles")
+    .select("id, transporter_id, vehicle_type, registration_number, capacity_tonnes, verification_status, availability, rc_document_path, vehicle_photo_path, created_at, transporters:transporters!transporter_vehicles_transporter_id_fkey(business_name, contact_person)")
+    .order("created_at", { ascending: false });
+
+  const vehiclesWithDocuments = await Promise.all((fleetVehicles || []).map(async vehicle => {
+    const [rc, photo] = await Promise.all([
+      supabase.storage.from("hkloadx-private-documents").createSignedUrl(vehicle.rc_document_path, 600),
+      supabase.storage.from("hkloadx-private-documents").createSignedUrl(vehicle.vehicle_photo_path, 600),
+    ]);
+    return { ...vehicle, rcUrl: rc.data?.signedUrl || null, photoUrl: photo.data?.signedUrl || null };
+  }));
 
   const pending = (transporters || []).filter(item => item.verification_status === "pending").length;
   const approved = (transporters || []).filter(item => item.verification_status === "approved").length;
