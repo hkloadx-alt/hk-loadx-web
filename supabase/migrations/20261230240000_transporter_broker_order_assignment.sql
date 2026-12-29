@@ -183,7 +183,7 @@ begin
   for update;
 
   if not found then
-    raise exception 'Choose an available, approved vehicle with an assigned Driver from your own fleet.';
+    raise exception 'Choose an available, approved vehicle from your own fleet.';
   end if;
 
   select * into v_driver
@@ -199,16 +199,6 @@ begin
       and tdl.link_status = 'approved'
   ) then
     raise exception 'The selected Driver must be approved, active, and linked to your Transporter account.';
-  end if;
-
-  select tp.id into v_payee_id
-  from public.transporter_payees tp
-  where tp.transporter_id = v_transporter.id
-    and tp.is_active = true
-  limit 1;
-
-  if v_payee_id is null then
-    raise exception 'Your Admin-linked Transporter payout account is unavailable. Contact HK LOADX Admin.';
   end if;
 
   if exists (
