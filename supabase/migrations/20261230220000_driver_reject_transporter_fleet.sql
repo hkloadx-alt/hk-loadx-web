@@ -30,16 +30,6 @@ begin
     raise exception 'Driver is not approved or active';
   end if;
 
-  if p_action = 'reject' then
-    update public.transporter_vehicles
-    set availability = true, updated_at = now()
-    where id = (
-      select assigned_transporter_vehicle_id
-      from public.loads
-      where id = p_load_id and assigned_to = v_user_id
-    );
-  end if;
-
   update public.loads
   set status = case
         when p_action = 'accept' then 'accepted'
@@ -63,6 +53,18 @@ begin
   get diagnostics v_rows = row_count;
   if v_rows = 0 then
     raise exception 'Load not found or action not allowed';
+  end if;
+
+  -- Release the Transporter vehicle only after the Driver's rejection is
+  -- successfully recorded. Invalid/stale reject requests must not free a vehicle.
+  if p_action = 'reject' then
+    update public.transporter_vehicles
+    set availability = true, updated_at = now()
+    where id = (
+      select assigned_transporter_vehicle_id
+      from public.loads
+      where id = p_load_id
+    );
   end if;
 
   return jsonb_build_object('success', true, 'action', p_action);
