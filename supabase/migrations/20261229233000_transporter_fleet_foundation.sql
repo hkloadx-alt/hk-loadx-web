@@ -64,9 +64,9 @@ alter table public.transporter_vehicles enable row level security;
 alter table public.transporter_driver_links enable row level security;
 
 revoke all on public.transporters, public.transporter_vehicles, public.transporter_driver_links from anon, authenticated;
-grant select on public.transporters to authenticated;
-grant select, insert on public.transporter_vehicles to authenticated;
-grant select on public.transporter_driver_links to authenticated;
+grant select, insert, update, delete on public.transporters to authenticated;
+grant select, insert, update, delete on public.transporter_vehicles to authenticated;
+grant select, insert, update, delete on public.transporter_driver_links to authenticated;
 
 drop policy if exists "Transporters read own or admin" on public.transporters;
 create policy "Transporters read own or admin"
