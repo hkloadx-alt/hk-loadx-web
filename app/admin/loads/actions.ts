@@ -361,7 +361,7 @@ export async function assignTransporterVehicleToLoad(loadId: string, transporter
   const transporter = transporterResult.data; const driver = driverResult.data;
   if (!transporter || transporter.verification_status !== "approved" || transporter.account_status !== "active" || !driver || driver.verification_status !== "approved" || driver.account_status !== "active" || !linkResult.data) return { success: false, message: "Transporter, vehicle, and accepted Driver link must all be approved and active." };
   const weightText = (load.weight || "").trim().toLowerCase();
-  const weightMatch = weightText.match(/^(\\d+(?:\\.\\d+)?)\\s*(?:t|ton|tons|tonne|tonnes)?$/);
+  const weightMatch = weightText.match(/^(\d+(?:\.\d+)?)\s*(?:t|ton|tons|tonne|tonnes)?$/);
   const requiredWeight = weightMatch ? Number(weightMatch[1]) : NaN;
   if (!Number.isFinite(requiredWeight) || requiredWeight <= 0 || !load.truck_type?.trim()) return { success: false, message: "Truck type or numeric load weight needs review before assignment." };
   if (vehicle.vehicle_type.trim().toLowerCase() !== load.truck_type.trim().toLowerCase() && !allowVehicleTypeOverride) return { success: false, message: "Vehicle truck type does not match. Use Manual Compatible review only after checking suitability." };
