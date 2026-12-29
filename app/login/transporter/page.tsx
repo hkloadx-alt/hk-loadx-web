@@ -10,11 +10,14 @@ export default function TransporterLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
 
   async function handleLogin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setMessage("");
     setLoading(true);
     const supabase = createClient();
     try {
@@ -23,7 +26,7 @@ export default function TransporterLoginPage() {
         password,
       });
       if (loginError || !data.user) {
-        setError("Invalid email or password.");
+        setError(loginError?.message?.toLowerCase().includes("email not confirmed") ? "Please verify your email address before logging in." : "Invalid email or password.");
         return;
       }
       const { data: profile, error: profileError } = await supabase
@@ -42,6 +45,28 @@ export default function TransporterLoginPage() {
     }
   }
 
+  async function handleForgotPassword() {
+    setError("");
+    setMessage("");
+    if (!email.trim()) {
+      setError("Please enter your registered email address first.");
+      return;
+    }
+    setResetLoading(true);
+    try {
+      const supabase = createClient();
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/update-password`,
+      });
+      if (resetError) setError(resetError.message);
+      else setMessage("Password reset email sent. Please check your inbox.");
+    } catch {
+      setError("Unable to send password reset email. Please try again.");
+    } finally {
+      setResetLoading(false);
+    }
+  }
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#071426] px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-[#d4af57]/30 bg-[#10233b] p-6 shadow-2xl sm:p-8">
@@ -54,6 +79,8 @@ export default function TransporterLoginPage() {
           <label className="block text-sm text-slate-200">Password
             <input type="password" required value={password} onChange={e => setPassword(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-600 bg-[#071426] px-4 py-3 text-white outline-none focus:border-[#d4af57]" placeholder="Enter password" />
           </label>
+          <div className="text-right"><button type="button" onClick={handleForgotPassword} disabled={resetLoading} className="text-sm text-[#d4af57] hover:text-[#e5c575] disabled:opacity-60">{resetLoading ? "Sending..." : "Forgot Password?"}</button></div>
+          {message && <p role="status" className="rounded-lg bg-emerald-950 p-3 text-sm text-emerald-200">{message}</p>}
           {error && <p role="alert" className="rounded-lg border border-red-700 bg-red-950 p-3 text-sm text-red-200">{error}</p>}
           <button type="submit" disabled={loading} className="w-full rounded-lg bg-[#d4af57] py-3 font-bold text-[#071426] disabled:opacity-60">{loading ? "Signing in..." : "Login as Transporter"}</button>
         </form>
