@@ -72,7 +72,8 @@ export default function GuestQuoteForm() {
     setMessage("");
     if (!verified) return setMessage("Please verify your email first.");
 
-    const form = event.currentTarget;\n    const values = new FormData(form);
+    const form = event.currentTarget;
+    const values = new FormData(form);
     const contactPerson = String(values.get("contact_person") || "").trim();
     const payload = {
       company_name:
