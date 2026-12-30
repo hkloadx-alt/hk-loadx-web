@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "../../lib/supabase/server";
 import TransporterVehicleForm from "./TransporterVehicleForm";
 import TransporterDriverInviteForm from "./TransporterDriverInviteForm";
+import TransporterDriverInviteHistory from "./TransporterDriverInviteHistory";
 import TransporterFleetAssignment from "./TransporterFleetAssignment";
 import TransporterOrderAssignment from "./TransporterOrderAssignment";
 import TransporterPayoutHistory from "./TransporterPayoutHistory";
@@ -45,7 +46,7 @@ export default async function TransporterDashboard() {
     );
   }
 
-  const [{ data: vehicles }, { data: links }] = await Promise.all([
+  const [{ data: vehicles }, { data: links }, { data: driverInvites }] = await Promise.all([
     supabase.from("transporter_vehicles")
       .select("id, vehicle_type, registration_number, capacity_tonnes, verification_status, availability, assigned_driver_id")
       .eq("transporter_id", transporter.id)
@@ -55,6 +56,11 @@ export default async function TransporterDashboard() {
       .eq("transporter_id", transporter.id)
       .eq("drivers.transporter_id", transporter.id)
       .order("created_at", { ascending: false }),
+    supabase.from("transporter_driver_invites")
+      .select("id, full_name, email, invite_status, created_at, expires_at, accepted_at")
+      .eq("transporter_id", transporter.id)
+      .order("created_at", { ascending: false })
+      .limit(50),
   ]);
 
   const { data: assignedOrders, error: assignedOrdersError } = transporter.verification_status === "approved" && transporter.account_status === "active"
@@ -157,6 +163,11 @@ export default async function TransporterDashboard() {
           <p className="mt-2 text-sm text-slate-400">Create a secure, single-use registration invitation for a new Driver. The Driver gets a separate login and belongs only to your Transporter fleet.</p>
           <TransporterDriverInviteForm enabled={transporter.verification_status === "approved" && transporter.account_status === "active"} />
         </section>
+
+        <TransporterDriverInviteHistory
+          invites={driverInvites || []}
+          enabled={transporter.verification_status === "approved" && transporter.account_status === "active"}
+        />
 
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
           <h3 className="text-xl font-bold">My Drivers</h3>
