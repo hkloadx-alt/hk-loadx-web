@@ -154,9 +154,7 @@ declare
   v_invite public.transporter_driver_invites%rowtype;
   v_driver_id uuid;
 begin
-  if old.email_confirmed_at is not null
-    or new.email_confirmed_at is null
-    or (new.raw_user_meta_data ->> 'account_type') is distinct from 'transporter_driver' then
+  if old.email_confirmed_at is not null or new.email_confirmed_at is null then
     return new;
   end if;
 
@@ -168,8 +166,11 @@ begin
     and i.email = lower(trim(new.email))
   for update;
 
+  -- No pending invitation means this confirmation belongs to another account
+  -- type, or the invitation was revoked/expired. Do not block Auth email
+  -- confirmation; leave the profile pending for Admin recovery.
   if not found then
-    raise exception 'Your email is verified, but the Transporter invitation is expired or no longer valid. Please contact the inviting Transporter or HK LOADX Admin.';
+    return new;
   end if;
 
   if not exists (
@@ -178,7 +179,8 @@ begin
       and t.verification_status = 'approved'
       and t.account_status = 'active'
   ) then
-    raise exception 'The inviting Transporter is no longer active. Please contact HK LOADX Admin.';
+    -- Keep the account pending; an Admin can review/reissue the invitation.
+    return new;
   end if;
 
   insert into public.drivers (
