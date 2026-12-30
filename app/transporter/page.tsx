@@ -57,7 +57,7 @@ export default async function TransporterDashboard() {
       .eq("drivers.transporter_id", transporter.id)
       .order("created_at", { ascending: false }),
     supabase.from("transporter_driver_invites")
-      .select("id, full_name, email, invite_status, created_at, expires_at, accepted_at")
+      .select("id, full_name, email, invite_status, created_at, expires_at, accepted_at, pending_user_id")
       .eq("transporter_id", transporter.id)
       .order("created_at", { ascending: false })
       .limit(50),
