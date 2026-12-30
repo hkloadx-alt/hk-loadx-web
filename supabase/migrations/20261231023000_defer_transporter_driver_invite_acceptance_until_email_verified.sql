@@ -156,7 +156,7 @@ declare
 begin
   if old.email_confirmed_at is not null
     or new.email_confirmed_at is null
-    or new.raw_user_meta_data ->> 'account_type' <> 'transporter_driver' then
+    or (new.raw_user_meta_data ->> 'account_type') is distinct from 'transporter_driver' then
     return new;
   end if;
 
