@@ -130,7 +130,7 @@ export async function inviteTransporterDriver(formData: FormData) {
   }
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.hkloadx.com";
-  const inviteUrl = `${baseUrl.replace(/\\/$/, "")}/register/transporter-driver?token=${encodeURIComponent(inviteToken)}`;
+  const inviteUrl = `${baseUrl.replace(/\/$/, "")}/register/transporter-driver?token=${encodeURIComponent(inviteToken)}`;
   revalidatePath("/transporter");
   return { success: true, message: "New Driver invitation created. Share the secure registration link with the Driver.", inviteUrl };
 }
