@@ -164,7 +164,6 @@ export default function PaymentManager({
         transactionReference: reference,
         paymentStage: stage,
         adminNote: payoutNote,
-        driverUserId: selectedLoad?.payee_type === "driver" ? selectedLoad.assigned_to : null,
         receiptFile: selectedLoad?.payee_type === "driver" ? receiptFile : null,
       });
       setMessage(result.message);
