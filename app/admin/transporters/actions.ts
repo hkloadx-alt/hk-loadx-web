@@ -64,14 +64,17 @@ export async function reviewTransporter(transporterId: string, decision: Transpo
     nextStatus = { verification_status: "approved", account_status: "active" };
   }
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("transporters")
     .update(nextStatus)
     .eq("id", transporterId)
     .eq("verification_status", transporter.verification_status)
-    .eq("account_status", transporter.account_status);
+    .eq("account_status", transporter.account_status)
+    .select("id")
+    .maybeSingle();
 
   if (error) return { success: false, message: error.message };
+  if (!updated) return { success: false, message: "Transporter status changed in another Admin session. Refresh and review the latest status." };
   revalidatePath("/admin/transporters");
   revalidatePath("/transporter");
   revalidatePath("/admin/loads");
