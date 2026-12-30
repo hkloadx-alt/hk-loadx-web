@@ -72,7 +72,7 @@ export default function GuestQuoteForm() {
     setMessage("");
     if (!verified) return setMessage("Please verify your email first.");
 
-    const values = new FormData(event.currentTarget);
+    const form = event.currentTarget;\n    const values = new FormData(form);
     const contactPerson = String(values.get("contact_person") || "").trim();
     const payload = {
       company_name:
@@ -126,7 +126,7 @@ export default function GuestQuoteForm() {
 
     const result = data as { booking_reference?: string } | null;
     setSubmittedReference(result?.booking_reference || "");
-    event.currentTarget.reset();
+    form.reset();
     setEmail("");
     setOtp("");
     setOtpSent(false);
