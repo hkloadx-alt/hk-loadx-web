@@ -22,6 +22,7 @@ declare
   v_account_type text := new.raw_user_meta_data ->> 'account_type';
   v_invite_token uuid;
   v_invite public.transporter_driver_invites%rowtype;
+  v_driver_id uuid;
   v_email_verified boolean := new.email_confirmed_at is not null;
 begin
   if v_account_type = 'transporter_driver' then
@@ -86,12 +87,26 @@ begin
         user_id, licence_number, transporter_id, availability, verification_status, account_status
       ) values (
         new.id, v_invite.licence_number, v_invite.transporter_id, false, 'pending', 'pending'
-      );
+      )
+      on conflict (user_id) do nothing;
 
-      insert into public.transporter_driver_links (transporter_id, driver_id, link_status)
-      select v_invite.transporter_id, d.id, 'approved'
+      select d.id into v_driver_id
       from public.drivers d
       where d.user_id = new.id
+        and d.transporter_id = v_invite.transporter_id;
+
+      if v_driver_id is null then
+        -- Do not reassign an existing Driver to a different Transporter.
+        -- Keep the invite/profile pending for Admin recovery without failing Auth signup.
+        update public.profiles set role = 'pending' where id = new.id;
+        update public.transporter_driver_invites
+        set pending_user_id = new.id
+        where id = v_invite.id and invite_status = 'pending';
+        return new;
+      end if;
+
+      insert into public.transporter_driver_links (transporter_id, driver_id, link_status)
+      values (v_invite.transporter_id, v_driver_id, 'approved')
       on conflict (transporter_id, driver_id)
       do update set link_status = 'approved', updated_at = now();
 
