@@ -5,6 +5,19 @@ import { createClient } from "../../lib/supabase/server";
 import VehicleRegistrationForm from "./VehicleRegistrationForm";
 import AssignedLoads from "./AssignedLoads";
 export const instant = false;
+
+type AssignedDriverLoad = {
+  id: string;
+  pickup_city: string | null;
+  drop_city: string | null;
+  material_type: string | null;
+  truck_type: string | null;
+  weight: string | null;
+  pickup_date: string | null;
+  status: string;
+  driver_response: string | null;
+  created_at: string;
+};
 async function logout() {
   "use server";
 
@@ -60,7 +73,8 @@ export default async function DriverDashboard() {
     .rpc("driver_get_assigned_loads")
     .order("created_at", { ascending: false });
 
-  const assignedLoadIds = (assignedLoads || []).map((load) => load.id);
+  const safeAssignedLoads = (assignedLoads || []) as AssignedDriverLoad[];
+  const assignedLoadIds = safeAssignedLoads.map((load) => load.id);
   const { data: deliveryProofs } = assignedLoadIds.length
     ? await supabase
         .from("load_delivery_proofs")
@@ -68,7 +82,7 @@ export default async function DriverDashboard() {
         .in("load_id", assignedLoadIds)
     : { data: [] };
   const proofByLoadId = new Map((deliveryProofs || []).map((proof) => [proof.load_id, proof]));
-  const loadsWithProof = (assignedLoads || []).map((load) => ({
+  const loadsWithProof = safeAssignedLoads.map((load) => ({
     ...load,
     deliveryProofStatus: proofByLoadId.get(load.id)?.verification_status || null,
     deliveryProofNote: proofByLoadId.get(load.id)?.admin_note || null,
