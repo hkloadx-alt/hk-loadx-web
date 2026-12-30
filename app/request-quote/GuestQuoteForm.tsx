@@ -90,7 +90,7 @@ export default function GuestQuoteForm() {
 
     if (
       payload.contact_person.length < 2 ||
-      payload.mobile.replace(/\\D/g, "").length < 8 ||
+      payload.mobile.replace(/\D/g, "").length < 8 ||
       payload.pickup_city.length < 2 ||
       payload.destination_city.length < 2 ||
       payload.goods_type.length < 2 ||
@@ -218,7 +218,7 @@ export default function GuestQuoteForm() {
         )}
         {otpSent && !verified && (
           <div className="sm:col-span-2 flex flex-col gap-3 sm:flex-row">
-            <input className="min-w-0 flex-1 rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 text-white" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\\D/g, ""))} placeholder="Enter 6-digit code" />
+            <input className="min-w-0 flex-1 rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 text-white" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))} placeholder="Enter 6-digit code" />
             <button type="button" onClick={verifyOtp} disabled={busy || otp.length !== 6} className="rounded-full bg-amber-400 px-6 py-3 font-bold text-slate-950 disabled:opacity-50">
               {busy ? "Verifying..." : "Verify Email"}
             </button>
