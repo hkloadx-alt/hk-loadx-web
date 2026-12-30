@@ -168,12 +168,32 @@ export default async function CompanyDashboard() {
     for (const proof of verifiedProofs || []) verifiedProofLoadIds.add(proof.load_id);
   }
 
-  const { data: companyPayments } = await supabase
+  const { data: paymentRows } = await supabase
     .from("payments")
-    .select("id, load_id, amount, status, payment_stage, created_at")
+    .select("id, load_id, amount, status, payment_stage, payment_method, transaction_reference, receipt_document_path, created_at")
     .eq("company_id", company.id)
     .eq("payment_type", "company_payment")
     .order("created_at", { ascending: false });
+
+  const paymentReceiptPaths = (paymentRows || [])
+    .map((payment) => payment.receipt_document_path)
+    .filter((path): path is string => Boolean(path));
+  const paymentReceiptUrls = new Map<string, string>();
+  if (paymentReceiptPaths.length > 0) {
+    const { data: signedReceipts } = await supabase.storage
+      .from("hkloadx-private-documents")
+      .createSignedUrls(paymentReceiptPaths, 3600);
+    for (let index = 0; index < paymentReceiptPaths.length; index++) {
+      const signedUrl = signedReceipts?.[index]?.signedUrl;
+      if (signedUrl) paymentReceiptUrls.set(paymentReceiptPaths[index], signedUrl);
+    }
+  }
+  const companyPayments = (paymentRows || []).map((payment) => ({
+    ...payment,
+    receiptUrl: payment.receipt_document_path
+      ? paymentReceiptUrls.get(payment.receipt_document_path) || null
+      : null,
+  }));
 
   const { data: guestBookings, error: guestBookingsError } = await supabase.rpc("get_company_guest_bookings");
 
