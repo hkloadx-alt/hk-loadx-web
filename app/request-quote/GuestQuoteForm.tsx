@@ -58,7 +58,7 @@ export default function GuestQuoteForm() {
     setBusy(false);
     if (error) return setMessage(error.message);
     setVerified(true);
-    setMessage("Email verified. You can now submit your quote request.");
+    setMessage("Email verified. You can now submit your transport request.");
   }
 
   async function submitBooking(event: React.FormEvent<HTMLFormElement>) {
@@ -113,7 +113,7 @@ export default function GuestQuoteForm() {
       setOtpSent(false);
       setOtp("");
       return setMessage(
-        "Booking could not be submitted. Please verify your email again and retry. " +
+        "Transport request could not be submitted. Please verify your email again and retry. " +
           error.message
       );
     }
@@ -126,7 +126,7 @@ export default function GuestQuoteForm() {
     setOtp("");
     setOtpSent(false);
     setVerified(false);
-    setMessage("Request received successfully. Save your booking reference to track your quote.");
+    setMessage("Your load connection request is received. Save your reference to track the response from HK LOADX.");
   }
 
   return (
@@ -205,7 +205,7 @@ export default function GuestQuoteForm() {
         </label>
         <div className="sm:col-span-2">
           <button type="submit" disabled={!verified || busy} className="w-full rounded-full bg-amber-400 px-6 py-4 font-extrabold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40">
-            {busy ? "Submitting..." : "Submit Booking Request"}
+            {busy ? "Submitting..." : "Connect My Load"}
           </button>
           <p className="mt-3 text-center text-xs leading-5 text-slate-400">
             Email verification is required. Your mobile number is recorded but is not OTP-verified.
@@ -213,7 +213,7 @@ export default function GuestQuoteForm() {
           {message && <p role="status" className="mt-3 text-center text-sm text-amber-200">{message}</p>}
           {submittedReference && (
             <div className="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-950/30 p-4 text-center">
-              <p className="text-xs text-emerald-200">Your Booking Reference</p>
+              <p className="text-xs text-emerald-200">Your Load Reference</p>
               <p className="mt-1 text-xl font-black tracking-wider text-emerald-300">{submittedReference}</p>
               <a href={`/request-quote/track?ref=${encodeURIComponent(submittedReference)}`} className="mt-3 inline-block rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-slate-950">Track / Respond to Quote</a>
             </div>
