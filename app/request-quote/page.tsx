@@ -3,14 +3,14 @@ import Link from "next/link";
 import GuestQuoteForm from "./GuestQuoteForm";
 
 export const metadata: Metadata = {
-  title: "Request a Transport Quote",
+  title: "Start Your Transport Request | HK LOADX",
   description:
-    "Share your pickup, destination and vehicle requirements with HK LOADX to request a goods transportation quote.",
+    "Start your transport request with HK LOADX. Share your pickup, destination and vehicle requirements and let our team coordinate the right transport solution.",
   alternates: { canonical: "https://www.hkloadx.com/request-quote" },
   openGraph: {
-    title: "Request a Transport Quote | HK LOADX",
+    title: "Start Your Transport Request | HK LOADX",
     description:
-      "Share your pickup, destination and vehicle requirements with HK LOADX to request a goods transportation quote across India.",
+      "Connect your shipment with HK LOADX. Share your transport requirements for coordinated goods movement across India.",
     url: "https://www.hkloadx.com/request-quote",
     siteName: "HK LOADX",
     type: "website",
@@ -26,9 +26,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Request a Transport Quote | HK LOADX",
+    title: "Start Your Transport Request | HK LOADX",
     description:
-      "Request a goods transportation quote from HK LOADX for your shipment requirements across India.",
+      "Connect your shipment with HK LOADX. Share your transport requirements for coordinated goods movement across India.",
     images: ["/hk-loadx-banner.webp"],
   },
 };
@@ -41,10 +41,10 @@ export default function RequestQuotePage() {
           ← HK LOADX Home
         </Link>
         <header className="mb-8 mt-6">
-          <p className="text-xs font-bold tracking-[.25em] text-amber-300">TRANSPORT REQUIREMENT</p>
-          <h1 className="mt-3 text-3xl font-black sm:text-4xl">Request a Quote</h1>
+          <p className="text-xs font-bold tracking-[.25em] text-amber-300">HK LOADX LOAD CONNECT</p>
+          <h1 className="mt-3 text-3xl font-black sm:text-4xl">Start Your Transport Request</h1>
           <p className="mt-3 max-w-2xl leading-7 text-slate-300">
-            Tell us about your business and shipment. Our team will review the requirement and share a quote.
+            Share your business and shipment details. HK LOADX will review your requirement and coordinate the right transport solution.
           </p>
         </header>
         <GuestQuoteForm />
