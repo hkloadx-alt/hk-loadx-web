@@ -3,7 +3,7 @@ import Link from "next/link";
 import GuestQuoteForm from "./GuestQuoteForm";
 
 export const metadata: Metadata = {
-  title: "Start Your Transport Request | HK LOADX",
+  title: "Quick Load Connect | HK LOADX",
   description:
     "Start your transport request with HK LOADX. Share your pickup, destination and vehicle requirements and let our team coordinate the right transport solution.",
   alternates: { canonical: "https://www.hkloadx.com/request-quote" },
@@ -44,7 +44,7 @@ export default function RequestQuotePage() {
           <p className="text-xs font-bold tracking-[.25em] text-amber-300">HK LOADX LOAD CONNECT</p>
           <h1 className="mt-3 text-3xl font-black sm:text-4xl">Start Your Transport Request</h1>
           <p className="mt-3 max-w-2xl leading-7 text-slate-300">
-            Share your business and shipment details. HK LOADX will review your requirement and coordinate the right transport solution.
+            Enter your route and load details in two quick steps. HK LOADX will review your request and share a transport quote.
           </p>
         </header>
         <GuestQuoteForm />
