@@ -193,7 +193,8 @@ function TripLocationTracker({ loadId }: { loadId: string }) {
       return;
     }
 
-    const watchId = navigator.geolocation.watchPosition(
+    let watchId: number | null = null;
+    watchId = navigator.geolocation.watchPosition(
       (position) => {
         setStatus("GPS active · sharing trip location");
         if (Date.now() - lastSentAt.current < 30000 || sending.current) return;
@@ -214,6 +215,12 @@ function TripLocationTracker({ loadId }: { loadId: string }) {
               setLastUpdate(new Date().toLocaleTimeString("en-IN"));
             } else {
               setStatus(result.message);
+              // The server is authoritative: once the trip is closed, stop
+              // watching the device location instead of continuing GPS collection.
+              if (result.message.includes("no longer active") && watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+              }
             }
           })
           .catch(() => setStatus("GPS update failed. Check your connection and location permission."))
@@ -227,7 +234,9 @@ function TripLocationTracker({ loadId }: { loadId: string }) {
       { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 }
     );
 
-    return () => navigator.geolocation.clearWatch(watchId);
+    return () => {
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    };
   }, [loadId]);
 
   return (
