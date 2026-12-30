@@ -4,6 +4,10 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "../../../lib/supabase/server";
 
 export async function reviewTransporter(transporterId: string, decision: "approve" | "reject") {
+  if (!transporterId || (decision !== "approve" && decision !== "reject")) {
+    return { success: false, message: "Invalid Transporter review details." };
+  }
+
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return { success: false, message: "Authentication required." };
