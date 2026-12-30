@@ -11,6 +11,7 @@ type Invite = {
   created_at: string;
   expires_at: string;
   accepted_at: string | null;
+  pending_user_id: string | null;
 };
 
 export default function TransporterDriverInviteHistory({
@@ -57,7 +58,7 @@ export default function TransporterDriverInviteHistory({
         <div className="mt-4 space-y-3">
           {invites.map(invite => {
             const isExpired = invite.invite_status === "pending" && new Date(invite.expires_at).getTime() <= Date.now();
-            const status = isExpired ? "expired" : invite.invite_status;
+            const status = invite.pending_user_id ? "email verification started" : isExpired ? "expired" : invite.invite_status;
             return (
               <div key={invite.id} className="rounded-xl border border-slate-700 bg-[#071426] p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -75,7 +76,7 @@ export default function TransporterDriverInviteHistory({
                     ? ` Accepted: ${new Date(invite.accepted_at).toLocaleString("en-IN")}`
                     : ` Expires: ${new Date(invite.expires_at).toLocaleString("en-IN")}`}
                 </p>
-                {isExpired && (
+                {isExpired && !invite.pending_user_id && (
                   <button type="button" disabled={!enabled || busyId === invite.id}
                     onClick={() => reissue(invite.id)}
                     className="mt-3 rounded-lg border border-[#d4af57]/60 px-4 py-2 text-sm font-semibold text-[#d4af57] disabled:cursor-not-allowed disabled:opacity-40">
