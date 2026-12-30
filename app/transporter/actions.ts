@@ -77,7 +77,6 @@ export async function registerTransporterVehicle(formData: FormData) {
   return { success: true, message: "Vehicle submitted. Admin verification is pending." };
 }
 
-
 export async function inviteTransporterDriver(formData: FormData) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -95,13 +94,13 @@ export async function inviteTransporterDriver(formData: FormData) {
 
   const fullName = String(formData.get("full_name") || "").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();
-  const phone = String(formData.get("phone") || "").replace(/\D/g, "");
+  const phone = String(formData.get("phone") || "").replace(/\\D/g, "");
   const licenceNumber = String(formData.get("licence_number") || "").trim().toUpperCase();
 
   if (fullName.length < 2 || fullName.length > 100) {
     return { success: false, message: "Enter the Driver's full name." };
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
     return { success: false, message: "Enter a valid Driver email address." };
   }
   if (!/^[0-9]{10}$/.test(phone)) {
@@ -128,15 +127,74 @@ export async function inviteTransporterDriver(formData: FormData) {
     return {
       success: false,
       message: inviteError.code === "23505"
-        ? "A pending invitation already exists for this email. Use that invitation or wait until it expires."
+        ? "An active invitation already exists for this email. Use its link, or wait until it expires before creating another."
         : "Unable to create Driver invitation. Please try again.",
     };
   }
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.hkloadx.com";
-  const inviteUrl = `${baseUrl.replace(/\/$/, "")}/register/transporter-driver?token=${encodeURIComponent(inviteToken)}`;
+  const inviteUrl = `${baseUrl.replace(/\\/$/, "")}/register/transporter-driver?token=${encodeURIComponent(inviteToken)}`;
   revalidatePath("/transporter");
   return { success: true, message: "New Driver invitation created. Share the secure registration link with the Driver.", inviteUrl };
+}
+
+export async function resendExpiredTransporterDriverInvite(inviteId: string) {
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) return { success: false, message: "Please login first." };
+
+  const { data: transporter, error: transporterError } = await supabase
+    .from("transporters")
+    .select("id, verification_status, account_status")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (transporterError || !transporter || transporter.verification_status !== "approved" || transporter.account_status !== "active") {
+    return { success: false, message: "An approved and active Transporter account is required." };
+  }
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(inviteId)) {
+    return { success: false, message: "Invalid invitation record." };
+  }
+
+  const { data: oldInvite, error: inviteReadError } = await supabase
+    .from("transporter_driver_invites")
+    .select("full_name, email, phone, licence_number, invite_status, expires_at")
+    .eq("id", inviteId)
+    .eq("transporter_id", transporter.id)
+    .maybeSingle();
+
+  if (inviteReadError || !oldInvite) return { success: false, message: "Invitation record not found." };
+  if (oldInvite.invite_status !== "pending" || new Date(oldInvite.expires_at).getTime() > Date.now()) {
+    return { success: false, message: "Only an expired, unused invitation can be reissued." };
+  }
+
+  const inviteToken = crypto.randomUUID();
+  const { error: insertError } = await supabase
+    .from("transporter_driver_invites")
+    .insert({
+      transporter_id: transporter.id,
+      full_name: oldInvite.full_name,
+      email: oldInvite.email,
+      phone: oldInvite.phone,
+      licence_number: oldInvite.licence_number,
+      invite_token: inviteToken,
+      invite_status: "pending",
+    });
+
+  if (insertError) {
+    return {
+      success: false,
+      message: insertError.code === "23505"
+        ? "A newer active invitation already exists for this email. Refresh the dashboard."
+        : "A fresh invitation could not be created. Please refresh and retry.",
+    };
+  }
+
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.hkloadx.com";
+  const inviteUrl = `${baseUrl.replace(/\\/$/, "")}/register/transporter-driver?token=${encodeURIComponent(inviteToken)}`;
+  revalidatePath("/transporter");
+  return { success: true, message: "A fresh 7-day invitation was created. Share this new secure link with the Driver.", inviteUrl };
 }
 
 export async function assignTransporterFleetDriver(formData: FormData) {
@@ -152,7 +210,6 @@ export async function assignTransporterFleetDriver(formData: FormData) {
   revalidatePath("/driver");
   return { success: true, message: "Driver assigned to your approved fleet vehicle. The vehicle is now available for eligible orders." };
 }
-
 
 export async function assignTransporterLoadToFleet(loadId: string, vehicleId: string, driverId: string) {
   const supabase = await createClient();
