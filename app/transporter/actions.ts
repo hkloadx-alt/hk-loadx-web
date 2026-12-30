@@ -159,12 +159,13 @@ export async function resendExpiredTransporterDriverInvite(inviteId: string) {
 
   const { data: oldInvite, error: inviteReadError } = await supabase
     .from("transporter_driver_invites")
-    .select("full_name, email, phone, licence_number, invite_status, expires_at")
+    .select("full_name, email, phone, licence_number, invite_status, expires_at, pending_user_id")
     .eq("id", inviteId)
     .eq("transporter_id", transporter.id)
     .maybeSingle();
 
   if (inviteReadError || !oldInvite) return { success: false, message: "Invitation record not found." };
+  if (oldInvite.pending_user_id) return { success: false, message: "This Driver has started email verification. Do not create another account; ask the Driver to finish verification or contact Admin for recovery." };
   if (oldInvite.invite_status !== "pending" || new Date(oldInvite.expires_at).getTime() > Date.now()) {
     return { success: false, message: "Only an expired, unused invitation can be reissued." };
   }
