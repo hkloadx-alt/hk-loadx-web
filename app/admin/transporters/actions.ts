@@ -45,7 +45,9 @@ export async function reviewTransporter(transporterId: string, decision: Transpo
 
   let nextStatus: { verification_status: string; account_status: string };
   if (decision === "approve") {
-    if (transporter.verification_status === "approved") return { success: false, message: "Transporter is already approved." };
+    if (transporter.verification_status !== "pending" || transporter.account_status !== "pending") {
+      return { success: false, message: "Only a pending Transporter registration can be approved. Rejected accounts cannot be reactivated." };
+    }
     nextStatus = { verification_status: "approved", account_status: "active" };
   } else if (decision === "reject") {
     if (transporter.verification_status === "rejected") return { success: false, message: "Transporter is already rejected." };
