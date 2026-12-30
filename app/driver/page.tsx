@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { createClient } from "../../lib/supabase/server";
 import VehicleRegistrationForm from "./VehicleRegistrationForm";
 import AssignedLoads from "./AssignedLoads";
+import DriverPaymentHistory from "./DriverPaymentHistory";
 export const instant = false;
 
 type AssignedDriverLoad = {
@@ -75,6 +76,16 @@ export default async function DriverDashboard() {
 
   const safeAssignedLoads = (assignedLoads || []) as AssignedDriverLoad[];
   const assignedLoadIds = safeAssignedLoads.map((load) => load.id);
+  const { data: driverPayments } = driver?.id
+    ? await supabase.from("payments").select("id, load_id, amount, payment_stage, payment_method, transaction_reference, status, created_at, receipt_document_path").eq("driver_id", driver.id).eq("payment_type", "driver_settlement").eq("payment_direction", "outgoing").order("created_at", { ascending: false })
+    : { data: [] };
+  const payoutReceiptPaths = Array.from(new Set((driverPayments || []).map((payment) => payment.receipt_document_path).filter((path): path is string => Boolean(path))));
+  const payoutReceiptResult = payoutReceiptPaths.length
+    ? await supabase.storage.from("hkloadx-private-documents").createSignedUrls(payoutReceiptPaths, 300)
+    : { data: [] };
+  const payoutReceiptByPath = new Map((payoutReceiptResult.data || []).filter((item) => item.signedUrl).map((item) => [item.path, item.signedUrl]));
+  const routeByLoadId = new Map(safeAssignedLoads.map((load) => [load.id, `${load.pickup_city || "Pickup"} → ${load.drop_city || "Drop"}` ]));
+  const paymentHistory = (driverPayments || []).map((payment) => ({ ...payment, route: routeByLoadId.get(payment.load_id) || "Load details unavailable", receiptUrl: payment.receipt_document_path ? payoutReceiptByPath.get(payment.receipt_document_path) || null : null }));
   const { data: deliveryProofs } = assignedLoadIds.length
     ? await supabase
         .from("load_delivery_proofs")
@@ -186,6 +197,7 @@ export default async function DriverDashboard() {
           )}
         </section>
 
+        <DriverPaymentHistory payments={paymentHistory} />
         <AssignedLoads loads={loadsWithProof} userId={user.id} />
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
           <h3 className="text-xl font-bold">My Vehicles</h3>
