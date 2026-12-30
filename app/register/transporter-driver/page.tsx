@@ -1,5 +1,7 @@
 import TransporterDriverRegistrationForm from "./TransporterDriverRegistrationForm";
 
+export const instant = false;
+
 export default async function TransporterDriverRegistrationPage({
   searchParams,
 }: {
