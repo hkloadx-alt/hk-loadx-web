@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 
 const fieldClass =
@@ -29,8 +29,6 @@ export default function GuestQuoteForm() {
     []
   );
 
-  const formRef = useRef<HTMLFormElement>(null);
-  const [step, setStep] = useState<1 | 2>(1);
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
@@ -38,21 +36,6 @@ export default function GuestQuoteForm() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [submittedReference, setSubmittedReference] = useState("");
-
-  function continueToContact() {
-    const form = formRef.current;
-    if (!form) return;
-    const values = new FormData(form);
-    const pickup = String(values.get("pickup_city") || "").trim();
-    const destination = String(values.get("destination_city") || "").trim();
-    const goods = String(values.get("goods_type") || "").trim();
-    if (!pickup || !destination || !goods) {
-      setMessage("Please enter pickup, destination and goods type.");
-      return;
-    }
-    setMessage("");
-    setStep(2);
-  }
 
   async function sendOtp() {
     setMessage("");
@@ -88,13 +71,14 @@ export default function GuestQuoteForm() {
     event.preventDefault();
     setMessage("");
     if (!verified) return setMessage("Please verify your email first.");
-    const form = event.currentTarget;
-    const values = new FormData(form);
+
+    const values = new FormData(event.currentTarget);
+    const contactPerson = String(values.get("contact_person") || "").trim();
     const payload = {
-      company_name: String(values.get("company_name") || "").trim(),
-      contact_person: String(values.get("contact_person") || "").trim(),
+      company_name:
+        String(values.get("company_name") || "").trim() || contactPerson,
+      contact_person: contactPerson,
       mobile: String(values.get("mobile") || "").trim(),
-      email: email.trim().toLowerCase(),
       pickup_city: String(values.get("pickup_city") || "").trim(),
       destination_city: String(values.get("destination_city") || "").trim(),
       goods_type: String(values.get("goods_type") || "").trim(),
@@ -104,12 +88,11 @@ export default function GuestQuoteForm() {
     };
 
     if (
-      !payload.company_name ||
-      !payload.contact_person ||
-      !payload.mobile ||
-      !payload.pickup_city ||
-      !payload.destination_city ||
-      !payload.goods_type ||
+      payload.contact_person.length < 2 ||
+      payload.mobile.replace(/\\D/g, "").length < 8 ||
+      payload.pickup_city.length < 2 ||
+      payload.destination_city.length < 2 ||
+      payload.goods_type.length < 2 ||
       (payload.weight !== null &&
         (!Number.isFinite(payload.weight) || payload.weight <= 0))
     ) {
@@ -142,131 +125,112 @@ export default function GuestQuoteForm() {
     }
 
     const result = data as { booking_reference?: string } | null;
-    const reference = result?.booking_reference || "";
-    setSubmittedReference(reference);
-    form.reset();
+    setSubmittedReference(result?.booking_reference || "");
+    event.currentTarget.reset();
     setEmail("");
     setOtp("");
     setOtpSent(false);
     setVerified(false);
-    setStep(1);
     setMessage("Your load request is received. Save your reference to track the quote.");
   }
 
   return (
     <section className="overflow-hidden rounded-2xl border border-amber-400/25 bg-[#0b2039] shadow-2xl">
       <div className="border-b border-white/10 px-5 py-4 sm:px-7">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold tracking-[.18em] text-amber-300">QUICK LOAD REQUEST</p>
-            <p className="mt-1 text-sm text-slate-300">Only 2 short steps. No account setup before requesting a quote.</p>
-          </div>
-          <span className="shrink-0 rounded-full bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-300">Step {step} of 2</span>
-        </div>
-        <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-700">
-          <div className={`h-full rounded-full bg-amber-400 transition-all ${step === 1 ? "w-1/2" : "w-full"}`} />
-        </div>
+        <p className="text-xs font-bold tracking-[.18em] text-amber-300">QUICK LOAD REQUEST</p>
+        <p className="mt-1 text-sm text-slate-300">One short form. Only essential details are required.</p>
       </div>
 
-      <form ref={formRef} onSubmit={submitBooking} className="p-5 sm:p-7">
-        <div className={step === 1 ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : "hidden"}>
-          <div className="sm:col-span-2">
-            <h2 className="text-lg font-extrabold text-white">1. Where is your load going?</h2>
-            <p className="mt-1 text-sm text-slate-400">Route and basic load details.</p>
-          </div>
-          <label className="text-sm font-semibold text-slate-200">
-            Pickup City *
-            <input className={fieldClass} name="pickup_city" required maxLength={120} placeholder="e.g. Pune" />
-          </label>
-          <label className="text-sm font-semibold text-slate-200">
-            Drop City *
-            <input className={fieldClass} name="destination_city" required maxLength={120} placeholder="e.g. Mumbai" />
-          </label>
-          <label className="text-sm font-semibold text-slate-200">
-            What are you sending? *
-            <input className={fieldClass} name="goods_type" required maxLength={160} placeholder="e.g. Industrial goods" />
-          </label>
-          <label className="text-sm font-semibold text-slate-200">
-            Approx. Weight (tonnes)
-            <input className={fieldClass} name="weight" type="number" min="0.01" step="0.01" placeholder="e.g. 12" />
-          </label>
-          <label className="text-sm font-semibold text-slate-200">
-            Vehicle (optional)
-            <select className={fieldClass} name="vehicle_type" defaultValue="">
-              <option value="">Suggest the right vehicle</option>
-              {vehicleOptions.map((vehicle) => <option key={vehicle}>{vehicle}</option>)}
-            </select>
-          </label>
-          <label className="text-sm font-semibold text-slate-200">
-            Pickup Date (optional)
-            <input className={fieldClass} name="pickup_date" type="date" />
-          </label>
-          <div className="sm:col-span-2 pt-2">
-            <button type="button" onClick={continueToContact} className="w-full rounded-full bg-amber-400 px-6 py-4 font-extrabold text-slate-950 hover:bg-amber-300">
-              Continue <span aria-hidden="true">→</span>
-            </button>
-          </div>
+      <form onSubmit={submitBooking} className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 sm:p-7">
+        <div className="sm:col-span-2">
+          <h2 className="text-lg font-extrabold text-white">Where should we pick up and deliver?</h2>
         </div>
 
-        <div className={step === 2 ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : "hidden"}>
-          <div className="sm:col-span-2">
-            <h2 className="text-lg font-extrabold text-white">2. How can we contact you?</h2>
-            <p className="mt-1 text-sm text-slate-400">Verify your email, then send the request.</p>
+        <label className="text-sm font-semibold text-slate-200">
+          Pickup City *
+          <input className={fieldClass} name="pickup_city" required minLength={2} maxLength={120} placeholder="e.g. Pune" />
+        </label>
+        <label className="text-sm font-semibold text-slate-200">
+          Drop City *
+          <input className={fieldClass} name="destination_city" required minLength={2} maxLength={120} placeholder="e.g. Mumbai" />
+        </label>
+        <label className="sm:col-span-2 text-sm font-semibold text-slate-200">
+          What are you sending? *
+          <input className={fieldClass} name="goods_type" required minLength={2} maxLength={160} placeholder="e.g. Industrial goods" />
+        </label>
+
+        <details className="sm:col-span-2 rounded-xl border border-white/10 bg-slate-900/40 p-4">
+          <summary className="cursor-pointer text-sm font-bold text-amber-300">Add weight, vehicle or pickup date (optional)</summary>
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="text-sm font-semibold text-slate-200">
+              Approx. Weight (tonnes)
+              <input className={fieldClass} name="weight" type="number" min="0.01" step="0.01" placeholder="e.g. 12" />
+            </label>
+            <label className="text-sm font-semibold text-slate-200">
+              Vehicle
+              <select className={fieldClass} name="vehicle_type" defaultValue="">
+                <option value="">Suggest the right vehicle</option>
+                {vehicleOptions.map((vehicle) => <option key={vehicle}>{vehicle}</option>)}
+              </select>
+            </label>
+            <label className="text-sm font-semibold text-slate-200 sm:col-span-2">
+              Pickup Date
+              <input className={fieldClass} name="pickup_date" type="date" />
+            </label>
           </div>
-          <label className="text-sm font-semibold text-slate-200">
-            Company / Business Name *
-            <input className={fieldClass} name="company_name" required maxLength={160} placeholder="Business name" />
-          </label>
-          <label className="text-sm font-semibold text-slate-200">
-            Contact Person *
-            <input className={fieldClass} name="contact_person" required maxLength={120} placeholder="Your name" />
-          </label>
-          <label className="text-sm font-semibold text-slate-200">
-            Mobile Number *
-            <input className={fieldClass} name="mobile" required inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" />
-          </label>
-          <label className="text-sm font-semibold text-slate-200">
-            Email Address *
-            <input
-              className={fieldClass}
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              disabled={otpSent || verified}
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="name@company.com"
-            />
-          </label>
-          <div className="sm:col-span-2 rounded-xl border border-white/10 bg-slate-900/50 p-4">
-            {!verified && !otpSent && (
-              <button type="button" onClick={sendOtp} disabled={busy || !email.trim()} className="w-full rounded-full bg-amber-400 px-5 py-3 font-bold text-slate-950 disabled:opacity-50">
-                {busy ? "Sending..." : "Verify Email"}
-              </button>
-            )}
-            {otpSent && !verified && (
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <input className="min-w-0 flex-1 rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 text-white" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))} placeholder="Enter 6-digit code" />
-                <button type="button" onClick={verifyOtp} disabled={busy || otp.length !== 6} className="rounded-full bg-amber-400 px-6 py-3 font-bold text-slate-950 disabled:opacity-50">
-                  {busy ? "Verifying..." : "Confirm"}
-                </button>
-              </div>
-            )}
-            {verified && <p className="text-sm font-bold text-emerald-300">✓ Email verified</p>}
-          </div>
-          <div className="sm:col-span-2 flex flex-col-reverse gap-3 pt-2 sm:flex-row">
-            <button type="button" onClick={() => { setMessage(""); setStep(1); }} className="rounded-full border border-slate-500 px-6 py-3 font-bold text-slate-200 hover:bg-white/5">
-              ← Back
-            </button>
-            <button type="submit" disabled={!verified || busy} className="flex-1 rounded-full bg-amber-400 px-6 py-4 font-extrabold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40">
-              {busy ? "Submitting..." : "Submit Load Request"}
-            </button>
-          </div>
+        </details>
+
+        <div className="sm:col-span-2 border-t border-white/10 pt-4">
+          <h2 className="text-lg font-extrabold text-white">Your contact details</h2>
+          <p className="mt-1 text-sm text-slate-400">We only need your name, mobile and verified email.</p>
         </div>
-        {message && <p role="status" className="mt-4 text-center text-sm text-amber-200">{message}</p>}
+
+        <label className="text-sm font-semibold text-slate-200">
+          Your Name *
+          <input className={fieldClass} name="contact_person" required minLength={2} maxLength={120} autoComplete="name" placeholder="Your name" />
+        </label>
+        <label className="text-sm font-semibold text-slate-200">
+          Mobile Number *
+          <input className={fieldClass} name="mobile" required minLength={8} maxLength={20} inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" />
+        </label>
+        <label className="sm:col-span-2 text-sm font-semibold text-slate-200">
+          Email Address * (OTP verification)
+          <input
+            className={fieldClass}
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            disabled={otpSent || verified}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="name@company.com"
+          />
+        </label>
+
+        {!verified && !otpSent && (
+          <div className="sm:col-span-2">
+            <button type="button" onClick={sendOtp} disabled={busy || !email.trim()} className="w-full rounded-full bg-amber-400 px-5 py-3 font-bold text-slate-950 disabled:opacity-50">
+              {busy ? "Sending..." : "Send Email OTP"}
+            </button>
+          </div>
+        )}
+        {otpSent && !verified && (
+          <div className="sm:col-span-2 flex flex-col gap-3 sm:flex-row">
+            <input className="min-w-0 flex-1 rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 text-white" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\\D/g, ""))} placeholder="Enter 6-digit code" />
+            <button type="button" onClick={verifyOtp} disabled={busy || otp.length !== 6} className="rounded-full bg-amber-400 px-6 py-3 font-bold text-slate-950 disabled:opacity-50">
+              {busy ? "Verifying..." : "Verify Email"}
+            </button>
+          </div>
+        )}
+        {verified && <p className="sm:col-span-2 text-sm font-bold text-emerald-300">✓ Email verified</p>}
+
+        <button type="submit" disabled={!verified || busy} className="sm:col-span-2 w-full rounded-full bg-amber-400 px-6 py-4 font-extrabold text-slate-950 disabled:cursor-not-allowed disabled:opacity-40">
+          {busy ? "Submitting..." : "Connect My Load"}
+        </button>
+        {message && <p role="status" className="sm:col-span-2 text-center text-sm text-amber-200">{message}</p>}
         {submittedReference && (
-          <div className="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-950/30 p-4 text-center">
+          <div className="sm:col-span-2 rounded-xl border border-emerald-400/30 bg-emerald-950/30 p-4 text-center">
             <p className="text-xs text-emerald-200">Your Load Reference</p>
             <p className="mt-1 text-xl font-black tracking-wider text-emerald-300">{submittedReference}</p>
             <a href={`/request-quote/track?ref=${encodeURIComponent(submittedReference)}`} className="mt-3 inline-block rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-slate-950">Track / Respond to Quote</a>
