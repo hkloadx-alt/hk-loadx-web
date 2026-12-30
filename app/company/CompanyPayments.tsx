@@ -19,7 +19,8 @@ export default function CompanyPayments({loads,payments,userId}:{loads:Load[];pa
  const [message,setMessage]=useState("");
  const fileInputRef=useRef<HTMLInputElement>(null);
  const [receiptPreview,setReceiptPreview]=useState<string|null>(null);
- const load=loads.find(x=>x.id===loadId)||null;
+ const payableLoads = loads.filter(x => x.final_company_rate !== null);
+ const load=payableLoads.find(x=>x.id===loadId)||null;
  const rows=payments.filter(x=>x.load_id===loadId);
  const paid=rows.filter(x=>x.status==="paid").reduce((s,x)=>s+Number(x.amount),0);
  const pending=rows.some(x=>x.status==="pending");
@@ -99,9 +100,11 @@ export default function CompanyPayments({loads,payments,userId}:{loads:Load[];pa
    <label className="text-sm text-gray-300 sm:col-span-2">Load
     <select required value={loadId} onChange={e=>{setLoadId(e.target.value);setAmount("");setMessage("");setStage("advance");}} className="mt-2 w-full rounded-lg border border-white/15 bg-[#071426] p-3 text-white">
      <option value="">Finalized rate wala load select kara</option>
-     {loads.filter(x=>x.final_company_rate!==null).map(x=><option key={x.id} value={x.id}>{x.pickup_city} → {x.drop_city} · {money(Number(x.final_company_rate))}</option>)}
+     {payableLoads.length === 0 && <option value="" disabled>No finalized-rate loads available yet</option>}
+     {payableLoads.map(x=><option key={x.id} value={x.id}>{x.pickup_city} → {x.drop_city} · {money(Number(x.final_company_rate))}</option>)}
     </select>
    </label>
+   {!payableLoads.length && <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200 sm:col-span-2">No finalized company-rate loads are available for payment yet. Once HK LOADX Admin confirms your final quote, the load will appear here and payment submission will become available.</p>}
    {load&&<div className="rounded-lg border border-white/10 bg-[#071426] p-3 text-sm sm:col-span-2">
     <p>Verified paid: <b>{money(paid)}</b> · Remaining: <b>{money(remaining)}</b></p>
     <p>Advance target ({load.company_advance_percent}%): <b>{money(advance)}</b> · Advance remaining: <b>{money(advanceRemaining)}</b></p>
@@ -156,7 +159,11 @@ export default function CompanyPayments({loads,payments,userId}:{loads:Load[];pa
     )}
    </div>
    {message&&<p className="text-sm text-amber-200 sm:col-span-2">{message}</p>}
-   <div className="sm:col-span-2"><button disabled={busy||!load||pending||remaining<=0} className="rounded-lg bg-[#d4af57] px-5 py-3 font-bold text-[#071426] disabled:opacity-40">{busy?"Submitting...":"Submit Payment for Verification"}</button></div>
+   <div className="sm:col-span-2">
+    <button disabled={busy||!load||pending||remaining<=0} className="rounded-lg bg-[#d4af57] px-5 py-3 font-bold text-[#071426] disabled:opacity-40">{busy?"Submitting...":"Submit Payment for Verification"}</button>
+    {!load && payableLoads.length > 0 && <p className="mt-2 text-xs text-gray-400">Select a finalized-rate load to enable payment submission.</p>}
+    {pending && <p className="mt-2 text-xs text-amber-300">A payment for this load is already awaiting Admin verification.</p>}
+   </div>
   </form>
  </section>;
 }
