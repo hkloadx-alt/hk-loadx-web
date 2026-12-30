@@ -94,13 +94,13 @@ export async function inviteTransporterDriver(formData: FormData) {
 
   const fullName = String(formData.get("full_name") || "").trim();
   const email = String(formData.get("email") || "").trim().toLowerCase();
-  const phone = String(formData.get("phone") || "").replace(/\\D/g, "");
+  const phone = String(formData.get("phone") || "").replace(/\D/g, "");
   const licenceNumber = String(formData.get("licence_number") || "").trim().toUpperCase();
 
   if (fullName.length < 2 || fullName.length > 100) {
     return { success: false, message: "Enter the Driver's full name." };
   }
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { success: false, message: "Enter a valid Driver email address." };
   }
   if (!/^[0-9]{10}$/.test(phone)) {
@@ -133,7 +133,7 @@ export async function inviteTransporterDriver(formData: FormData) {
   }
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.hkloadx.com";
-  const inviteUrl = `${baseUrl.replace(/\\/$/, "")}/register/transporter-driver?token=${encodeURIComponent(inviteToken)}`;
+  const inviteUrl = `${baseUrl.replace(/\/$/, "")}/register/transporter-driver?token=${encodeURIComponent(inviteToken)}`;
   revalidatePath("/transporter");
   return { success: true, message: "New Driver invitation created. Share the secure registration link with the Driver.", inviteUrl };
 }
@@ -192,7 +192,7 @@ export async function resendExpiredTransporterDriverInvite(inviteId: string) {
   }
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.hkloadx.com";
-  const inviteUrl = `${baseUrl.replace(/\\/$/, "")}/register/transporter-driver?token=${encodeURIComponent(inviteToken)}`;
+  const inviteUrl = `${baseUrl.replace(/\/$/, "")}/register/transporter-driver?token=${encodeURIComponent(inviteToken)}`;
   revalidatePath("/transporter");
   return { success: true, message: "A fresh 7-day invitation was created. Share this new secure link with the Driver.", inviteUrl };
 }
