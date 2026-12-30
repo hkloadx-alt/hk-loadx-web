@@ -66,9 +66,9 @@ export default async function TransporterDashboard() {
         .order("created_at", { ascending: false })
     : { data: [], error: null };
 
-  const { data: payoutRows, error: payoutError } = transporter.verification_status === "approved" && transporter.account_status === "active"
-    ? await supabase.rpc("get_my_transporter_payout_history")
-    : { data: [], error: null };
+  // Historical payouts remain visible to the authenticated owner even if
+  // the Transporter account is later suspended or rejected.
+  const { data: payoutRows, error: payoutError } = await supabase.rpc("get_my_transporter_payout_history");
 
   const statusClass = transporter.verification_status === "approved" && transporter.account_status === "active"
     ? "border-emerald-700 bg-emerald-950 text-emerald-200"
@@ -179,6 +179,7 @@ export default async function TransporterDashboard() {
             <p className="mt-3 text-sm text-slate-400">No Transporter-owned Drivers registered yet. Create a new Driver invitation above.</p>
           )}
         </section>
+        <TransporterPayoutHistory payouts={payoutRows || []} error={payoutError?.message || null} />
         <p className="mt-8 text-center text-xs text-slate-500">Connecting India. Delivering Trust.</p>
       </div>
     </main>
