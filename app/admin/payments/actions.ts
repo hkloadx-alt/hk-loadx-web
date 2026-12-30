@@ -57,6 +57,8 @@ export async function recordOutgoingPayout(input: {
   transactionReference: string;
   paymentStage: "advance" | "balance" | "full";
   adminNote: string;
+  driverUserId?: string | null;
+  receiptFile?: File | null;
 }) {
   if (
     !input.loadId ||
@@ -72,6 +74,18 @@ export async function recordOutgoingPayout(input: {
   const { supabase, error: accessError } = await requireAdmin();
   if (accessError) return { success: false, message: accessError };
 
+  const file = input.receiptFile || null;
+  let receiptPath: string | null = null;
+  if (file) {
+    if (!input.driverUserId || input.driverUserId.length < 10) return { success: false, message: "Driver account is required for a payout receipt." };
+    const allowed = new Map([["application/pdf","pdf"],["image/jpeg","jpg"],["image/png","png"],["image/webp","webp"]]);
+    const extension = allowed.get(file.type);
+    if (!extension || file.size <= 0 || file.size > 5 * 1024 * 1024) return { success: false, message: "Receipt must be PDF/JPG/PNG/WEBP and no larger than 5 MB." };
+    receiptPath = `${input.driverUserId}/payouts/${crypto.randomUUID()}.${extension}`;
+    const { error: uploadError } = await supabase.storage.from("hkloadx-private-documents").upload(receiptPath, file, { contentType: file.type, upsert: false });
+    if (uploadError) return { success: false, message: `Receipt upload failed: ${uploadError.message}` };
+  }
+
   const { data, error } = await supabase.rpc("admin_record_outgoing_payout", {
     p_load_id: input.loadId,
     p_amount: input.amount,
@@ -81,7 +95,18 @@ export async function recordOutgoingPayout(input: {
     p_admin_note: input.adminNote.trim() || null,
   });
 
-  if (error) return { success: false, message: error.message };
+  if (error) {
+    if (receiptPath) await supabase.storage.from("hkloadx-private-documents").remove([receiptPath]);
+    return { success: false, message: error.message };
+  }
+  if (receiptPath) {
+    const { error: attachError } = await supabase.from("payments").update({ receipt_document_path: receiptPath }).eq("id", data);
+    if (attachError) {
+      await supabase.storage.from("hkloadx-private-documents").remove([receiptPath]);
+      revalidatePath("/admin/payments");
+      return { success: true, message: "Payout recorded, but receipt could not be attached. Please contact support.", paymentId: data };
+    }
+  }
   revalidatePath("/admin/payments");
   revalidatePath("/admin");
   return { success: true, message: "Outgoing payout recorded successfully.", paymentId: data };
