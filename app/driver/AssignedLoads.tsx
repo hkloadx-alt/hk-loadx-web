@@ -7,13 +7,12 @@ import { createClient } from "../../lib/supabase/client";
 
 type AssignedLoad = {
   id: string;
-  pickup_city: string;
-  drop_city: string;
+  pickup_city: string | null;
+  drop_city: string | null;
   material_type: string | null;
   truck_type: string | null;
   weight: string | null;
   pickup_date: string | null;
-  final_company_rate: number | null;
   status: string;
   driver_response: string | null;
   deliveryProofStatus?: string | null;
@@ -74,7 +73,7 @@ export default function AssignedLoads({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="text-lg font-semibold">
-                    {load.pickup_city} → {load.drop_city}
+                    {load.pickup_city || "Pickup"} → {load.drop_city || "Drop"}
                   </p>
                   <p className="mt-1 text-sm text-gray-400">
                     {load.material_type || "Material not specified"} · {load.truck_type || "Truck not specified"}
@@ -85,7 +84,7 @@ export default function AssignedLoads({
                 </span>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+              <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-2">
                 <div>
                   <p className="text-gray-500">Weight</p>
                   <p className="mt-1">{load.weight || "N/A"} tonnes</p>
@@ -93,12 +92,6 @@ export default function AssignedLoads({
                 <div>
                   <p className="text-gray-500">Pickup Date</p>
                   <p className="mt-1">{load.pickup_date || "N/A"}</p>
-                </div>
-                <div>
-                  <p className="text-gray-500">Final Agreed Rate</p>
-                  <p className="mt-1 text-[#d4af57]">
-                    {load.final_company_rate == null ? "Not available" : `₹${load.final_company_rate}`}
-                  </p>
                 </div>
               </div>
 
