@@ -7,8 +7,8 @@ import { createClient } from "../../lib/supabase/client";
 
 type AssignedLoad = {
   id: string;
-  pickup_city: string;
-  drop_city: string;
+  pickup_city: string | null;
+  drop_city: string | null;
   material_type: string | null;
   truck_type: string | null;
   weight: string | null;
