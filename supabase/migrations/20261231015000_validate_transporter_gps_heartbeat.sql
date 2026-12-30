@@ -38,7 +38,21 @@ begin
     raise exception 'Driver is not approved or active.';
   end if;
 
-  -- Individual Drivers cannot heartbeat against a Transporter fleet assignment.
+  -- Individual Drivers must never stream GPS for a Transporter fleet order.
+  if exists (
+    select 1
+    from public.drivers d
+    join public.loads l on l.id = p_load_id
+    where d.user_id = v_user_id
+      and d.transporter_id is null
+      and l.assigned_to = v_user_id
+      and l.assigned_transporter_vehicle_id is not null
+  ) then
+    raise exception 'Individual Drivers cannot stream GPS for a Transporter fleet order.';
+  end if;
+
+  -- Transporter-owned Drivers must still have an active owning Transporter,
+  -- approved fleet vehicle, and approved Driver link for every heartbeat.
   if exists (
     select 1 from public.drivers d
     where d.user_id = v_user_id and d.transporter_id is not null
