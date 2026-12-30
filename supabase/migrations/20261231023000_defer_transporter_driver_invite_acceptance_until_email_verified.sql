@@ -196,7 +196,11 @@ begin
     and d.transporter_id = v_invite.transporter_id;
 
   if v_driver_id is null then
-    raise exception 'Driver profile could not be linked to the invited Transporter. Please contact HK LOADX Admin.';
+    -- An Auth user may already have a Driver row (drivers.user_id is unique).
+    -- Never reassign that existing Driver to a different Transporter, and do
+    -- not abort Auth email confirmation. Keep this invite/profile pending for
+    -- Admin recovery instead.
+    return new;
   end if;
 
   insert into public.transporter_driver_links (transporter_id, driver_id, link_status)
@@ -219,8 +223,10 @@ begin
     and invite_status = 'pending'
     and pending_user_id = new.id;
 
+  -- If the invite changed concurrently, leave Auth confirmation successful.
+  -- The pending profile can be reconciled by Admin without a failed OTP flow.
   if not found then
-    raise exception 'Transporter invitation could not be finalized. Please contact HK LOADX Admin.';
+    return new;
   end if;
 
   return new;
