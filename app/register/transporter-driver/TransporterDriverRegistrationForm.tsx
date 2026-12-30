@@ -30,7 +30,7 @@ export default function TransporterDriverRegistrationForm({ token }: { token: st
     setLoading(true);
     try {
       const supabase = createClient();
-      const { error: signupError } = await supabase.auth.signUp({
+      const { data: signupData, error: signupError } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
         options: {
@@ -49,6 +49,13 @@ export default function TransporterDriverRegistrationForm({ token }: { token: st
 
       if (signupError) {
         setError(signupError.message);
+        return;
+      }
+
+      // Supabase may return an obfuscated, empty-identities user for an email
+      // that already has an account. Do not falsely report that signup succeeded.
+      if (signupData.user && signupData.user.identities?.length === 0) {
+        setError("This email may already have an account. New fleet registration needs a new account; contact HK LOADX Admin if you need help with an existing Driver account.");
         return;
       }
 
