@@ -72,7 +72,7 @@ export default async function AdminTransportersPage() {
                       <p className="mt-1 text-xs text-slate-400">{item.address}</p>
                       <p className="mt-2 text-xs capitalize text-yellow-400">{item.verification_status} · {item.account_status}</p>
                     </div>
-                    <div className="space-y-3"><TransporterReviewActions transporterId={item.id} status={item.verification_status} /><TransporterPayeeLink transporterId={item.id} businessName={item.business_name} payees={payoutPayees || []} /></div>
+                    <div className="space-y-3"><TransporterReviewActions transporterId={item.id} status={item.verification_status} accountStatus={item.account_status} /><TransporterPayeeLink transporterId={item.id} businessName={item.business_name} payees={payoutPayees || []} /></div>
                   </div>
                 </article>
               ))}
