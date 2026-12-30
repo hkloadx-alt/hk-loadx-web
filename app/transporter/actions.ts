@@ -52,7 +52,10 @@ export async function registerTransporterVehicle(formData: FormData) {
   if (rcError) return { success: false, message: `RC upload failed: ${rcError.message}` };
 
   const { error: photoError } = await supabase.storage.from("hkloadx-private-documents").upload(photoPath, photoFile, { upsert: false });
-  if (photoError) return { success: false, message: `Vehicle photo upload failed: ${photoError.message}. Please retry; the uploaded RC remains private.` };
+  if (photoError) {
+    await supabase.storage.from("hkloadx-private-documents").remove([rcPath]);
+    return { success: false, message: `Vehicle photo upload failed: ${photoError.message}. The incomplete RC upload was cleaned up; please retry.` };
+  }
 
   const { error: insertError } = await supabase.from("transporter_vehicles").insert({
     transporter_id: transporter.id,
@@ -66,7 +69,8 @@ export async function registerTransporterVehicle(formData: FormData) {
   });
 
   if (insertError) {
-    return { success: false, message: insertError.code === "23505" ? "This vehicle registration number is already registered." : insertError.message };
+    await supabase.storage.from("hkloadx-private-documents").remove([rcPath, photoPath]);
+    return { success: false, message: insertError.code === "23505" ? "This vehicle registration number is already registered. Uploaded documents were cleaned up." : "Vehicle record could not be saved. Uploaded documents were cleaned up; please retry." };
   }
 
   revalidatePath("/transporter");
