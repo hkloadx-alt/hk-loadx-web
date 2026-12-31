@@ -1,7 +1,7 @@
 name: HK LOADX Mobile CI
 
 concurrency:
-  group: hk-loadx-android-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref }}
+  group: hk-loadx-android-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 on:
