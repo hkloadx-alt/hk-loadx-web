@@ -419,10 +419,17 @@ export default function App() {
       await supabase.auth.signOut();
       setSession(null);
       setRole(null);
-      setMessage("Your HK LOADX role could not be verified. Please contact Admin.");
-      return;
+      if (error?.code === "PGRST116" || !data?.role) {
+        setMessage("Your login is valid, but this account has no active HK LOADX role. Please contact Admin.");
+      } else if (error?.code === "42501" || error?.code === "PGRST301") {
+        setMessage("Your account signed in, but its role could not be accessed. Please contact HK LOADX Admin.");
+      } else {
+        setMessage("Your account signed in, but role verification failed. Check your internet connection and try again.");
+      }
+      return false;
     }
     setRole(data.role as Role);
+    return true;
   }
 
   useEffect(() => {
@@ -450,15 +457,36 @@ export default function App() {
   async function signIn() {
     setMessage("");
     if (!isSupabaseConfigured) {
-      setMessage("Animation preview only. Add the Supabase public URL and anon key to enable sign-in.");
+      setMessage("App preview is not connected to Supabase. Please install the configured HK LOADX build.");
       return;
     }
-    if (!email.trim() || !password) { setMessage("Enter your registered email and password."); return; }
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !password) {
+      setMessage("Enter your registered email and password.");
+      return;
+    }
     setSubmitting(true);
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-    if (error || !data.user) setMessage("Login failed. Check your details and try again.");
-    else await loadRole(data.user.id);
-    setSubmitting(false);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+      if (error || !data.user) {
+        const authCode = (error as { code?: string } | null)?.code;
+        if (authCode === "invalid_credentials" || error?.message?.toLowerCase().includes("invalid login credentials")) {
+          setMessage("Email or password is incorrect. Check the Admin account credentials and try again.");
+        } else if (authCode === "email_not_confirmed") {
+          setMessage("This email is not confirmed yet. Please contact HK LOADX Admin.");
+        } else if (authCode === "too_many_requests") {
+          setMessage("Too many login attempts. Please wait a few minutes and try again.");
+        } else {
+          setMessage("Sign-in could not be completed. Check your internet connection and try again.");
+        }
+        return;
+      }
+      await loadRole(data.user.id);
+    } catch {
+      setMessage("A connection error interrupted sign-in. Please check your internet and try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   async function openWebsiteRegistration(path: string) {
