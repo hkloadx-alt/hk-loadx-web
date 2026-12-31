@@ -38,9 +38,12 @@ jobs:
       - name: Build standalone preview APK
         working-directory: apps/mobile/android
         env:
-          EXPO_PUBLIC_SUPABASE_URL: https://ixbdotkgwqmphixzzhbq.supabase.co
-          EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_QQdmL0Pio-n9FpsASiou9g_spI8TAPw
-        run: ./gradlew assembleRelease --no-daemon
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          test -n "$EXPO_PUBLIC_SUPABASE_URL" || { echo "Missing EXPO_PUBLIC_SUPABASE_URL repository secret"; exit 1; }
+          test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY" || { echo "Missing EXPO_PUBLIC_SUPABASE_ANON_KEY repository secret"; exit 1; }
+          ./gradlew assembleRelease --no-daemon
       - name: Verify JavaScript bundle is packaged
         working-directory: apps/mobile/android
         run: |
