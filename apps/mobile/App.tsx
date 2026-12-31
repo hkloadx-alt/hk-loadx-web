@@ -1965,7 +1965,7 @@ export default function App() {
                     return (
                       <View key={vehicle.id} style={styles.loadCard}>
                         <Text style={styles.loadRoute}>{vehicle.registration_number} • Individual Driver</Text>
-                        <Text style={styles.loadMeta}>{vehicle.vehicle_type} • {vehicle.capacity_tonnes ?? "—"} tonnes • Driver: {vehicle.driver_id.slice(0, 8).toUpperCase()}</Text>
+                        <Text style={styles.loadMeta}>{vehicle.vehicle_type} • {vehicle.capacity_tonnes ?? "—"} tonnes • Driver: {vehicle.driver_id?.slice(0, 8).toUpperCase() || "—"}</Text>
                         <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(vehicle.rc_document_path || null)}><Text style={styles.secondaryText}>Open RC Document</Text></TouchableOpacity>
                         <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(vehicle.vehicle_photo_path || null)}><Text style={styles.secondaryText}>Open Vehicle Photo</Text></TouchableOpacity>
                         {["vehicle_rc","vehicle_insurance","vehicle_permit","vehicle_fitness"].map((kind) => {
