@@ -34,6 +34,10 @@ type AdminInsuranceStatus = { load_id: string; verification_status: string; invo
 type AdminLoad = { id: string; company_id: string | null; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; final_company_rate: number | null; rate_negotiation_status: string; negotiation_rounds: number };
 type AdminFleetVehicle = { id: string; transporter_id?: string; driver_id?: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; verification_status: string; rc_document_path?: string | null; vehicle_photo_path?: string | null; availability?: boolean };
 type AdminVehicleKycDoc = { vehicle_id: string | null; document_type: string; storage_path: string; verification_status: string; expires_on: string | null };
+type AdminCompanyKycDocument = { id: string; company_id: string; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
+type AdminCompanyAccount = { id: string; company_name: string; gstin: string | null; verification_status: string; account_status: string };
+type AdminTransporterAccount = { id: string; business_name: string; gstin: string | null; verification_status: string; account_status: string };
+type AdminDriverAccount = { id: string; user_id: string; licence_number: string | null; transporter_id: string | null; verification_status: string; account_status: string };
 type AdminDriverKycDocument = { id: string; driver_id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
 type AdminTransporterKycDocument = { id: string; transporter_id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
 type AdminInsurance = { load_id: string; insurer_name: string; policy_number: string; invoice_value: number; insured_value: number; policy_start_date: string; policy_expiry_date: string; theft_cover: boolean; policy_document_path: string; verification_status: string; admin_note: string | null };
@@ -235,6 +239,13 @@ export default function App() {
   const [adminInsurances, setAdminInsurances] = useState<AdminInsurance[]>([]);
   const [adminTransporterKycDocs, setAdminTransporterKycDocs] = useState<AdminTransporterKycDocument[]>([]);
   const [adminDriverKycDocs, setAdminDriverKycDocs] = useState<AdminDriverKycDocument[]>([]);
+  const [adminCompanyKycDocs, setAdminCompanyKycDocs] = useState<AdminCompanyKycDocument[]>([]);
+  const [adminCompanyKycAllDocs, setAdminCompanyKycAllDocs] = useState<AdminCompanyKycDocument[]>([]);
+  const [adminTransporterBusinessKycDocs, setAdminTransporterBusinessKycDocs] = useState<AdminTransporterKycDocument[]>([]);
+  const [adminDriverPersonalKycDocs, setAdminDriverPersonalKycDocs] = useState<AdminDriverKycDocument[]>([]);
+  const [adminPendingCompanies, setAdminPendingCompanies] = useState<AdminCompanyAccount[]>([]);
+  const [adminPendingTransporters, setAdminPendingTransporters] = useState<AdminTransporterAccount[]>([]);
+  const [adminPendingDrivers, setAdminPendingDrivers] = useState<AdminDriverAccount[]>([]);
   const [adminTransporterKycAllDocs, setAdminTransporterKycAllDocs] = useState<AdminVehicleKycDoc[]>([]);
   const [adminDriverKycAllDocs, setAdminDriverKycAllDocs] = useState<AdminVehicleKycDoc[]>([]);
   const [adminPendingTransporterVehicles, setAdminPendingTransporterVehicles] = useState<AdminFleetVehicle[]>([]);
@@ -421,7 +432,7 @@ export default function App() {
   async function loadAdminWorkspace() {
     setAdminLoading(true);
     setMessage("");
-    const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult, driverKycResult, insuranceStatusResult, transportersResult, payeesResult, payoutLoadsResult, outgoingPaymentsResult, incomingPaymentsResult, verifiedProofsResult, independentDriversResult, driverVehiclesResult, executivesResult, executivePermissionsResult, transporterKycAllResult, driverKycAllResult, pendingTransporterVehiclesResult, pendingDriverVehiclesResult] = await Promise.all([
+    const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult, driverKycResult, insuranceStatusResult, transportersResult, payeesResult, payoutLoadsResult, outgoingPaymentsResult, incomingPaymentsResult, verifiedProofsResult, independentDriversResult, driverVehiclesResult, executivesResult, executivePermissionsResult, transporterKycAllResult, driverKycAllResult, pendingTransporterVehiclesResult, pendingDriverVehiclesResult, companyKycPendingResult, companyKycAllResult, transporterBusinessKycResult, driverPersonalKycResult, companiesResult, pendingTransportersResult, pendingDriversResult] = await Promise.all([
       supabase.from("loads")
         .select("id,company_id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,final_company_rate,rate_negotiation_status,negotiation_rounds")
         .eq("status", "pending")
@@ -479,6 +490,13 @@ export default function App() {
       supabase.from("driver_kyc_documents").select("vehicle_id,document_type,storage_path,verification_status,expires_on").not("vehicle_id", "is", null),
       supabase.from("transporter_vehicles").select("id,transporter_id,vehicle_type,registration_number,capacity_tonnes,verification_status,rc_document_path,vehicle_photo_path,availability").eq("verification_status", "pending"),
       supabase.from("vehicles").select("id,driver_id,vehicle_type,registration_number,capacity_tonnes,verification_status,rc_document_path,vehicle_photo_path").eq("verification_status", "pending"),
+      supabase.from("company_kyc_documents").select("id,company_id,document_type,storage_path,expires_on,verification_status,rejection_reason").eq("verification_status", "pending").order("created_at", { ascending: false }),
+      supabase.from("company_kyc_documents").select("id,company_id,document_type,storage_path,expires_on,verification_status,rejection_reason").order("created_at", { ascending: false }),
+      supabase.from("transporter_kyc_documents").select("id,transporter_id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason").is("vehicle_id", null),
+      supabase.from("driver_kyc_documents").select("id,driver_id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason").is("vehicle_id", null),
+      supabase.from("companies").select("id,company_name,gstin,verification_status,account_status").in("verification_status", ["pending", "rejected"]),
+      supabase.from("transporters").select("id,business_name,gstin,verification_status,account_status").in("verification_status", ["pending", "rejected"]),
+      supabase.from("drivers").select("id,user_id,licence_number,transporter_id,verification_status,account_status").in("verification_status", ["pending", "rejected"]),
     ]);
     if (loadsResult.error || insuranceResult.error || proofResult.error || paymentResult.error) setMessage("Some Admin queues could not be loaded. Please refresh.");
     setAdminLoads((loadsResult.data ?? []) as AdminLoad[]);
@@ -498,6 +516,13 @@ export default function App() {
     setAdminDriverKycAllDocs((driverKycAllResult.data ?? []) as AdminVehicleKycDoc[]);
     setAdminPendingTransporterVehicles((pendingTransporterVehiclesResult.data ?? []) as AdminFleetVehicle[]);
     setAdminPendingDriverVehicles((pendingDriverVehiclesResult.data ?? []) as AdminFleetVehicle[]);
+    setAdminCompanyKycDocs((companyKycPendingResult.data ?? []) as AdminCompanyKycDocument[]);
+    setAdminCompanyKycAllDocs((companyKycAllResult.data ?? []) as AdminCompanyKycDocument[]);
+    setAdminTransporterBusinessKycDocs((transporterBusinessKycResult.data ?? []) as AdminTransporterKycDocument[]);
+    setAdminDriverPersonalKycDocs((driverPersonalKycResult.data ?? []) as AdminDriverKycDocument[]);
+    setAdminPendingCompanies((companiesResult.data ?? []) as AdminCompanyAccount[]);
+    setAdminPendingTransporters((pendingTransportersResult.data ?? []) as AdminTransporterAccount[]);
+    setAdminPendingDrivers((pendingDriversResult.data ?? []) as AdminDriverAccount[]);
     setAdminPayoutLoads((payoutLoadsResult.data ?? []) as AdminPayoutLoad[]);
     setAdminOutgoingPayments((outgoingPaymentsResult.data ?? []) as AdminMoneyMovement[]);
     setAdminIncomingPayments((incomingPaymentsResult.data ?? []) as AdminMoneyMovement[]);
