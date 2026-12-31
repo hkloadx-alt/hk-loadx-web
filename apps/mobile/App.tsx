@@ -23,6 +23,8 @@ type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pend
 
 type CompanyProfile = { id: string; company_name: string; verification_status: string; account_status: string };
 type CompanyLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; final_company_rate: number | null; rate_negotiation_status: string | null; created_at: string };
+type CompanyPayment = { payment_id: string; load_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; status: string; paid_at: string | null; created_at: string };
+type CompanyInvoice = { invoice_id: string; load_id: string; invoice_number: string; invoice_type: string; taxable_amount: number; gst_amount: number; total_amount: number; status: string; created_at: string };
 type TransporterProfile = { id: string; business_name: string; verification_status: string; account_status: string };
 type FleetDriver = { id: string; user_id: string; licence_number: string; availability: boolean; verification_status: string; account_status: string };
 type FleetVehicle = { id: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; assigned_driver_id: string | null; verification_status: string; availability: boolean };
@@ -169,6 +171,8 @@ export default function App() {
   const [loadActionId, setLoadActionId] = useState<string | null>(null);
   const [companyProfile, setCompanyProfile] = useState<CompanyProfile | null>(null);
   const [companyLoads, setCompanyLoads] = useState<CompanyLoad[]>([]);
+  const [companyPayments, setCompanyPayments] = useState<CompanyPayment[]>([]);
+  const [companyInvoices, setCompanyInvoices] = useState<CompanyInvoice[]>([]);
   const [companyLoading, setCompanyLoading] = useState(false);
   const [companySubmitting, setCompanySubmitting] = useState(false);
   const [pickupCity, setPickupCity] = useState("");
@@ -255,18 +259,26 @@ export default function App() {
     if (profileError || !profile) {
       setCompanyProfile(null);
       setCompanyLoads([]);
+      setCompanyPayments([]);
+      setCompanyInvoices([]);
       if (profileError) setMessage("Unable to load your Company account. Please refresh or contact Admin.");
       setCompanyLoading(false);
       return;
     }
     setCompanyProfile(profile as CompanyProfile);
-    const { data, error } = await supabase
-      .from("loads")
-      .select("id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,final_company_rate,rate_negotiation_status,created_at")
-      .eq("company_id", profile.id)
-      .order("created_at", { ascending: false });
-    if (error) setMessage("Your transport requests could not be loaded. Please refresh.");
-    setCompanyLoads((data ?? []) as CompanyLoad[]);
+    const [loadsResult, paymentsResult, invoicesResult] = await Promise.all([
+      supabase.from("loads")
+        .select("id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,final_company_rate,rate_negotiation_status,created_at")
+        .eq("company_id", profile.id)
+        .order("created_at", { ascending: false }),
+      supabase.rpc("get_my_company_payments"),
+      supabase.rpc("get_my_company_invoices"),
+    ]);
+    if (loadsResult.error) setMessage("Your transport requests could not be loaded. Please refresh.");
+    if (paymentsResult.error || invoicesResult.error) setMessage("Some payment or invoice records could not be loaded. Please refresh.");
+    setCompanyLoads((loadsResult.data ?? []) as CompanyLoad[]);
+    setCompanyPayments((paymentsResult.data ?? []) as CompanyPayment[]);
+    setCompanyInvoices((invoicesResult.data ?? []) as CompanyInvoice[]);
     setCompanyLoading(false);
   }
 
@@ -443,7 +455,7 @@ export default function App() {
 
   useEffect(() => {
     if (role === "company") void loadCompanyWorkspace();
-    else { setCompanyProfile(null); setCompanyLoads([]); }
+    else { setCompanyProfile(null); setCompanyLoads([]); setCompanyPayments([]); setCompanyInvoices([]); }
   }, [role, session?.user.id]);
 
   useEffect(() => {
@@ -526,6 +538,24 @@ export default function App() {
                         <Text style={styles.loadMeta}>Confirmed quote: ₹{Number(load.final_company_rate).toLocaleString("en-IN")}</Text>
                       ) : null}
                       <Text style={styles.loadMeta}>{load.rate_negotiation_status === "agreed" ? "Quote accepted" : "Quote / review pending"}</Text>
+                    </View>
+                  ))}
+                  <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Payment History ({companyPayments.length})</Text>
+                  {companyPayments.length === 0 ? <Text style={styles.emptyState}>No company payments recorded yet.</Text> : companyPayments.map((payment) => (
+                    <View key={payment.payment_id} style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>₹{Number(payment.amount).toLocaleString("en-IN")}</Text>
+                      <Text style={styles.loadMeta}>Status: {payment.status.toUpperCase()} • {payment.payment_method || "Method not recorded"}</Text>
+                      <Text style={styles.loadMeta}>Reference: {payment.transaction_reference || "—"}</Text>
+                      <Text style={styles.loadMeta}>Submitted: {new Date(payment.created_at).toLocaleDateString("en-IN")}</Text>
+                    </View>
+                  ))}
+                  <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Invoices ({companyInvoices.length})</Text>
+                  {companyInvoices.length === 0 ? <Text style={styles.emptyState}>No invoices issued yet.</Text> : companyInvoices.map((invoice) => (
+                    <View key={invoice.invoice_id} style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>{invoice.invoice_number}</Text>
+                      <Text style={styles.loadMeta}>{invoice.invoice_type.replaceAll("_", " ").toUpperCase()} • {invoice.status.toUpperCase()}</Text>
+                      <Text style={styles.loadMeta}>Total: ₹{Number(invoice.total_amount).toLocaleString("en-IN")} (Tax: ₹{Number(invoice.gst_amount).toLocaleString("en-IN")})</Text>
+                      <Text style={styles.loadMeta}>Issued: {new Date(invoice.created_at).toLocaleDateString("en-IN")}</Text>
                     </View>
                   ))}
                   {!!message && <Text accessibilityRole="alert" style={styles.inlineMessage}>{message}</Text>}
