@@ -1983,21 +1983,25 @@ export default function App() {
     await AsyncStorage.setItem(ACTIVE_TRIP_STORAGE_KEY, tripId);
     const backgroundPermission = await Location.getBackgroundPermissionsAsync();
     if (backgroundPermission.status === "granted") {
-      const alreadyStarted = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME);
-      if (!alreadyStarted) {
-        await Location.startLocationUpdatesAsync(LOCATION_TASK_NAME, {
-          accuracy: Location.Accuracy.Balanced,
-          timeInterval: 30000,
-          distanceInterval: 100,
-          deferredUpdatesInterval: 30000,
-          pausesUpdatesAutomatically: false,
-          foregroundService: {
-            notificationTitle: "HK LOADX trip tracking active",
-            notificationBody: "Sharing location with HK LOADX Admin and the Company linked to this order.",
-          },
-        });
+      try {
+        const alreadyStarted = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME);
+        if (!alreadyStarted) {
+          await Location.startLocationUpdatesAsync(LOCATION_TASK_NAME, {
+            accuracy: Location.Accuracy.Balanced,
+            timeInterval: 30000,
+            distanceInterval: 100,
+            deferredUpdatesInterval: 30000,
+            pausesUpdatesAutomatically: false,
+            foregroundService: {
+              notificationTitle: "HK LOADX trip tracking active",
+              notificationBody: "Sharing location with HK LOADX Admin and the Company linked to this order.",
+            },
+          });
+        }
+        return;
+      } catch {
+        setMessage("Background tracking could not start. Live location will continue while the app is open.");
       }
-      return;
     }
     if (!tripWatchRef.current) {
       tripWatchRef.current = await Location.watchPositionAsync({
