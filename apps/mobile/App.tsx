@@ -2102,7 +2102,12 @@ export default function App() {
                         <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(vehicle.vehicle_photo_path || null)}><Text style={styles.secondaryText}>Open Vehicle Photo</Text></TouchableOpacity>
                         {["vehicle_rc","vehicle_insurance","vehicle_permit","vehicle_fitness"].map((kind) => {
                           const doc = docs.find((item) => item.document_type === kind);
-                          return <Text key={kind} style={styles.loadMeta}>{kind.replaceAll("_", " ").toUpperCase()}: {doc?.verification_status.toUpperCase() || "MISSING"}{doc?.expires_on ? " • Expires " + doc.expires_on : ""}</Text>;
+                          return (
+                            <View key={kind}>
+                              <Text style={styles.loadMeta}>{kind.replaceAll("_", " ").toUpperCase()}: {doc?.verification_status.toUpperCase() || "MISSING"}{doc?.expires_on ? " • Expires " + doc.expires_on : ""}</Text>
+                              {doc?.storage_path ? <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(doc.storage_path)}><Text style={styles.secondaryText}>Open {kind.replaceAll("_", " ")}</Text></TouchableOpacity> : null}
+                            </View>
+                          );
                         })}
                         <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === vehicle.id} onPress={() => approveAdminFleetVehicle("transporter", vehicle.id)}><Text style={styles.acceptText}>Approve Transporter Vehicle</Text></TouchableOpacity>
                       </View>
@@ -2118,7 +2123,12 @@ export default function App() {
                         <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(vehicle.vehicle_photo_path || null)}><Text style={styles.secondaryText}>Open Vehicle Photo</Text></TouchableOpacity>
                         {["vehicle_rc","vehicle_insurance","vehicle_permit","vehicle_fitness"].map((kind) => {
                           const doc = docs.find((item) => item.document_type === kind);
-                          return <Text key={kind} style={styles.loadMeta}>{kind.replaceAll("_", " ").toUpperCase()}: {doc?.verification_status.toUpperCase() || "MISSING"}{doc?.expires_on ? " • Expires " + doc.expires_on : ""}</Text>;
+                          return (
+                            <View key={kind}>
+                              <Text style={styles.loadMeta}>{kind.replaceAll("_", " ").toUpperCase()}: {doc?.verification_status.toUpperCase() || "MISSING"}{doc?.expires_on ? " • Expires " + doc.expires_on : ""}</Text>
+                              {doc?.storage_path ? <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(doc.storage_path)}><Text style={styles.secondaryText}>Open {kind.replaceAll("_", " ")}</Text></TouchableOpacity> : null}
+                            </View>
+                          );
                         })}
                         <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === vehicle.id} onPress={() => approveAdminFleetVehicle("driver", vehicle.id)}><Text style={styles.acceptText}>Approve Driver Vehicle</Text></TouchableOpacity>
                       </View>
