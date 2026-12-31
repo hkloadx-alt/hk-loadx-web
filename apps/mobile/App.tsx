@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
+  Image,
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
@@ -20,6 +23,7 @@ type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pend
 const GOLD = "#D4AF57";
 const NAVY = "#071426";
 const PANEL = "#10233B";
+const LOGO_URI = "https://www.hkloadx.com/hk-loadx-logo.webp";
 
 const roleCopy: Record<Role, { title: string; subtitle: string; features: string[] }> = {
   company: { title: "Company Portal", subtitle: "Manage your transport requests and payments.", features: ["Request a Load", "Track Orders", "Insurance & Documents", "Payments & Receipts"] },
@@ -30,12 +34,79 @@ const roleCopy: Record<Role, { title: string; subtitle: string; features: string
   pending: { title: "Account Under Review", subtitle: "Your account is awaiting HK LOADX verification.", features: ["Account status", "Contact HK LOADX support"] },
 };
 
+function BrandLaunchScreen() {
+  const logoScale = useRef(new Animated.Value(0.62)).current;
+  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const haloScale = useRef(new Animated.Value(0.72)).current;
+  const haloOpacity = useRef(new Animated.Value(0.15)).current;
+  const orbit = useRef(new Animated.Value(0)).current;
+  const taglineOpacity = useRef(new Animated.Value(0)).current;
+  const taglineY = useRef(new Animated.Value(12)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.sequence([
+        Animated.delay(160),
+        Animated.spring(logoScale, { toValue: 1, friction: 5, tension: 58, useNativeDriver: true }),
+      ]),
+      Animated.timing(logoOpacity, { toValue: 1, duration: 780, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.loop(Animated.sequence([
+        Animated.parallel([
+          Animated.timing(haloScale, { toValue: 1.2, duration: 1500, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+          Animated.timing(haloOpacity, { toValue: 0.42, duration: 1500, useNativeDriver: true }),
+        ]),
+        Animated.parallel([
+          Animated.timing(haloScale, { toValue: 0.86, duration: 1500, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+          Animated.timing(haloOpacity, { toValue: 0.12, duration: 1500, useNativeDriver: true }),
+        ]),
+      ])),
+      Animated.loop(Animated.timing(orbit, { toValue: 1, duration: 5200, easing: Easing.linear, useNativeDriver: true })),
+      Animated.sequence([
+        Animated.delay(650),
+        Animated.parallel([
+          Animated.timing(taglineOpacity, { toValue: 1, duration: 700, useNativeDriver: true }),
+          Animated.timing(taglineY, { toValue: 0, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        ]),
+      ]),
+    ]).start();
+  }, [haloOpacity, haloScale, logoOpacity, logoScale, orbit, taglineOpacity, taglineY]);
+
+  const rotation = orbit.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+
+  return (
+    <SafeAreaView style={styles.launch}>
+      <StatusBar barStyle="light-content" backgroundColor={NAVY} />
+      <View style={styles.launchCenter}>
+        <View style={styles.logoStage}>
+          <Animated.View style={[styles.halo, { opacity: haloOpacity, transform: [{ scale: haloScale }] }]} />
+          <Animated.View style={[styles.orbitOuter, { transform: [{ rotate: rotation }] }]}>
+            <View style={styles.orbitDot} />
+          </Animated.View>
+          <Animated.View style={[styles.orbitInner, { transform: [{ rotate: rotation }] }]}>
+            <View style={styles.orbitDotSmall} />
+          </Animated.View>
+          <Animated.View style={[styles.logoPlate, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
+            <Image source={{ uri: LOGO_URI }} style={styles.launchLogo} resizeMode="contain" />
+          </Animated.View>
+        </View>
+        <Animated.View style={{ opacity: taglineOpacity, transform: [{ translateY: taglineY }], alignItems: "center" }}>
+          <Text style={styles.launchBrand}>HK <Text style={styles.gold}>LOADX</Text></Text>
+          <Text style={styles.launchTagline}>CONNECTING INDIA. DELIVERING TRUST.</Text>
+          <View style={styles.launchProgressTrack}><View style={styles.launchProgressFill} /></View>
+        </Animated.View>
+      </View>
+      <Text style={styles.launchFooter}>A SMARTER WAY TO MOVE INDIA</Text>
+    </SafeAreaView>
+  );
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<Role | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(true);
+  const [splashDone, setSplashDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -50,6 +121,11 @@ export default function App() {
     }
     setRole(data.role as Role);
   }
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSplashDone(true), 3200);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -87,9 +163,7 @@ export default function App() {
     setSubmitting(false);
   }
 
-  if (loading) {
-    return <SafeAreaView style={styles.center}><StatusBar barStyle="light-content" backgroundColor={NAVY} /><ActivityIndicator color={GOLD} size="large" /></SafeAreaView>;
-  }
+  if (loading || !splashDone) return <BrandLaunchScreen />;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -97,7 +171,7 @@ export default function App() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.brand}>
-            <Text style={styles.brandTitle}>HK <Text style={styles.gold}>LOADX</Text></Text>
+            <Image source={{ uri: LOGO_URI }} style={styles.brandLogo} resizeMode="contain" />
             <Text style={styles.tagline}>CONNECTING INDIA. DELIVERING TRUST.</Text>
           </View>
 
@@ -146,10 +220,25 @@ export default function App() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   safe: { flex: 1, backgroundColor: NAVY },
+  launch: { flex: 1, backgroundColor: NAVY, alignItems: "center", justifyContent: "center" },
+  launchCenter: { flex: 1, width: "100%", alignItems: "center", justifyContent: "center" },
+  logoStage: { width: 280, height: 280, alignItems: "center", justifyContent: "center", marginBottom: 24 },
+  halo: { position: "absolute", width: 190, height: 190, borderRadius: 100, backgroundColor: "#D4AF57", shadowColor: GOLD, shadowOpacity: 0.9, shadowRadius: 42, elevation: 18 },
+  orbitOuter: { position: "absolute", width: 254, height: 254, borderRadius: 127, borderWidth: 1.5, borderColor: "#D4AF5770", borderStyle: "dashed", alignItems: "center" },
+  orbitInner: { position: "absolute", width: 218, height: 218, borderRadius: 109, borderWidth: 1, borderColor: "#D4AF5738", alignItems: "center" },
+  orbitDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: GOLD, marginTop: -5, shadowColor: GOLD, shadowOpacity: 1, shadowRadius: 8, elevation: 8 },
+  orbitDotSmall: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#FFFFFF", marginTop: -3 },
+  logoPlate: { width: 184, height: 184, borderRadius: 92, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", padding: 16, borderWidth: 2, borderColor: GOLD, shadowColor: GOLD, shadowOpacity: 0.45, shadowRadius: 24, elevation: 16 },
+  launchLogo: { width: "100%", height: "100%" },
+  launchBrand: { color: "#FFFFFF", fontSize: 30, fontWeight: "900", letterSpacing: 2 },
+  launchTagline: { color: "#C7D0DC", fontSize: 10, letterSpacing: 2, marginTop: 8 },
+  launchProgressTrack: { width: 116, height: 2, backgroundColor: "#FFFFFF22", borderRadius: 2, overflow: "hidden", marginTop: 22 },
+  launchProgressFill: { width: "65%", height: 2, backgroundColor: GOLD, borderRadius: 2, alignSelf: "center" },
+  launchFooter: { position: "absolute", bottom: 28, color: "#6F8299", fontSize: 9, letterSpacing: 2 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: NAVY },
   content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 22, paddingVertical: 30 },
   brand: { alignItems: "center", marginBottom: 28 },
-  brandTitle: { color: "#FFFFFF", fontSize: 34, fontWeight: "900", letterSpacing: 1.2 },
+  brandLogo: { width: 180, height: 92 },
   gold: { color: GOLD },
   tagline: { color: "#B6C0CD", fontSize: 10, letterSpacing: 2, marginTop: 7 },
   panel: { backgroundColor: PANEL, borderWidth: 1, borderColor: "#D4AF5740", borderRadius: 22, padding: 22 },
