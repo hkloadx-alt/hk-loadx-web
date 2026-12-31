@@ -20,7 +20,7 @@ export default function CompanyAccountStatusEditor({
     const nextStatus = isActive ? "inactive" : "active";
 
     const confirmed = window.confirm(
-      `Are you sure you want to mark this company as ${nextStatus}?`
+      `Are you sure you want to mark this Shipper as ${nextStatus}?`
     );
 
     if (!confirmed) return;
