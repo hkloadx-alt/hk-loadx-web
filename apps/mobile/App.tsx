@@ -41,7 +41,8 @@ type AdminProof = { load_id: string; delivery_photo_path: string; receipt_docume
 type AdminPayoutLoad = { id: string; pickup_city: string; drop_city: string; status: string; final_company_rate: number; final_transporter_rate: number; company_advance_percent: number; payee_type: string | null; assigned_to: string | null; assigned_transporter_id: string | null; assigned_transporter_vehicle_id: string | null };
 type AdminMoneyMovement = { id: string; load_id: string; amount: number; payment_direction: string; payment_type: string; status: string; payment_stage: string | null; payment_method: string | null; transaction_reference: string | null; created_at: string };
 type AdminPayment = { id: string; load_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; receipt_document_path: string | null; payment_stage: string | null; created_at: string };
-type CompanyProfile = { id: string; company_name: string; verification_status: string; account_status: string };
+type CompanyProfile = { id: string; company_name: string; gstin: string | null; verification_status: string; account_status: string };
+type CompanyKycDocument = { id: string; document_type: string; storage_path: string; verification_status: string; rejection_reason: string | null; created_at: string };
 type CompanyLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; final_company_rate: number | null; company_advance_percent: number; rate_negotiation_status: string | null; negotiation_rounds: number; created_at: string };
 type CompanyInsurance = { load_id: string; insurer_name: string; policy_number: string; invoice_value: number; insured_value: number; policy_start_date: string; policy_expiry_date: string; theft_cover: boolean; policy_document_path: string; verification_status: string; admin_note: string | null };
 type CompanyPayment = { id: string; load_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; status: string; payment_stage: string | null; admin_note: string | null; paid_at: string | null; created_at: string };
@@ -257,6 +258,8 @@ export default function App() {
   const [companyProfile, setCompanyProfile] = useState<CompanyProfile | null>(null);
   const [companyLoads, setCompanyLoads] = useState<CompanyLoad[]>([]);
   const [companyInsuranceDocs, setCompanyInsuranceDocs] = useState<CompanyInsurance[]>([]);
+  const [companyKycDocs, setCompanyKycDocs] = useState<CompanyKycDocument[]>([]);
+  const [companyKycUploading, setCompanyKycUploading] = useState<string | null>(null);
   const [selectedInsuranceLoadId, setSelectedInsuranceLoadId] = useState<string | null>(null);
   const [insuranceInsurer, setInsuranceInsurer] = useState("");
   const [insurancePolicyNumber, setInsurancePolicyNumber] = useState("");
@@ -830,13 +833,14 @@ export default function App() {
     setMessage("");
     const { data: profile, error: profileError } = await supabase
       .from("companies")
-      .select("id,company_name,verification_status,account_status")
+      .select("id,company_name,gstin,verification_status,account_status")
       .eq("user_id", session?.user.id ?? "")
       .maybeSingle();
     if (profileError || !profile) {
       setCompanyProfile(null);
       setCompanyLoads([]);
       setCompanyInsuranceDocs([]);
+      setCompanyKycDocs([]);
       setCompanyPayments([]);
       setCompanyDeliveryProofs([]);
       setCompanyInvoices([]);
@@ -845,13 +849,17 @@ export default function App() {
       return;
     }
     setCompanyProfile(profile as CompanyProfile);
-    const [loadsResult, insuranceResult, paymentsResult, proofsResult, invoicesResult] = await Promise.all([
+    const [loadsResult, insuranceResult, kycResult, paymentsResult, proofsResult, invoicesResult] = await Promise.all([
       supabase.from("loads")
         .select("id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,final_company_rate,company_advance_percent,rate_negotiation_status,negotiation_rounds,created_at")
         .eq("company_id", profile.id)
         .order("created_at", { ascending: false }),
       supabase.from("load_insurance_documents")
         .select("load_id,insurer_name,policy_number,invoice_value,insured_value,policy_start_date,policy_expiry_date,theft_cover,policy_document_path,verification_status,admin_note")
+        .eq("company_id", profile.id)
+        .order("created_at", { ascending: false }),
+      supabase.from("company_kyc_documents")
+        .select("id,document_type,storage_path,verification_status,rejection_reason,created_at")
         .eq("company_id", profile.id)
         .order("created_at", { ascending: false }),
       supabase.from("payments")
@@ -865,13 +873,63 @@ export default function App() {
       supabase.rpc("get_my_company_invoices"),
     ]);
     if (loadsResult.error) setMessage("Your transport requests could not be loaded. Please refresh.");
-    if (insuranceResult.error || paymentsResult.error || proofsResult.error || invoicesResult.error) setMessage("Some insurance, payment or invoice records could not be loaded. Please refresh.");
+    if (insuranceResult.error || kycResult.error || paymentsResult.error || proofsResult.error || invoicesResult.error) setMessage("Some KYC, insurance, payment or invoice records could not be loaded. Please refresh.");
     setCompanyLoads((loadsResult.data ?? []) as CompanyLoad[]);
     setCompanyInsuranceDocs((insuranceResult.data ?? []) as CompanyInsurance[]);
+    setCompanyKycDocs((kycResult.data ?? []) as CompanyKycDocument[]);
     setCompanyPayments((paymentsResult.data ?? []) as CompanyPayment[]);
     setCompanyDeliveryProofs((proofsResult.data ?? []) as CompanyDeliveryProof[]);
     setCompanyInvoices((invoicesResult.data ?? []) as CompanyInvoice[]);
     setCompanyLoading(false);
+  }
+
+  async function uploadCompanyKycDocument(documentType: string) {
+    if (!companyProfile || !session?.user.id) return;
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ["application/pdf", "image/jpeg", "image/png"],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const asset = result.assets[0];
+    if (!asset.size || asset.size <= 0 || asset.size > 10 * 1024 * 1024 ||
+        !["application/pdf", "image/jpeg", "image/png"].includes(asset.mimeType || "")) {
+      setMessage("Choose a non-empty PDF, JPG or PNG KYC document up to 10 MB.");
+      return;
+    }
+    setCompanyKycUploading(documentType);
+    setMessage("");
+    const safeName = asset.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
+    const path = session.user.id + "/company-kyc/" + Date.now() + "-" + safeName;
+    try {
+      const blob = await (await fetch(asset.uri)).blob();
+      const { error: uploadError } = await supabase.storage.from("hkloadx-private-documents")
+        .upload(path, blob, { contentType: asset.mimeType || "application/pdf", upsert: false });
+      if (uploadError) { setMessage("Company KYC document upload failed."); return; }
+      const { error } = await supabase.from("company_kyc_documents").insert({
+        company_id: companyProfile.id,
+        document_type: documentType,
+        storage_path: path,
+        document_number: null,
+        expires_on: null,
+        verification_status: "pending",
+        rejection_reason: null,
+        reviewed_by: null,
+        reviewed_at: null,
+      });
+      if (error) {
+        await supabase.storage.from("hkloadx-private-documents").remove([path]);
+        setMessage(error.message || "Company KYC register is not ready. Contact Admin if this continues.");
+      } else {
+        setMessage("Company KYC document submitted for Admin verification.");
+        await loadCompanyWorkspace();
+      }
+    } catch {
+      await supabase.storage.from("hkloadx-private-documents").remove([path]);
+      setMessage("Company KYC upload failed. Check your connection and try again.");
+    } finally {
+      setCompanyKycUploading(null);
+    }
   }
 
   function openCompanyPaymentForm(load: CompanyLoad) {
@@ -1773,7 +1831,7 @@ export default function App() {
 
   useEffect(() => {
     if (role === "company") void loadCompanyWorkspace();
-    else { setCompanyProfile(null); setCompanyLoads([]); setCompanyInsuranceDocs([]); setCompanyPayments([]); setCompanyDeliveryProofs([]); setCompanyInvoices([]); setSelectedInsuranceLoadId(null); setSelectedPaymentLoadId(null); }
+    else { setCompanyProfile(null); setCompanyLoads([]); setCompanyInsuranceDocs([]); setCompanyKycDocs([]); setCompanyPayments([]); setCompanyDeliveryProofs([]); setCompanyInvoices([]); setSelectedInsuranceLoadId(null); setSelectedPaymentLoadId(null); }
   }, [role, session?.user.id]);
 
   useEffect(() => {
@@ -2148,6 +2206,33 @@ export default function App() {
                       <Text style={styles.loadMeta}>Account: {companyProfile.account_status.toUpperCase()}</Text>
                     </View>
                   ) : null}
+                  <Text style={styles.sectionHeading}>Company KYC Documents</Text>
+                  {([
+                    ["company_pan", "Company PAN"],
+                    ["gst_certificate", "GST Certificate"],
+                    ["business_registration", "Business Registration / Udyam"],
+                    ["address_proof", "Business Address Proof"],
+                    ["owner_identity", "Owner Identity Proof"],
+                  ] as const).filter(([kind]) => kind !== "gst_certificate" || !!companyProfile?.gstin).map(([kind, label]) => {
+                    const latest = companyKycDocs.find((doc) => doc.document_type === kind);
+                    return (
+                      <View key={kind} style={styles.kycRow}>
+                        <View style={styles.kycCopy}>
+                          <Text style={styles.kycTitle}>{label}</Text>
+                          <Text style={styles.loadMeta}>{latest?.verification_status.toUpperCase() || "NOT SUBMITTED"}</Text>
+                          {latest?.rejection_reason ? <Text style={styles.kycRejected}>Reason: {latest.rejection_reason}</Text> : null}
+                          {!latest || latest.verification_status === "rejected" ? (
+                            <TouchableOpacity style={styles.secondaryButton} onPress={() => uploadCompanyKycDocument(kind)} disabled={companyKycUploading === kind}>
+                              <Text style={styles.secondaryText}>{companyKycUploading === kind ? "Uploading..." : latest ? "Re-upload Document" : "Upload Document"}</Text>
+                            </TouchableOpacity>
+                          ) : null}
+                        </View>
+                        <View style={[styles.kycStatus, latest?.verification_status === "approved" ? styles.kycApproved : latest?.verification_status === "rejected" ? styles.kycRejectedPill : styles.kycPending]}>
+                          <Text style={styles.kycStatusText}>{latest?.verification_status === "approved" ? "Verified" : latest?.verification_status === "rejected" ? "Re-upload" : latest ? "In review" : "Required"}</Text>
+                        </View>
+                      </View>
+                    );
+                  })}
                   {companyProfile && (companyProfile.verification_status !== "approved" || companyProfile.account_status !== "active") ? (
                     <Text style={styles.emptyState}>Your Company account is awaiting Admin approval and activation. You can view existing requests, but new load requests are available after approval.</Text>
                   ) : null}
