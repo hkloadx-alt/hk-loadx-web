@@ -46,6 +46,8 @@ as $function$
   join public.loads l on l.id = s.load_id
   left join public.trip_live_locations loc on loc.trip_id = s.id
   where s.status = 'active'
+    and s.location_permission_confirmed_at is not null
+    and length(trim(coalesce(s.location_consent_version, ''))) > 0
     and (select auth.uid()) is not null
     and (
       public.is_hkloadx_admin()
