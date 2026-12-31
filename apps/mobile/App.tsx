@@ -16,7 +16,7 @@ import {
   View,
 } from "react-native";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "./src/lib/supabase";
+import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 
 type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pending";
 
@@ -210,6 +210,10 @@ export default function App() {
 
   async function signIn() {
     setMessage("");
+    if (!isSupabaseConfigured) {
+      setMessage("Animation preview only. Add the Supabase public URL and anon key to enable sign-in.");
+      return;
+    }
     if (!email.trim() || !password) { setMessage("Enter your registered email and password."); return; }
     setSubmitting(true);
     const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
@@ -539,7 +543,7 @@ export default function App() {
               <TouchableOpacity style={[styles.primaryButton, submitting && styles.disabled]} onPress={signIn} disabled={submitting}>
                 {submitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SECURE LOGIN</Text>}
               </TouchableOpacity>
-              <Text style={styles.note}>New customer? Use Quick Load Connect on hkloadx.com to submit a load request.</Text>
+              <Text style={styles.note}>{isSupabaseConfigured ? "New customer? Use Quick Load Connect on hkloadx.com to submit a load request." : "Preview build: secure login is disabled until the Supabase build settings are configured."}</Text>
             </View>
           )}
           <Text style={styles.footer}>HK LOADX • Secure Transport Network • India</Text>
