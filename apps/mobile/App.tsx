@@ -2159,12 +2159,20 @@ export default function App() {
     setLoadActionId(loadId);
     setMessage("");
     try {
-      const permission = await Location.requestForegroundPermissionsAsync();
+      let permission = await Location.getForegroundPermissionsAsync();
       if (permission.status !== "granted") {
-        setMessage("Location permission is required to start and share the trip.");
+        permission = await Location.requestForegroundPermissionsAsync();
+      }
+      if (permission.status !== "granted") {
+        setMessage("Location permission is required to start and share the trip. Enable it in Android Settings or retry.");
         return;
       }
-      try { await Location.requestBackgroundPermissionsAsync(); } catch {}
+      try {
+        const backgroundPermission = await Location.getBackgroundPermissionsAsync();
+        if (backgroundPermission.status !== "granted") {
+          await Location.requestBackgroundPermissionsAsync();
+        }
+      } catch {}
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const { data: tripId, error } = await supabase.rpc("driver_start_trip_with_location_consent", {
         p_load_id: loadId,
