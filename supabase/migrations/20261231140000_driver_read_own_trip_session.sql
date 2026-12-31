@@ -31,7 +31,9 @@ as $function$
   select s.id, s.load_id, s.status
   from public.trip_sessions s
   join public.drivers d on d.id = s.driver_id
+  join public.profiles p on p.id = d.user_id
   where d.user_id = (select auth.uid())
+    and p.role = 'driver'
     and d.verification_status = 'approved'
     and d.account_status = 'active'
     and s.status = 'active'
