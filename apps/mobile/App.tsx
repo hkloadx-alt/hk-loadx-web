@@ -25,6 +25,7 @@ import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 
 type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pending";
 
+type LiveTripLocation = { trip_id: string; load_id: string; pickup_city: string; drop_city: string; trip_status: string; trip_started_at: string; latitude: number | null; longitude: number | null; accuracy_m: number | null; speed_mps: number | null; heading_degrees: number | null; location_captured_at: string | null; location_received_at: string | null; location_status: string };
 type ExecutiveLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; created_at: string };
 type AdminExecutive = { id: string; full_name: string | null };
 type ExecutivePermissionRow = { executive_id: string; can_manage_loads: boolean; can_manage_drivers: boolean; can_verify_drivers: boolean; can_manage_routes: boolean; can_manage_companies: boolean; can_manage_rates: boolean; can_manage_payments: boolean; can_manage_invoices: boolean; can_view_live_tracking: boolean };
@@ -224,6 +225,9 @@ export default function App() {
   const [podSubmitting, setPodSubmitting] = useState(false);
   const [loadsLoading, setLoadsLoading] = useState(false);
   const [loadActionId, setLoadActionId] = useState<string | null>(null);
+  const [companyLiveLocations, setCompanyLiveLocations] = useState<LiveTripLocation[]>([]);
+  const [adminLiveLocations, setAdminLiveLocations] = useState<LiveTripLocation[]>([]);
+  const [executiveLiveLocations, setExecutiveLiveLocations] = useState<LiveTripLocation[]>([]);
   const [executiveLoads, setExecutiveLoads] = useState<ExecutiveLoad[]>([]);
   const [executiveLoading, setExecutiveLoading] = useState(false);
   const [executivePermissions, setExecutivePermissions] = useState<Record<string, boolean>>({});
@@ -415,6 +419,19 @@ export default function App() {
     setSession(null);
     setPassword("");
     setSubmitting(false);
+  }
+
+  async function loadAuthorizedLiveLocations(setter: (rows: LiveTripLocation[]) => void) {
+    const { data, error } = await supabase.rpc("get_authorized_live_trip_locations");
+    if (!error) setter((data ?? []) as LiveTripLocation[]);
+  }
+
+  function openTripMap(location: LiveTripLocation) {
+    if (location.latitude === null || location.longitude === null) {
+      setMessage("No GPS point is available for this trip yet.");
+      return;
+    }
+    void Linking.openURL("https://www.google.com/maps?q=" + location.latitude + "," + location.longitude);
   }
 
   async function loadExecutiveWorkspace() {
@@ -1996,6 +2013,33 @@ export default function App() {
   }, [role, driverTripSession?.id]);
 
   useEffect(() => {
+    if (role === "company") {
+      void loadAuthorizedLiveLocations(setCompanyLiveLocations);
+      const timer = setInterval(() => void loadAuthorizedLiveLocations(setCompanyLiveLocations), 15000);
+      return () => clearInterval(timer);
+    }
+    setCompanyLiveLocations([]);
+  }, [role, session?.user.id]);
+
+  useEffect(() => {
+    if (role === "admin") {
+      void loadAuthorizedLiveLocations(setAdminLiveLocations);
+      const timer = setInterval(() => void loadAuthorizedLiveLocations(setAdminLiveLocations), 15000);
+      return () => clearInterval(timer);
+    }
+    setAdminLiveLocations([]);
+  }, [role, session?.user.id]);
+
+  useEffect(() => {
+    if (role === "executive" && executivePermissions.can_view_live_tracking) {
+      void loadAuthorizedLiveLocations(setExecutiveLiveLocations);
+      const timer = setInterval(() => void loadAuthorizedLiveLocations(setExecutiveLiveLocations), 15000);
+      return () => clearInterval(timer);
+    }
+    setExecutiveLiveLocations([]);
+  }, [role, executivePermissions.can_view_live_tracking, session?.user.id]);
+
+  useEffect(() => {
     if (role === "executive") void loadExecutiveWorkspace();
     else { setExecutiveLoads([]); setExecutivePermissions({}); }
   }, [role]);
@@ -2057,6 +2101,19 @@ export default function App() {
                       ))}
                     </View>
                   )}
+                  {executivePermissions.can_view_live_tracking ? (
+                    <>
+                      <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Live Trip Tracking ({executiveLiveLocations.length})</Text>
+                      {executiveLiveLocations.map((location) => (
+                        <View key={location.trip_id} style={styles.loadCard}>
+                          <Text style={styles.loadRoute}>{location.pickup_city} → {location.drop_city}</Text>
+                          <Text style={styles.loadMeta}>Tracking: {location.location_status.toUpperCase()} • Trip: {location.trip_status.toUpperCase()}</Text>
+                          <Text style={styles.loadMeta}>Last GPS: {location.location_captured_at ? new Date(location.location_captured_at).toLocaleTimeString("en-IN") : "Waiting for GPS"}</Text>
+                          {location.latitude !== null && location.longitude !== null ? <TouchableOpacity style={styles.secondaryButton} onPress={() => openTripMap(location)}><Text style={styles.secondaryText}>Open Live Map</Text></TouchableOpacity> : null}
+                        </View>
+                      ))}
+                    </>
+                  ) : null}
                   {executivePermissions.manage_loads ? (
                     <>
                       <Text style={[styles.sectionHeading, { marginTop: 16 }]}>My Assigned Orders ({executiveLoads.length})</Text>
@@ -2279,6 +2336,15 @@ export default function App() {
                         <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === doc.id} onPress={() => reviewTransporterKycDocument(doc.id, "approve")}><Text style={styles.acceptText}>Approve</Text></TouchableOpacity>
                         <TouchableOpacity style={styles.rejectButton} disabled={adminActionId === doc.id} onPress={() => reviewTransporterKycDocument(doc.id, "reject")}><Text style={styles.rejectText}>Reject</Text></TouchableOpacity>
                       </View>
+                    </View>
+                  ))}
+                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Live Trip Tracking ({adminLiveLocations.length})</Text>
+                  {adminLiveLocations.length === 0 ? <Text style={styles.emptyState}>No active trips are sharing GPS right now.</Text> : adminLiveLocations.map((location) => (
+                    <View key={location.trip_id} style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>{location.pickup_city} → {location.drop_city}</Text>
+                      <Text style={styles.loadMeta}>Order: {location.load_id.slice(0, 8).toUpperCase()} • {location.location_status.toUpperCase()}</Text>
+                      <Text style={styles.loadMeta}>Last GPS: {location.location_captured_at ? new Date(location.location_captured_at).toLocaleTimeString("en-IN") : "Waiting for GPS"}</Text>
+                      {location.latitude !== null && location.longitude !== null ? <TouchableOpacity style={styles.secondaryButton} onPress={() => openTripMap(location)}><Text style={styles.secondaryText}>Open Live Map</Text></TouchableOpacity> : null}
                     </View>
                   ))}
                   <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Insurance Verification ({adminInsurances.length})</Text>
@@ -2597,6 +2663,15 @@ export default function App() {
                       <TouchableOpacity style={styles.rejectButton} onPress={() => setSelectedPaymentLoadId(null)}><Text style={styles.rejectText}>Cancel</Text></TouchableOpacity>
                     </View>
                   ) : null}
+                  <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Live Trip Tracking ({companyLiveLocations.length})</Text>
+                  {companyLiveLocations.length === 0 ? <Text style={styles.emptyState}>No active trips for your Company orders.</Text> : companyLiveLocations.map((location) => (
+                    <View key={location.trip_id} style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>{location.pickup_city} → {location.drop_city}</Text>
+                      <Text style={styles.loadMeta}>Order: {location.load_id.slice(0, 8).toUpperCase()} • {location.location_status.toUpperCase()}</Text>
+                      <Text style={styles.loadMeta}>Last GPS: {location.location_captured_at ? new Date(location.location_captured_at).toLocaleTimeString("en-IN") : "Waiting for GPS"}</Text>
+                      {location.latitude !== null && location.longitude !== null ? <TouchableOpacity style={styles.secondaryButton} onPress={() => openTripMap(location)}><Text style={styles.secondaryText}>Open Live Map</Text></TouchableOpacity> : null}
+                    </View>
+                  ))}
                   <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Payment History ({companyPayments.length})</Text>
                   {companyPayments.length === 0 ? <Text style={styles.emptyState}>No company payments recorded yet.</Text> : companyPayments.map((payment) => (
                     <View key={payment.id} style={styles.loadCard}>
