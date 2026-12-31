@@ -46,7 +46,7 @@ export default async function TransporterDashboard() {
     );
   }
 
-  const [{ data: vehicles }, { data: links }, { data: driverInvites }] = await Promise.all([
+  const [{ data: vehicles }, { data: links }, { data: driverInvites, error: driverInvitesError }] = await Promise.all([
     supabase.from("transporter_vehicles")
       .select("id, vehicle_type, registration_number, capacity_tonnes, verification_status, availability, assigned_driver_id")
       .eq("transporter_id", transporter.id)
@@ -164,10 +164,20 @@ export default async function TransporterDashboard() {
           <TransporterDriverInviteForm enabled={transporter.verification_status === "approved" && transporter.account_status === "active"} />
         </section>
 
-        <TransporterDriverInviteHistory
-          invites={driverInvites || []}
-          enabled={transporter.verification_status === "approved" && transporter.account_status === "active"}
-        />
+        {driverInvitesError ? (
+          <section className="mt-6 rounded-2xl border border-amber-700/60 bg-[#10233b] p-6" aria-live="polite">
+            <h3 className="text-xl font-bold text-amber-200">Driver Invitation History temporarily unavailable</h3>
+            <p className="mt-2 text-sm text-slate-300">
+              The invitation-history database update is not available yet. Existing fleet and Driver records remain accessible.
+              Please contact HK LOADX Admin before trying to reissue an invitation.
+            </p>
+          </section>
+        ) : (
+          <TransporterDriverInviteHistory
+            invites={driverInvites || []}
+            enabled={transporter.verification_status === "approved" && transporter.account_status === "active"}
+          />
+        )}
 
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
           <h3 className="text-xl font-bold">My Drivers</h3>
