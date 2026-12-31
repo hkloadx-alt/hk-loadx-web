@@ -42,7 +42,7 @@ export async function createTransportOrder(formData: FormData) {
     return { success: false, message: "Pickup and destination are required." };
   }
 
-  const { error } = await supabase.from("loads").insert({
+  const { data: createdLoad, error } = await supabase.from("loads").insert({
     created_by: user.id,
     company_id: company.id,
     pickup_city: pickupCity,
@@ -54,14 +54,14 @@ export async function createTransportOrder(formData: FormData) {
     status: "pending",
     company_rate: null,
     assigned_to: null,
-  });
+  }).select("id").single();
 
   if (error) {
     return { success: false, message: error.message };
   }
 
   revalidatePath("/company");
-  return { success: true, message: "Transport order submitted successfully." };
+  return { success: true, loadId: createdLoad?.id || "", message: "Transport order submitted successfully." };
 }
 
 export async function companyRespondToRate(
