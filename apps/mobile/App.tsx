@@ -139,7 +139,7 @@ const roleCopy: Record<Role, { title: string; subtitle: string; features: string
   company: { title: "Shipper Portal", subtitle: "Manage your goods movement requests and payments.", features: ["Request a Load", "Track Orders", "Insurance & Documents", "Payments & Receipts"] },
   transporter: { title: "Transporter Portal", subtitle: "Manage your own fleet and assigned orders.", features: ["Assigned Orders", "My Drivers", "My Vehicles", "Payout History"] },
   driver: { title: "Driver Portal", subtitle: "View assigned trips and delivery tasks.", features: ["Assigned Loads", "Accept / Reject Trip", "Update Trip Status", "Upload Delivery Proof"] },
-  admin: { title: "Admin Operations", subtitle: "Manage orders, verification and settlements.", features: ["Load Review & Assignment", "Company / Fleet Verification", "Insurance & POD Review", "Payments & Payouts"] },
+  admin: { title: "Admin Operations", subtitle: "Manage orders, verification and settlements.", features: ["Load Review & Assignment", "Shipper / Fleet Verification", "Insurance & POD Review", "Payments & Payouts"] },
   executive: { title: "Executive Portal", subtitle: "Your authorized operations workspace.", features: ["Assigned Operations", "Order Monitoring", "Document Review"] },
   pending: { title: "Account Under Review", subtitle: "Your account is awaiting HK LOADX verification.", features: ["Account status", "Contact HK LOADX support"] },
 };
@@ -727,7 +727,7 @@ export default function App() {
 
   async function reviewCompanyKycDocument(documentId: string, action: "approve" | "reject") {
     if (action === "reject" && adminReviewNote.trim().length < 2) {
-      setMessage("Enter a rejection reason before rejecting a Company KYC document.");
+      setMessage("Enter a rejection reason before rejecting a Shipper KYC document.");
       return;
     }
     const { error } = await supabase.from("company_kyc_documents").update({
@@ -736,10 +736,10 @@ export default function App() {
       reviewed_by: session?.user.id,
       reviewed_at: new Date().toISOString(),
     }).eq("id", documentId).eq("verification_status", "pending");
-    if (error) setMessage(error.message || "Company KYC review failed.");
+    if (error) setMessage(error.message || "Shipper KYC review failed.");
     else {
       setAdminReviewNote("");
-      setMessage("Company KYC document " + (action === "approve" ? "approved." : "rejected."));
+      setMessage("Shipper KYC document " + (action === "approve" ? "approved." : "rejected."));
       await loadAdminWorkspace();
     }
   }
@@ -752,7 +752,7 @@ export default function App() {
       const docs = adminCompanyKycAllDocs.filter((item) => item.company_id === accountId);
       const required = ["company_pan", "business_registration", "address_proof", "owner_identity", ...(company.gstin ? ["gst_certificate"] : [])];
       const missing = required.filter((type) => docs.find((doc) => doc.document_type === type)?.verification_status !== "approved");
-      if (missing.length) { setMessage("Company approval blocked. Missing verified documents: " + missing.join(", ").replaceAll("_", " ")); return; }
+      if (missing.length) { setMessage("Shipper approval blocked. Missing verified documents: " + missing.join(", ").replaceAll("_", " ")); return; }
       setAdminActionId(accountId);
       const result = await supabase.from("companies").update({ verification_status: "approved", account_status: "active" }).eq("id", accountId);
       error = result.error;
@@ -957,7 +957,7 @@ export default function App() {
       return;
     }
     if (!Number.isFinite(rate) || rate <= 0 || rate >= Number(load.final_company_rate)) {
-      setMessage("Driver payout rate must be positive and below the final Company rate.");
+      setMessage("Driver payout rate must be positive and below the final Shipper rate.");
       return;
     }
     const insurance = adminInsuranceStatuses.find((item) => item.load_id === loadId);
@@ -1071,7 +1071,7 @@ export default function App() {
       setCompanyPayments([]);
       setCompanyDeliveryProofs([]);
       setCompanyInvoices([]);
-      if (profileError) setMessage("Unable to load your Company account. Please refresh or contact Admin.");
+      if (profileError) setMessage("Unable to load your Shipper account. Please refresh or contact Admin.");
       setCompanyLoading(false);
       return;
     }
@@ -1100,7 +1100,7 @@ export default function App() {
       supabase.rpc("get_my_company_invoices"),
     ]);
     if (loadsResult.error) setMessage("Your transport requests could not be loaded. Please refresh.");
-    if (kycResult.error?.code === "42P01") setMessage("Company KYC register is awaiting Admin database activation. Other Company functions remain available.");
+    if (kycResult.error?.code === "42P01") setMessage("Shipper KYC register is awaiting Admin database activation. Other Company functions remain available.");
     else if (insuranceResult.error || kycResult.error || paymentsResult.error || proofsResult.error || invoicesResult.error) setMessage("Some KYC, insurance, payment or invoice records could not be loaded. Please refresh.");
     setCompanyLoads((loadsResult.data ?? []) as CompanyLoad[]);
     setCompanyInsuranceDocs((insuranceResult.data ?? []) as CompanyInsurance[]);
@@ -1133,7 +1133,7 @@ export default function App() {
       const blob = await (await fetch(asset.uri)).blob();
       const { error: uploadError } = await supabase.storage.from("hkloadx-private-documents")
         .upload(path, blob, { contentType: asset.mimeType || "application/pdf", upsert: false });
-      if (uploadError) { setMessage("Company KYC document upload failed."); return; }
+      if (uploadError) { setMessage("Shipper KYC document upload failed."); return; }
       const { error } = await supabase.from("company_kyc_documents").insert({
         company_id: companyProfile.id,
         document_type: documentType,
@@ -1147,14 +1147,14 @@ export default function App() {
       });
       if (error) {
         await supabase.storage.from("hkloadx-private-documents").remove([path]);
-        setMessage(error.message || "Company KYC register is not ready. Contact Admin if this continues.");
+        setMessage(error.message || "Shipper KYC register is not ready. Contact Admin if this continues.");
       } else {
-        setMessage("Company KYC document submitted for Admin verification.");
+        setMessage("Shipper KYC document submitted for Admin verification.");
         await loadCompanyWorkspace();
       }
     } catch {
       await supabase.storage.from("hkloadx-private-documents").remove([path]);
-      setMessage("Company KYC upload failed. Check your connection and try again.");
+      setMessage("Shipper KYC upload failed. Check your connection and try again.");
     } finally {
       setCompanyKycUploading(null);
     }
@@ -1394,7 +1394,7 @@ export default function App() {
 
   async function submitCompanyLoad() {
     if (!companyProfile || companyProfile.verification_status !== "approved" || companyProfile.account_status !== "active") {
-      setMessage("Your Company account must be approved and active before submitting a load.");
+      setMessage("Your Shipper account must be approved and active before submitting a load.");
       return;
     }
     if (!pickupCity.trim() || !dropCity.trim()) {
@@ -2070,7 +2070,7 @@ export default function App() {
             pausesUpdatesAutomatically: false,
             foregroundService: {
               notificationTitle: "HK LOADX trip tracking active",
-              notificationBody: "Sharing location with HK LOADX Admin and the Company linked to this order.",
+              notificationBody: "Sharing location with HK LOADX Admin and the Shipper linked to this order.",
             },
           });
         }
@@ -2110,7 +2110,7 @@ export default function App() {
   function confirmStartDriverTrip(loadId: string) {
     Alert.alert(
       "Share live trip location?",
-      "When you start this trip, your live location will be shared only with HK LOADX Admin and the Company linked to this order until delivery proof is verified. Location access is used only during the active trip.",
+      "When you start this trip, your live location will be shared only with HK LOADX Admin and the Shipper linked to this order until delivery proof is verified. Location access is used only during the active trip.",
       [
         { text: "Cancel", style: "cancel" },
         { text: "Agree & Start", onPress: () => { void startDriverTrip(loadId); } },
@@ -2139,7 +2139,7 @@ export default function App() {
       } else {
         await syncTripLocationBatch(tripId as string, position);
         await AsyncStorage.setItem(ACTIVE_TRIP_STORAGE_KEY, tripId as string);
-        setMessage("Trip started. Live location sharing is active for HK LOADX Admin and the relevant Company only.");
+        setMessage("Trip started. Live location sharing is active for HK LOADX Admin and the relevant Shipper only.");
         await loadDriverLoads();
       }
     } catch {
@@ -2330,12 +2330,12 @@ export default function App() {
                       ) : null}
                       {load.rate_negotiation_status === "company_offered" && Number(load.company_offer_rate) > 0 ? (
                         <>
-                          <Text style={styles.loadMeta}>Company counter-offer: ₹{Number(load.company_offer_rate).toLocaleString("en-IN")}</Text>
+                          <Text style={styles.loadMeta}>Shipper counter-offer: ₹{Number(load.company_offer_rate).toLocaleString("en-IN")}</Text>
                           <Text style={styles.label}>YOUR COUNTER RATE (₹)</Text>
                           <TextInput style={styles.input} value={adminRateInput} onChangeText={setAdminRateInput} placeholder="Enter counter amount" placeholderTextColor="#8290A3" keyboardType="decimal-pad" />
                           <View style={styles.loadActions}>
                             <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === load.id} onPress={() => runAdminRateAction(load.id, "accept")}>
-                              <Text style={styles.acceptText}>Accept Company Offer</Text>
+                              <Text style={styles.acceptText}>Accept Shipper Offer</Text>
                             </TouchableOpacity>
                             <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === load.id} onPress={() => runAdminRateAction(load.id, "counter")}>
                               <Text style={styles.acceptText}>Counter</Text>
@@ -2347,11 +2347,11 @@ export default function App() {
                         </>
                       ) : null}
                       {["quoted", "admin_countered"].includes(load.rate_negotiation_status) ? (
-                        <Text style={styles.loadMeta}>Company response pending • Current quote ₹{Number(load.company_rate || 0).toLocaleString("en-IN")}</Text>
+                        <Text style={styles.loadMeta}>Shipper response pending • Current quote ₹{Number(load.company_rate || 0).toLocaleString("en-IN")}</Text>
                       ) : null}
                       {load.rate_negotiation_status === "agreed" ? (
                         <>
-                          <Text style={styles.loadMeta}>Company rate agreed • Insurance: {adminInsuranceStatuses.some((doc) => doc.load_id === load.id) ? "VERIFIED" : "NOT VERIFIED"}</Text>
+                          <Text style={styles.loadMeta}>Shipper rate agreed • Insurance: {adminInsuranceStatuses.some((doc) => doc.load_id === load.id) ? "VERIFIED" : "NOT VERIFIED"}</Text>
                           {adminInsuranceStatuses.some((doc) => doc.load_id === load.id) ? (
                             <>
                               <Text style={styles.label}>ASSIGN TO INDEPENDENT DRIVER</Text>
@@ -2371,7 +2371,7 @@ export default function App() {
                                     </TouchableOpacity>
                                   ))}
                                   <Text style={styles.label}>DRIVER PAYOUT RATE (₹)</Text>
-                                  <TextInput style={styles.input} value={adminDriverPayoutRates[load.id] || ""} onChangeText={(value) => setAdminDriverPayoutRates((current) => ({ ...current, [load.id]: value }))} placeholder="Must be below final company rate" placeholderTextColor="#8290A3" keyboardType="decimal-pad" />
+                                  <TextInput style={styles.input} value={adminDriverPayoutRates[load.id] || ""} onChangeText={(value) => setAdminDriverPayoutRates((current) => ({ ...current, [load.id]: value }))} placeholder="Must be below final Shipper rate" placeholderTextColor="#8290A3" keyboardType="decimal-pad" />
                                   <TouchableOpacity style={styles.secondaryButton} onPress={() => setAdminManualOverrides((current) => ({ ...current, [load.id]: !current[load.id] }))}>
                                     <Text style={styles.secondaryText}>Manual Compatible Override: {adminManualOverrides[load.id] ? "ON" : "OFF"}</Text>
                                   </TouchableOpacity>
@@ -2390,7 +2390,7 @@ export default function App() {
                               {adminTransporters.length > 0 ? (
                                 <>
                                   <Text style={styles.label}>TRANSPORTER PAYOUT RATE (₹)</Text>
-                                  <TextInput style={styles.input} value={adminTransporterRates[load.id] || ""} onChangeText={(value) => setAdminTransporterRates((current) => ({ ...current, [load.id]: value }))} placeholder="Must be below final company rate" placeholderTextColor="#8290A3" keyboardType="decimal-pad" />
+                                  <TextInput style={styles.input} value={adminTransporterRates[load.id] || ""} onChangeText={(value) => setAdminTransporterRates((current) => ({ ...current, [load.id]: value }))} placeholder="Must be below final Shipper rate" placeholderTextColor="#8290A3" keyboardType="decimal-pad" />
                                   <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === load.id} onPress={() => assignAdminLoadToTransporter(load.id)}>
                                     <Text style={styles.acceptText}>{adminActionId === load.id ? "Assigning..." : "ASSIGN TO TRANSPORTER"}</Text>
                                   </TouchableOpacity>
@@ -2450,9 +2450,9 @@ export default function App() {
                   <Text style={styles.loadMeta}>Accounts are activated only after the required KYC documents are verified.</Text>
                   {adminPendingCompanies.map((company) => (
                     <View key={company.id} style={styles.loadCard}>
-                      <Text style={styles.loadRoute}>Company • {company.company_name}</Text>
+                      <Text style={styles.loadRoute}>Shipper • {company.company_name}</Text>
                       <Text style={styles.loadMeta}>Status: {company.verification_status.toUpperCase()} • GSTIN: {company.gstin || "Not registered"}</Text>
-                      <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === company.id} onPress={() => approvePendingAccount("company", company.id)}><Text style={styles.acceptText}>Approve Company</Text></TouchableOpacity>
+                      <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === company.id} onPress={() => approvePendingAccount("company", company.id)}><Text style={styles.acceptText}>Approve Shipper</Text></TouchableOpacity>
                     </View>
                   ))}
                   {adminPendingTransporters.map((transporter) => (
@@ -2469,11 +2469,11 @@ export default function App() {
                       <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === driver.id} onPress={() => approvePendingAccount("driver", driver.id)}><Text style={styles.acceptText}>Approve Driver</Text></TouchableOpacity>
                     </View>
                   ))}
-                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Company KYC Review ({adminCompanyKycDocs.length})</Text>
+                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Shipper KYC Review ({adminCompanyKycDocs.length})</Text>
                   {adminCompanyKycDocs.map((doc) => (
                     <View key={doc.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>{doc.document_type.replaceAll("_", " ").toUpperCase()}</Text>
-                      <Text style={styles.loadMeta}>Company: {doc.company_id.slice(0, 8).toUpperCase()}</Text>
+                      <Text style={styles.loadMeta}>Shipper: {doc.company_id.slice(0, 8).toUpperCase()}</Text>
                       <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(doc.storage_path)}><Text style={styles.secondaryText}>Open KYC Document</Text></TouchableOpacity>
                       <View style={styles.loadActions}>
                         <TouchableOpacity style={styles.acceptButton} onPress={() => reviewCompanyKycDocument(doc.id, "approve")}><Text style={styles.acceptText}>Approve</Text></TouchableOpacity>
@@ -2586,7 +2586,7 @@ export default function App() {
                       <View key={load.id} style={styles.loadCard}>
                         <Text style={styles.loadRoute}>{load.pickup_city} → {load.drop_city}</Text>
                         <Text style={styles.loadMeta}>Payee: {(load.payee_type || "Not configured").toUpperCase()} • Order: {load.id.slice(0, 8).toUpperCase()}</Text>
-                        <Text style={styles.loadMeta}>Company paid: ₹{companyPaid.toLocaleString("en-IN")} / advance required ₹{advanceRequired.toLocaleString("en-IN")}</Text>
+                        <Text style={styles.loadMeta}>Shipper paid: ₹{companyPaid.toLocaleString("en-IN")} / advance required ₹{advanceRequired.toLocaleString("en-IN")}</Text>
                         <Text style={styles.loadMeta}>Final payout: ₹{Number(load.final_transporter_rate).toLocaleString("en-IN")} • Already paid: ₹{outgoingPaid.toLocaleString("en-IN")}</Text>
                         <Text style={styles.loadMeta}>Delivery proof: {proofVerified ? "VERIFIED" : "NOT VERIFIED"}</Text>
                         {canAdvance || canBalance || canFull ? (
@@ -2594,7 +2594,7 @@ export default function App() {
                             <Text style={styles.acceptText}>{outgoingPaid > 0 ? "Record Balance Payout" : proofVerified ? "Record Full Payout" : "Record Advance Payout"}</Text>
                           </TouchableOpacity>
                         ) : (
-                          <Text style={styles.emptyState}>{companyPaid < advanceRequired && outgoingPaid === 0 ? "Waiting for verified Company advance." : "Payout is blocked until the required advance / verified delivery proof is available."}</Text>
+                          <Text style={styles.emptyState}>{companyPaid < advanceRequired && outgoingPaid === 0 ? "Waiting for verified Shipper advance." : "Payout is blocked until the required advance / verified delivery proof is available."}</Text>
                         )}
                       </View>
                     );
@@ -2631,7 +2631,7 @@ export default function App() {
                       <TouchableOpacity style={styles.rejectButton} onPress={() => setSelectedAdminPayoutLoadId(null)}><Text style={styles.rejectText}>Cancel</Text></TouchableOpacity>
                     </View>
                   ) : null}
-                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Company Payment Review ({adminPayments.length})</Text>
+                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Shipper Payment Review ({adminPayments.length})</Text>
                   {adminPayments.map((payment) => (
                     <View key={payment.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>₹{Number(payment.amount).toLocaleString("en-IN")} • {payment.payment_stage || "Payment"}</Text>
@@ -2649,7 +2649,7 @@ export default function App() {
               ) : role === "company" ? (
                 <View style={styles.driverSection}>
                   <View style={styles.sectionHeadingRow}>
-                    <Text style={styles.sectionHeading}>Company Load Desk</Text>
+                    <Text style={styles.sectionHeading}>Shipper Load Desk</Text>
                     <TouchableOpacity onPress={loadCompanyWorkspace} disabled={companyLoading}>
                       <Text style={styles.refreshText}>{companyLoading ? "Loading..." : "Refresh"}</Text>
                     </TouchableOpacity>
@@ -2661,7 +2661,7 @@ export default function App() {
                       <Text style={styles.loadMeta}>Account: {companyProfile.account_status.toUpperCase()}</Text>
                     </View>
                   ) : null}
-                  <Text style={styles.sectionHeading}>Company KYC Documents</Text>
+                  <Text style={styles.sectionHeading}>Shipper KYC Documents</Text>
                   {([
                     ["company_pan", "Company PAN"],
                     ["gst_certificate", "GST Certificate"],
@@ -2689,7 +2689,7 @@ export default function App() {
                     );
                   })}
                   {companyProfile && (companyProfile.verification_status !== "approved" || companyProfile.account_status !== "active") ? (
-                    <Text style={styles.emptyState}>Your Company account is awaiting Admin approval and activation. You can view existing requests, but new load requests are available after approval.</Text>
+                    <Text style={styles.emptyState}>Your Shipper account is awaiting Admin approval and activation. You can view existing requests, but new load requests are available after approval.</Text>
                   ) : null}
                   {companyProfile?.verification_status === "approved" && companyProfile.account_status === "active" ? (
                     <View style={styles.loadCard}>
@@ -2754,7 +2754,7 @@ export default function App() {
                         companyPayments.some((payment) => payment.load_id === load.id && payment.status === "pending") ? (
                           <Text style={styles.loadMeta}>Payment receipt submitted • Awaiting Admin verification</Text>
                         ) : companyPayments.filter((payment) => payment.load_id === load.id && payment.status === "paid").reduce((sum, payment) => sum + Number(payment.amount), 0) >= Number(load.final_company_rate) ? (
-                          <Text style={styles.loadMeta}>Company payment completed</Text>
+                          <Text style={styles.loadMeta}>Shipper payment completed</Text>
                         ) : companyPayments.filter((payment) => payment.load_id === load.id && payment.status === "paid").reduce((sum, payment) => sum + Number(payment.amount), 0) > 0 && !companyDeliveryProofs.some((proof) => proof.load_id === load.id) ? (
                           <Text style={styles.loadMeta}>Advance recorded • Balance becomes available after verified delivery proof</Text>
                         ) : (
@@ -2801,7 +2801,7 @@ export default function App() {
                   ) : null}
                   {selectedPaymentLoadId ? (
                     <View style={styles.loadCard}>
-                      <Text style={styles.sectionHeading}>Submit Company Payment</Text>
+                      <Text style={styles.sectionHeading}>Submit Shipper Payment</Text>
                       <Text style={styles.loadMeta}>Order: {selectedPaymentLoadId.slice(0, 8).toUpperCase()} • Only HK LOADX official bank / UPI payment is accepted.</Text>
                       <Text style={styles.label}>PAYMENT STAGE</Text>
                       <View style={styles.loadActions}>
@@ -2832,7 +2832,7 @@ export default function App() {
                     </View>
                   ) : null}
                   <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Live Trip Tracking ({companyLiveLocations.length})</Text>
-                  {companyLiveLocations.length === 0 ? <Text style={styles.emptyState}>No active trips for your Company orders.</Text> : companyLiveLocations.map((location) => (
+                  {companyLiveLocations.length === 0 ? <Text style={styles.emptyState}>No active trips for your Shipper orders.</Text> : companyLiveLocations.map((location) => (
                     <View key={location.trip_id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>{location.pickup_city} → {location.drop_city}</Text>
                       <Text style={styles.loadMeta}>Order: {location.load_id.slice(0, 8).toUpperCase()} • {location.location_status.toUpperCase()}</Text>
@@ -2841,7 +2841,7 @@ export default function App() {
                     </View>
                   ))}
                   <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Payment History ({companyPayments.length})</Text>
-                  {companyPayments.length === 0 ? <Text style={styles.emptyState}>No company payments recorded yet.</Text> : companyPayments.map((payment) => (
+                  {companyPayments.length === 0 ? <Text style={styles.emptyState}>No Shipper payments recorded yet.</Text> : companyPayments.map((payment) => (
                     <View key={payment.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>₹{Number(payment.amount).toLocaleString("en-IN")} • {(payment.payment_stage || "payment").toUpperCase()}</Text>
                       <Text style={styles.loadMeta}>Status: {payment.status.toUpperCase()} • {payment.payment_method || "Method not recorded"}</Text>
