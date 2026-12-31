@@ -2016,13 +2016,18 @@ export default function App() {
       }
     }
     if (!tripWatchRef.current) {
-      tripWatchRef.current = await Location.watchPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-        timeInterval: 30000,
-        distanceInterval: 100,
-      }, (location) => {
-        void syncTripLocationBatch(tripId, location);
-      });
+      try {
+        tripWatchRef.current = await Location.watchPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+          timeInterval: 30000,
+          distanceInterval: 100,
+        }, (location) => {
+          void syncTripLocationBatch(tripId, location);
+        });
+      } catch {
+        setMessage("Live GPS could not start. Check Android location permission and retry.");
+        return;
+      }
     }
     setMessage("Background location permission was not granted. Live tracking will continue while the app is open.");
   }
