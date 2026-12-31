@@ -273,7 +273,6 @@ export default function App() {
   const [loadActionId, setLoadActionId] = useState<string | null>(null);
   const [companyLiveLocations, setCompanyLiveLocations] = useState<LiveTripLocation[]>([]);
   const [adminLiveLocations, setAdminLiveLocations] = useState<LiveTripLocation[]>([]);
-  const [executiveLiveLocations, setExecutiveLiveLocations] = useState<LiveTripLocation[]>([]);
   const [executiveLoads, setExecutiveLoads] = useState<ExecutiveLoad[]>([]);
   const [executiveLoading, setExecutiveLoading] = useState(false);
   const [executivePermissions, setExecutivePermissions] = useState<Record<string, boolean>>({});
@@ -2133,15 +2132,6 @@ export default function App() {
   }, [role, session?.user.id]);
 
   useEffect(() => {
-    if (role === "executive" && executivePermissions.can_view_live_tracking) {
-      void loadAuthorizedLiveLocations(setExecutiveLiveLocations);
-      const timer = setInterval(() => void loadAuthorizedLiveLocations(setExecutiveLiveLocations), 15000);
-      return () => clearInterval(timer);
-    }
-    setExecutiveLiveLocations([]);
-  }, [role, executivePermissions.can_view_live_tracking, session?.user.id]);
-
-  useEffect(() => {
     if (role === "executive") void loadExecutiveWorkspace();
     else { setExecutiveLoads([]); setExecutivePermissions({}); }
   }, [role]);
@@ -2203,19 +2193,6 @@ export default function App() {
                       ))}
                     </View>
                   )}
-                  {executivePermissions.can_view_live_tracking ? (
-                    <>
-                      <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Live Trip Tracking ({executiveLiveLocations.length})</Text>
-                      {executiveLiveLocations.map((location) => (
-                        <View key={location.trip_id} style={styles.loadCard}>
-                          <Text style={styles.loadRoute}>{location.pickup_city} → {location.drop_city}</Text>
-                          <Text style={styles.loadMeta}>Tracking: {location.location_status.toUpperCase()} • Trip: {location.trip_status.toUpperCase()}</Text>
-                          <Text style={styles.loadMeta}>Last GPS: {location.location_captured_at ? new Date(location.location_captured_at).toLocaleTimeString("en-IN") : "Waiting for GPS"}</Text>
-                          {location.latitude !== null && location.longitude !== null ? <TouchableOpacity style={styles.secondaryButton} onPress={() => openTripMap(location)}><Text style={styles.secondaryText}>Open Live Map</Text></TouchableOpacity> : null}
-                        </View>
-                      ))}
-                    </>
-                  ) : null}
                   {executivePermissions.manage_loads ? (
                     <>
                       <Text style={[styles.sectionHeading, { marginTop: 16 }]}>My Assigned Orders ({executiveLoads.length})</Text>
@@ -2489,7 +2466,6 @@ export default function App() {
                       ["can_manage_rates", "Manage Rates"],
                       ["can_manage_payments", "Manage Payments"],
                       ["can_manage_invoices", "Manage Invoices"],
-                      ["can_view_live_tracking", "View Live Tracking"],
                     ] as const;
                     return (
                       <View key={executive.id} style={styles.loadCard}>
