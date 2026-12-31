@@ -275,6 +275,8 @@ export default function App() {
   const [authScreen, setAuthScreen] = useState<"welcome" | "signin" | "signup">("signup");
   const [registrationLocationChoice, setRegistrationLocationChoice] = useState<"pending" | "allowed" | "skipped">("pending");
   const [registrationLocationBusy, setRegistrationLocationBusy] = useState(false);
+  const [locationSettingsBusy, setLocationSettingsBusy] = useState(false);
+  const [locationSettingsStatus, setLocationSettingsStatus] = useState<"unknown" | "enabled" | "disabled">("unknown");
   const [role, setRole] = useState<Role | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -321,6 +323,29 @@ export default function App() {
       setRegistrationLocationBusy(false);
     }
   }
+  async function manageLocationPermission() {
+    if (locationSettingsBusy) return;
+    setLocationSettingsBusy(true);
+    setMessage("");
+    try {
+      let permission = await Location.getForegroundPermissionsAsync();
+      if (permission.status !== "granted" && permission.canAskAgain) {
+        permission = await Location.requestForegroundPermissionsAsync();
+      } else if (permission.status !== "granted" && !permission.canAskAgain) {
+        await Linking.openSettings();
+        setMessage("Open your device Settings, choose HK LOADX permissions, and enable Location if you want location-based features.");
+      }
+      setLocationSettingsStatus(permission.status === "granted" ? "enabled" : "disabled");
+      if (permission.status === "granted") {
+        setMessage("Location permission is enabled. Live trip tracking still requires separate Driver consent when starting a trip.");
+      }
+    } catch {
+      setMessage("Unable to open location settings. You can enable Location from your device Settings.");
+    } finally {
+      setLocationSettingsBusy(false);
+    }
+  }
+
   const [driverVehicles, setDriverVehicles] = useState<DriverVehicle[]>([]);
   const [driverKycDocs, setDriverKycDocs] = useState<DriverKycDocument[]>([]);
   const [driverKycExpiry, setDriverKycExpiry] = useState("");
@@ -3283,6 +3308,14 @@ export default function App() {
                 </View>
               )}
               <Text style={styles.note}>Your account role is verified from the HK LOADX database. Only actions permitted by your account and database policies are available.</Text>
+              <View style={styles.loadCard}>
+                <Text style={styles.sectionHeading}>Location Permissions</Text>
+                <Text style={styles.loadMeta}>Location is optional. Enable it for location-based features, or keep it disabled and continue using the app manually. Driver live-trip tracking always asks for separate consent before sharing.</Text>
+                <Text style={styles.loadStatus}>Status: {locationSettingsStatus === "enabled" ? "ENABLED" : locationSettingsStatus === "disabled" ? "DISABLED / NOT ALLOWED" : "CHECK WHEN MANAGING"}</Text>
+                <TouchableOpacity style={styles.secondaryButton} onPress={() => void manageLocationPermission()} disabled={locationSettingsBusy}>
+                  <Text style={styles.secondaryText}>{locationSettingsBusy ? "Please wait..." : "Manage Location Permission"}</Text>
+                </TouchableOpacity>
+              </View>
               <TouchableOpacity style={styles.secondaryButton} onPress={signOut} disabled={submitting}>
                 <Text style={styles.secondaryText}>{submitting ? "Please wait..." : "Sign Out"}</Text>
               </TouchableOpacity>
