@@ -1781,6 +1781,11 @@ export default async function Home() {
             <a href="/transporter-agreement">Driver / Transporter Agreement</a>
             <a href="/service-terms">Additional Service Terms</a>
           </div>
+          <div className="lx-footer-legal">
+            <strong>Help &amp; Insurance</strong>
+            <a href="mailto:support@hkloadx.com?subject=HK%20LOADX%20Support">Help &amp; Support</a>
+            <a href="https://www.icicilombard.com/business-insurance/marine-insurance/transit-insurance" target="_blank" rel="noopener noreferrer">Goods Transit Insurance ↗</a>
+          </div>
           <div>Transport | Logistics | Network</div>
           <a href="mailto:info@hkloadx.com">info@hkloadx.com</a>{isAdmin && (
   <a
