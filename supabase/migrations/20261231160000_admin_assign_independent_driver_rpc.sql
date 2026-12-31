@@ -101,7 +101,10 @@ begin
     order by document_type, created_at desc
   ) latest
   where latest.verification_status = 'approved'
-    and (latest.expires_on is null or latest.expires_on >= current_date);
+    and (
+      (latest.document_type = 'driver_license' and latest.expires_on is not null and latest.expires_on >= current_date)
+      or (latest.document_type <> 'driver_license' and (latest.expires_on is null or latest.expires_on >= current_date))
+    );
 
   if v_driver_kyc_count <> 3 then
     raise exception 'Driver Licence, Identity and Address KYC must be approved and valid';
@@ -118,7 +121,10 @@ begin
     order by document_type, created_at desc
   ) latest
   where latest.verification_status = 'approved'
-    and (latest.expires_on is null or latest.expires_on >= current_date);
+    and (
+      (latest.document_type = 'vehicle_rc' and (latest.expires_on is null or latest.expires_on >= current_date))
+      or (latest.document_type <> 'vehicle_rc' and latest.expires_on is not null and latest.expires_on >= current_date)
+    );
 
   if v_vehicle_kyc_count <> 4 then
     raise exception 'Vehicle RC, Insurance, Permit and Fitness must be approved and valid';
