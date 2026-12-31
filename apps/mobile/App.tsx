@@ -9,6 +9,7 @@ import {
   Platform,
   SafeAreaView,
   ScrollView,
+  Share,
   StatusBar,
   StyleSheet,
   Text,
@@ -36,6 +37,7 @@ type CompanyInsurance = { load_id: string; insurer_name: string; policy_number: 
 type CompanyPayment = { id: string; load_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; status: string; payment_stage: string | null; admin_note: string | null; paid_at: string | null; created_at: string };
 type CompanyDeliveryProof = { load_id: string; verification_status: string };
 type CompanyInvoice = { invoice_id: string; load_id: string; invoice_number: string; invoice_type: string; taxable_amount: number; gst_amount: number; total_amount: number; status: string; created_at: string };
+type TransporterDriverInvite = { id: string; full_name: string; email: string; phone: string; licence_number: string; invite_status: string; invite_token: string; expires_at: string; created_at: string };
 type TransporterProfile = { id: string; business_name: string; verification_status: string; account_status: string };
 type FleetDriver = { id: string; user_id: string; licence_number: string; availability: boolean; verification_status: string; account_status: string };
 type FleetVehicle = { id: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; assigned_driver_id: string | null; verification_status: string; availability: boolean };
@@ -265,6 +267,13 @@ export default function App() {
   const [vehiclePhotoFile, setVehiclePhotoFile] = useState<{ uri: string; name: string; mimeType: string | null; size?: number | null } | null>(null);
   const [vehicleSubmitting, setVehicleSubmitting] = useState(false);
   const [transporterKycUploading, setTransporterKycUploading] = useState<string | null>(null);
+  const [transporterInvites, setTransporterInvites] = useState<TransporterDriverInvite[]>([]);
+  const [inviteFullName, setInviteFullName] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [invitePhone, setInvitePhone] = useState("");
+  const [inviteLicence, setInviteLicence] = useState("");
+  const [inviteSubmitting, setInviteSubmitting] = useState(false);
+  const [newDriverInviteUrl, setNewDriverInviteUrl] = useState("");
 
   async function loadRole(userId: string) {
     const { data, error } = await supabase.from("profiles").select("role").eq("id", userId).single();
@@ -1009,6 +1018,7 @@ export default function App() {
       setFleetVehicles([]);
       setTransporterLoads([]);
       setTransporterKycDocuments([]);
+      setTransporterInvites([]);
       if (profileError) setMessage("Unable to load Transporter account. Please refresh or contact Admin.");
       setFleetLoading(false);
       return;
@@ -1028,10 +1038,11 @@ export default function App() {
       setFleetLoading(false);
       return;
     }
-    const [driversResult, vehiclesResult, loadsResult] = await Promise.all([
+    const [driversResult, vehiclesResult, loadsResult, invitesResult] = await Promise.all([
       supabase.from("drivers").select("id,user_id,licence_number,availability,verification_status,account_status").eq("transporter_id", profile.id),
       supabase.from("transporter_vehicles").select("id,vehicle_type,registration_number,capacity_tonnes,assigned_driver_id,verification_status,availability").eq("transporter_id", profile.id),
       supabase.from("loads").select("id,pickup_city,drop_city,truck_type,weight,pickup_date,status,final_transporter_rate,rate_negotiation_status").eq("assigned_transporter_id", profile.id).order("created_at", { ascending: false }),
+      supabase.from("transporter_driver_invites").select("id,full_name,email,phone,licence_number,invite_status,invite_token,expires_at,created_at").eq("transporter_id", profile.id).order("created_at", { ascending: false }),
     ]);
     if (driversResult.error || vehiclesResult.error || loadsResult.error) {
       setMessage("Some fleet details could not be loaded. Check your account access and refresh.");
@@ -1039,7 +1050,56 @@ export default function App() {
     setFleetDrivers((driversResult.data ?? []) as FleetDriver[]);
     setFleetVehicles((vehiclesResult.data ?? []) as FleetVehicle[]);
     setTransporterLoads((loadsResult.data ?? []) as TransporterLoad[]);
+    setTransporterInvites((invitesResult.data ?? []) as TransporterDriverInvite[]);
     setFleetLoading(false);
+  }
+
+  async function createTransporterDriverInvite() {
+    if (!transporterProfile || transporterProfile.verification_status !== "approved" || transporterProfile.account_status !== "active") {
+      setMessage("An approved and active Transporter account is required.");
+      return;
+    }
+    const email = inviteEmail.trim().toLowerCase();
+    const phone = invitePhone.replace(/\D/g, "");
+    const licence = inviteLicence.trim().toUpperCase();
+    if (inviteFullName.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+        !/^[0-9]{10}$/.test(phone) || !licence || licence.length > 40) {
+      setMessage("Enter the Driver's name, valid email, 10-digit mobile and Driving Licence number.");
+      return;
+    }
+    setInviteSubmitting(true);
+    setMessage("");
+    const { data, error } = await supabase.from("transporter_driver_invites").insert({
+      transporter_id: transporterProfile.id,
+      full_name: inviteFullName.trim(),
+      email,
+      phone,
+      licence_number: licence,
+    }).select("id,invite_token,expires_at").single();
+    if (error || !data) {
+      setMessage(error?.code === "23505"
+        ? "A pending invitation already exists for this email. Use it or wait until it expires."
+        : error?.message || "Unable to create Driver invitation.");
+    } else {
+      const url = "https://www.hkloadx.com/register/transporter-driver?token=" + encodeURIComponent(data.invite_token);
+      setNewDriverInviteUrl(url);
+      setInviteFullName("");
+      setInviteEmail("");
+      setInvitePhone("");
+      setInviteLicence("");
+      setMessage("Secure invitation created. Share this link with the Driver; it expires in 7 days and can be used once.");
+      await loadTransporterWorkspace();
+    }
+    setInviteSubmitting(false);
+  }
+
+  async function shareTransporterDriverInvite() {
+    if (!newDriverInviteUrl) return;
+    try {
+      await Share.share({ message: "You are invited to join this HK LOADX Transporter fleet as a Driver. Complete registration using the same invited email address:\n" + newDriverInviteUrl });
+    } catch {
+      setMessage("Sharing is unavailable. Long-press the invitation link to copy it.");
+    }
   }
 
   async function assignFleetToLoad(loadId: string) {
@@ -1899,6 +1959,36 @@ export default function App() {
                           {vehicleSubmitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SUBMIT VEHICLE FOR VERIFICATION</Text>}
                         </TouchableOpacity>
                       </View>
+                      <View style={styles.loadCard}>
+                        <Text style={styles.sectionHeading}>Invite a Driver to My Fleet</Text>
+                        <Text style={styles.loadMeta}>The Driver registers using the invited email, confirms it, then completes independent KYC. Only your fleet can see this invitation.</Text>
+                        <Text style={styles.label}>DRIVER FULL NAME</Text>
+                        <TextInput style={styles.input} value={inviteFullName} onChangeText={setInviteFullName} placeholder="Driver full name" placeholderTextColor="#8290A3" />
+                        <Text style={styles.label}>DRIVER EMAIL</Text>
+                        <TextInput style={styles.input} value={inviteEmail} onChangeText={setInviteEmail} placeholder="driver@email.com" placeholderTextColor="#8290A3" keyboardType="email-address" autoCapitalize="none" />
+                        <Text style={styles.label}>10-DIGIT MOBILE</Text>
+                        <TextInput style={styles.input} value={invitePhone} onChangeText={setInvitePhone} placeholder="Mobile number" placeholderTextColor="#8290A3" keyboardType="phone-pad" maxLength={10} />
+                        <Text style={styles.label}>DRIVING LICENCE NUMBER</Text>
+                        <TextInput style={styles.input} value={inviteLicence} onChangeText={setInviteLicence} placeholder="Licence number" placeholderTextColor="#8290A3" autoCapitalize="characters" />
+                        <TouchableOpacity style={[styles.primaryButton, inviteSubmitting && styles.disabled]} onPress={createTransporterDriverInvite} disabled={inviteSubmitting}>
+                          {inviteSubmitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>CREATE DRIVER INVITATION</Text>}
+                        </TouchableOpacity>
+                        {newDriverInviteUrl ? (
+                          <>
+                            <Text selectable style={styles.loadMeta}>{newDriverInviteUrl}</Text>
+                            <TouchableOpacity style={styles.secondaryButton} onPress={shareTransporterDriverInvite}><Text style={styles.secondaryText}>Share Invitation Link</Text></TouchableOpacity>
+                          </>
+                        ) : null}
+                      </View>
+                      <Text style={styles.sectionHeading}>Driver Invitations ({transporterInvites.length})</Text>
+                      {transporterInvites.length === 0 ? <Text style={styles.emptyState}>No Driver invitations created yet.</Text> : transporterInvites.map((invite) => (
+                        <View key={invite.id} style={styles.loadCard}>
+                          <Text style={styles.loadRoute}>{invite.full_name}</Text>
+                          <Text style={styles.loadMeta}>{invite.email} • {invite.phone}</Text>
+                          <Text style={styles.loadMeta}>Licence: {invite.licence_number} • {invite.invite_status.toUpperCase()}</Text>
+                          <Text style={styles.loadMeta}>Expires: {new Date(invite.expires_at).toLocaleDateString("en-IN")}</Text>
+                        </View>
+                      ))}
                       <Text style={styles.sectionHeading}>My Drivers ({fleetDrivers.length})</Text>
                       {fleetDrivers.length === 0 ? <Text style={styles.emptyState}>No Drivers are linked to your fleet yet. Driver invitations are managed through the approved onboarding flow.</Text> : fleetDrivers.map((driver) => (
                         <TouchableOpacity key={driver.id} style={[styles.loadCard, selectedFleetDriver === driver.id && styles.selectedFleetCard]} disabled={driver.verification_status !== "approved" || driver.account_status !== "active" || !driver.availability}
