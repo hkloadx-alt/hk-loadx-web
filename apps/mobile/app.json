@@ -17,7 +17,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "HK LOADX uses your location when you start a trip so authorised operations and the relevant Company can see the trip start."
+          "locationWhenInUsePermission": "HK LOADX uses your location during an active trip so authorised HK LOADX Admin and the Company linked to your order can track delivery.",
+          "locationAlwaysAndWhenInUsePermission": "HK LOADX shares your location only during an active trip with authorised HK LOADX Admin and the Company linked to your order.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true
         }
       ]
     ]
