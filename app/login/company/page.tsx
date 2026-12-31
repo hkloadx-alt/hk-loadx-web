@@ -44,7 +44,7 @@ export default function CompanyLoginPage() {
 
       if (profileError || profile?.role !== "company") {
         await supabase.auth.signOut();
-        setError("This account is not registered as an HK LOADX company.");
+        setError("This account is not registered as an HK LOADX Shipper.");
         return;
       }
 
@@ -56,13 +56,13 @@ export default function CompanyLoginPage() {
 
       if (companyError || !company) {
         await supabase.auth.signOut();
-        setError("Company registration record not found. Please contact HK LOADX Admin.");
+        setError("Shipper registration record not found. Please contact HK LOADX Admin.");
         return;
       }
 
       if (company.verification_status === "rejected") {
         await supabase.auth.signOut();
-        setError("Your company registration has been rejected. Please contact HK LOADX Admin.");
+        setError("Your Shipper registration has been rejected. Please contact HK LOADX Admin.");
         return;
       }
 
@@ -71,7 +71,7 @@ export default function CompanyLoginPage() {
         company.account_status !== "active"
       ) {
         await supabase.auth.signOut();
-        setError("Your company account is inactive. Please contact HK LOADX Admin.");
+        setError("Your Shipper account is inactive. Please contact HK LOADX Admin.");
         return;
       }
 
@@ -125,7 +125,7 @@ export default function CompanyLoginPage() {
         </h1>
 
         <p className="mt-2 text-center text-sm text-gray-300">
-          Company Login
+          Shipper Login
         </p>
 
         <form onSubmit={handleLogin} className="mt-8 space-y-5">
@@ -139,7 +139,7 @@ export default function CompanyLoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full rounded-lg border border-gray-600 bg-[#071426] px-4 py-3 text-white outline-none focus:border-[#d4af57]"
-              placeholder="Enter company email"
+              placeholder="Enter Shipper email"
             />
           </div>
 
@@ -188,12 +188,12 @@ export default function CompanyLoginPage() {
             disabled={loading}
             className="w-full rounded-lg bg-[#d4af57] px-4 py-3 font-bold text-[#071426] transition hover:bg-[#e5c36b] disabled:opacity-50"
           >
-            {loading ? "Signing in..." : "Login as Company"}
+            {loading ? "Signing in..." : "Login as Shipper"}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-gray-300">
-          New Company?{" "}
+          New Shipper?{" "}
           <Link
             href="/register/company"
             className="font-semibold text-[#d4af57] hover:underline"
