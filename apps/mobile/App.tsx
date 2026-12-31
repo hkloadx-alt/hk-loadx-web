@@ -153,6 +153,9 @@ function BrandLaunchScreen() {
   const pulse = useRef(new Animated.Value(0.72)).current;
   const taglineOpacity = useRef(new Animated.Value(0)).current;
   const truckOpacity = useRef(new Animated.Value(0)).current;
+  const truckBob = useRef(new Animated.Value(0)).current;
+  const wheelSpin = useRef(new Animated.Value(0)).current;
+  const roadMove = useRef(new Animated.Value(0)).current;
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -172,11 +175,20 @@ function BrandLaunchScreen() {
       Animated.timing(pulse, { toValue: 1.12, duration: 1800, useNativeDriver: true }),
       Animated.timing(pulse, { toValue: 0.72, duration: 1800, useNativeDriver: true }),
     ]));
+    const truckMotion = Animated.loop(Animated.sequence([
+      Animated.timing(truckBob, { toValue: -2.5, duration: 420, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(truckBob, { toValue: 0, duration: 420, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    const wheels = Animated.loop(Animated.timing(wheelSpin, { toValue: 1, duration: 700, easing: Easing.linear, useNativeDriver: true }));
+    const road = Animated.loop(Animated.timing(roadMove, { toValue: 1, duration: 1250, easing: Easing.linear, useNativeDriver: true }));
     intro.start();
     spin.start();
     earth.start();
     longitudeLoop.start();
     pulseLoop.start();
+    truckMotion.start();
+    wheels.start();
+    road.start();
     Animated.timing(progress, { toValue: 1, duration: 3200, easing: Easing.inOut(Easing.quad), useNativeDriver: false }).start();
     return () => {
       intro.stop();
@@ -184,13 +196,18 @@ function BrandLaunchScreen() {
       earth.stop();
       longitudeLoop.stop();
       pulseLoop.stop();
+      truckMotion.stop();
+      wheels.stop();
+      road.stop();
     };
-  }, [globeSpin, longitude, logoOpacity, logoScale, orbit, progress, pulse, taglineOpacity, truckOpacity]);
+  }, [globeSpin, longitude, logoOpacity, logoScale, orbit, progress, pulse, roadMove, taglineOpacity, truckBob, truckOpacity, wheelSpin]);
 
   const orbitRotation = orbit.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   const globeRotation = globeSpin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   const longitudeWidth = longitude.interpolate({ inputRange: [0.12, 1], outputRange: ["12%", "92%"] });
   const progressWidth = progress.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
+  const wheelRotation = wheelSpin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+  const roadTranslation = roadMove.interpolate({ inputRange: [0, 1], outputRange: [0, -72] });
 
   return (
     <SafeAreaView style={styles.launch}>
@@ -207,9 +224,7 @@ function BrandLaunchScreen() {
           <Animated.View style={[styles.earthOrbit, { transform: [{ rotate: orbitRotation }] }]}>
             <View style={styles.earthOrbitDot} />
             <View style={styles.earthOrbitDotTwo} />
-            <Animated.View style={[styles.orbitTruck, { opacity: truckOpacity }]}>
-              <Text style={styles.orbitTruckText}>🚛</Text>
-            </Animated.View>
+
           </Animated.View>
           <View style={styles.earthSphere}>
             <View style={styles.earthLandOne} />
@@ -220,6 +235,20 @@ function BrandLaunchScreen() {
             <View style={styles.earthLatitudeOne} />
             <View style={styles.earthLatitudeTwo} />
             <View style={styles.earthShine} />
+          </View>
+          <View style={styles.highwayScene}>
+            <View style={styles.highwayDeck} />
+            <Animated.View style={[styles.roadDashTrack, { transform: [{ translateX: roadTranslation }] }]}>
+              {Array.from({ length: 8 }, (_, index) => <View key={index} style={styles.roadDash} />)}
+            </Animated.View>
+            <Animated.View style={[styles.heroTruck, { opacity: truckOpacity, transform: [{ translateY: truckBob }] }]}>
+              <View style={styles.truckCargo}><View style={styles.truckCargoLine} /><View style={styles.truckCargoLineTwo} /><Text style={styles.truckBrandMark}>HK LOADX</Text></View>
+              <View style={styles.truckCab}><View style={styles.truckWindshield} /><View style={styles.truckDoorLine} /><View style={styles.truckHeadlight} /><View style={styles.truckBumper} /></View>
+              <View style={styles.truckChassis} />
+              <Animated.View style={[styles.truckWheel, { transform: [{ rotate: wheelRotation }] }]}><View style={styles.truckWheelHub} /></Animated.View>
+              <Animated.View style={[styles.truckWheel, styles.truckRearWheel, { transform: [{ rotate: wheelRotation }] }]}><View style={styles.truckWheelHub} /></Animated.View>
+              <View style={styles.truckShadow} />
+            </Animated.View>
           </View>
           <View style={styles.earthHudTop}><Text style={styles.earthHudText}>INDIA • CONNECTED</Text></View>
           <View style={styles.earthHudBottom}><View style={styles.hudLiveDot} /><Text style={styles.earthHudText}>NATIONAL LOGISTICS NETWORK</Text></View>
@@ -3257,6 +3286,26 @@ const styles = StyleSheet.create({
   launchGridLine: { position: "absolute", width: "140%", height: 1, backgroundColor: "#D4AF570C", transform: [{ rotate: "-28deg" }] },
   launchGridLineVertical: { position: "absolute", width: 1, height: "140%", backgroundColor: "#D4AF5708", transform: [{ rotate: "28deg" }] },
   earthStage: { width: 310, height: 300, alignItems: "center", justifyContent: "center", marginBottom: 6 },
+  highwayScene: { position: "absolute", bottom: 20, width: 310, height: 92, alignItems: "center", justifyContent: "flex-end", overflow: "hidden" },
+  highwayDeck: { position: "absolute", bottom: 6, width: 340, height: 26, backgroundColor: "#101B29", borderTopWidth: 2, borderTopColor: "#D4AF5780", transform: [{ perspective: 140 }, { rotateX: "8deg" }] },
+  roadDashTrack: { position: "absolute", bottom: 17, width: 420, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  roadDash: { width: 34, height: 2, backgroundColor: "#E8C96F", opacity: 0.9, borderRadius: 2 },
+  heroTruck: { position: "absolute", bottom: 20, width: 236, height: 76, flexDirection: "row", alignItems: "flex-end", justifyContent: "center" },
+  truckCargo: { width: 142, height: 48, backgroundColor: "#E4E9EF", borderWidth: 1.5, borderColor: "#D4AF57", borderTopLeftRadius: 5, borderBottomLeftRadius: 3, justifyContent: "center", overflow: "hidden", shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 4, elevation: 4 },
+  truckCargoLine: { position: "absolute", left: 12, top: 0, bottom: 0, width: 1, backgroundColor: "#AAB8C5" },
+  truckCargoLineTwo: { position: "absolute", right: 12, top: 0, bottom: 0, width: 1, backgroundColor: "#AAB8C5" },
+  truckBrandMark: { color: "#10243A", fontSize: 11, fontWeight: "900", letterSpacing: 1.1, textAlign: "center" },
+  truckCab: { width: 55, height: 42, backgroundColor: "#D4AF57", borderTopLeftRadius: 12, borderTopRightRadius: 5, borderBottomRightRadius: 3, borderWidth: 1.5, borderColor: "#F6D98B", marginLeft: -1, justifyContent: "flex-start" },
+  truckWindshield: { position: "absolute", top: 5, right: 5, width: 24, height: 17, backgroundColor: "#173B58", borderTopRightRadius: 5, borderBottomLeftRadius: 3, borderWidth: 1, borderColor: "#8ED9F4" },
+  truckDoorLine: { position: "absolute", right: 9, top: 26, height: 12, width: 1, backgroundColor: "#8B6827" },
+  truckHeadlight: { position: "absolute", right: -3, bottom: 8, width: 5, height: 7, borderRadius: 2, backgroundColor: "#FFF4B8", shadowColor: "#FFE68B", shadowOpacity: 1, shadowRadius: 8, elevation: 5 },
+  truckBumper: { position: "absolute", right: -4, bottom: 1, width: 12, height: 4, backgroundColor: "#AAB7C4", borderRadius: 2 },
+  truckChassis: { position: "absolute", bottom: 15, left: 10, right: 3, height: 6, backgroundColor: "#34465A", borderRadius: 3 },
+  truckWheel: { position: "absolute", bottom: 3, left: 28, width: 25, height: 25, borderRadius: 13, backgroundColor: "#111923", borderWidth: 3, borderColor: "#73808D", alignItems: "center", justifyContent: "center", zIndex: 3 },
+  truckRearWheel: { left: 151 },
+  truckWheelHub: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#D5B45E", borderWidth: 1, borderColor: "#FFF0B8" },
+  truckShadow: { position: "absolute", bottom: 0, left: 16, width: 195, height: 5, borderRadius: 5, backgroundColor: "#00000066" },
+
   earthGlow: { position: "absolute", width: 238, height: 238, borderRadius: 119, backgroundColor: "#1686B8", opacity: 0.2, shadowColor: "#24A8E0", shadowOpacity: 0.9, shadowRadius: 48, elevation: 18 },
   earthSphere: { width: 188, height: 188, borderRadius: 94, overflow: "hidden", backgroundColor: "#0A4771", borderWidth: 1.5, borderColor: "#58BDEB", shadowColor: "#1A9BD0", shadowOpacity: 0.75, shadowRadius: 26, elevation: 15, alignItems: "center", justifyContent: "center" },
   earthLandOne: { position: "absolute", width: 54, height: 75, borderRadius: 25, backgroundColor: "#4C997A", top: 25, left: 42, transform: [{ rotate: "-28deg" }] },
