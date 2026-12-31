@@ -2,6 +2,12 @@ name: HK LOADX Android APK Preview
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feat/android-app-foundation
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/mobile-apk.yml"
   pull_request:
     paths:
       - "apps/mobile/**"
