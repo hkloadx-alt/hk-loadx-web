@@ -707,6 +707,12 @@ export default function App() {
                     </TouchableOpacity>
                   </View>
                   {adminLoading && adminLoads.length === 0 ? <ActivityIndicator color={GOLD} style={{ marginVertical: 20 }} /> : null}
+                  {(adminInsurances.length + adminProofs.length + adminPayments.length) > 0 ? (
+                    <>
+                      <Text style={styles.label}>REJECTION REASON (REQUIRED WHEN REJECTING)</Text>
+                      <TextInput style={styles.input} value={adminReviewNote} onChangeText={setAdminReviewNote} placeholder="Enter review note before using Reject" placeholderTextColor="#8290A3" />
+                    </>
+                  ) : null}
                   {adminLoads.length === 0 ? <Text style={styles.emptyState}>No pending loads are waiting for quotation or review.</Text> : adminLoads.map((load) => (
                     <View key={load.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>{load.pickup_city} → {load.drop_city}</Text>
@@ -787,12 +793,6 @@ export default function App() {
                       </View>
                     </View>
                   ))}
-                  {(adminInsurances.length + adminProofs.length + adminPayments.length) > 0 ? (
-                    <>
-                      <Text style={styles.label}>REJECTION REASON (REQUIRED WHEN REJECTING)</Text>
-                      <TextInput style={styles.input} value={adminReviewNote} onChangeText={setAdminReviewNote} placeholder="Enter review note" placeholderTextColor="#8290A3" />
-                    </>
-                  ) : null}
                   {!!message && <Text accessibilityRole="alert" style={styles.inlineMessage}>{message}</Text>}
                 </View>
               ) : role === "company" ? (
