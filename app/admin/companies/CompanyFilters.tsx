@@ -160,7 +160,7 @@ export default function CompanyFilters({
                 <td colSpan={9} className="p-8 text-center text-slate-400">
                   {companies.length === 0
                     ? "No Shippers registered yet."
-                    : "No matching companies found."}
+                    : "No matching Shippers found."}
                 </td>
               </tr>
             )}
