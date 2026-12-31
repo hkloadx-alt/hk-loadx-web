@@ -147,7 +147,7 @@ export async function assignTransporterFleetDriver(formData: FormData) {
   const driverId = String(formData.get("driver_id") || "").trim();
   if (!vehicleId || !driverId) return { success: false, message: "Select both an approved vehicle and an approved Driver registered under your Transporter account." };
   const { data, error } = await supabase.rpc("assign_transporter_vehicle_driver", { p_vehicle_id: vehicleId, p_driver_id: driverId });
-  if (error || data !== true) return { success: false, message: "Assignment was not completed. Confirm that the vehicle and your Transporter-owned Driver are approved and active." };
+  if (error || data !== true) return { success: false, message: "Assignment was not completed. Confirm that the vehicle is available and not assigned to an active order, and that your Transporter-owned Driver is approved and active." };
   revalidatePath("/transporter");
   revalidatePath("/driver");
   return { success: true, message: "Driver assigned to your approved fleet vehicle. The vehicle is now available for eligible orders." };

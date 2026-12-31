@@ -38,6 +38,8 @@ type PayoutLoad = {
   payee_type: string | null;
   assigned_to: string | null;
   transporter_payee_id: string | null;
+  assigned_transporter_vehicle_id: string | null;
+  assigned_transporter_id: string | null;
   companyName: string;
   payeeName: string;
   deliveryProofVerified: boolean;
@@ -81,8 +83,13 @@ export default function PaymentManager({
     if (!load.final_company_rate || load.final_company_rate <= 0) missing.push("final company rate");
     if (!load.final_transporter_rate || load.final_transporter_rate <= 0) missing.push("transporter rate");
     if (!load.payee_type) missing.push("payee type");
-    else if (load.payee_type === "transporter" && !load.transporter_payee_id) missing.push("transporter payee");
-    else if (load.payee_type !== "transporter" && !load.assigned_to) missing.push("assigned driver");
+    else if (load.payee_type === "transporter") {
+      if (!load.transporter_payee_id) missing.push("transporter payee");
+      if (!load.assigned_transporter_vehicle_id) missing.push("Transporter fleet vehicle selection");
+      if (!load.assigned_to) missing.push("Transporter-selected Driver");
+    } else if (!load.assigned_to) {
+      missing.push("assigned driver");
+    }
     return missing.length ? `Missing: ${missing.join(", ")}` : "";
   };
   const selectedLoad = useMemo(
@@ -275,6 +282,11 @@ export default function PaymentManager({
                 <p><span className="text-slate-500">Payout remaining:</span> <strong>{money(transporterRemaining)}</strong></p>
               </div>
               <p className="mt-2 text-xs text-slate-400">Payee: {selectedLoad.payeeName} · {selectedLoad.payee_type} · Advance setting: {selectedLoad.company_advance_percent ?? "—"}%</p>
+              {selectedLoad.payee_type === "transporter" && (
+                <p className="mt-1 text-xs text-slate-400">
+                  Fleet readiness: {selectedLoad.assigned_transporter_vehicle_id && selectedLoad.assigned_to ? "Transporter Driver and vehicle selected" : "Waiting for Transporter to select its own Driver and vehicle"}
+                </p>
+              )}
               {selectedCompanyPaid < companyAdvanceRequired && <p className="mt-2 text-xs text-amber-300">Company advance is not yet fully verified. Advance payout will be blocked.</p>}
             </div>
           )}

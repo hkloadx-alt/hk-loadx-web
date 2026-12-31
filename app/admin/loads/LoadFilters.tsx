@@ -638,7 +638,9 @@ export default function LoadFilters({
                   label: "Assignment",
                   value: selectedLoad.assigned_to
                     ? "Driver Assigned"
-                    : "Not Assigned",
+                    : selectedLoad.assigned_transporter_id
+                      ? "Assigned to Transporter · Awaiting fleet selection"
+                      : "Not Assigned",
                 },
                               {
                   label: "Assigned Driver",
