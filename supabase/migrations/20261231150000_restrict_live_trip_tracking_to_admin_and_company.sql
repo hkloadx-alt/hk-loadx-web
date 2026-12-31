@@ -55,6 +55,8 @@ as $function$
         join public.profiles p on p.id = c.user_id
         where c.id = l.company_id
           and c.user_id = (select auth.uid())
+          and c.verification_status = 'approved'
+          and c.account_status = 'active'
           and p.role = 'company'
       )
     )
