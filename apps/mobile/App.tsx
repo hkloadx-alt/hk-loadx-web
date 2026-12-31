@@ -239,6 +239,14 @@ export default function App() {
   const [selectedFleetVehicle, setSelectedFleetVehicle] = useState<string | null>(null);
   const [fleetActionId, setFleetActionId] = useState<string | null>(null);
   const [transporterKycDocuments, setTransporterKycDocuments] = useState<TransporterKycDocument[]>([]);
+  const [transporterKycExpiry, setTransporterKycExpiry] = useState("");
+  const [vehicleTypeInput, setVehicleTypeInput] = useState("");
+  const [vehicleRegistrationInput, setVehicleRegistrationInput] = useState("");
+  const [vehicleCapacityInput, setVehicleCapacityInput] = useState("");
+  const [vehicleRcFile, setVehicleRcFile] = useState<{ uri: string; name: string; mimeType: string | null; size?: number | null } | null>(null);
+  const [vehiclePhotoFile, setVehiclePhotoFile] = useState<{ uri: string; name: string; mimeType: string | null; size?: number | null } | null>(null);
+  const [vehicleSubmitting, setVehicleSubmitting] = useState(false);
+  const [transporterKycUploading, setTransporterKycUploading] = useState<string | null>(null);
 
   async function loadRole(userId: string) {
     const { data, error } = await supabase.from("profiles").select("role").eq("id", userId).single();
@@ -742,6 +750,149 @@ export default function App() {
       await loadCompanyWorkspace();
     }
     setCompanySubmitting(false);
+  }
+
+  async function uploadTransporterKycDocument(documentType: string, vehicleId: string | null = null) {
+    if (!transporterProfile || !session?.user.id) return;
+    const vehicleDocument = documentType.startsWith("vehicle_");
+    if (vehicleDocument && documentType !== "vehicle_rc" &&
+        !/^\d{4}-\d{2}-\d{2}$/.test(transporterKycExpiry)) {
+      setMessage("Enter the document expiry date in YYYY-MM-DD format first.");
+      return;
+    }
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ["application/pdf", "image/jpeg", "image/png"],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const asset = result.assets[0];
+    if (!asset.size || asset.size <= 0 || asset.size > 10 * 1024 * 1024 ||
+        !["application/pdf", "image/jpeg", "image/png"].includes(asset.mimeType || "")) {
+      setMessage("Choose a non-empty PDF, JPG or PNG document up to 10 MB.");
+      return;
+    }
+    const key = documentType + ":" + (vehicleId || "business");
+    setTransporterKycUploading(key);
+    setMessage("");
+    const safeName = asset.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
+    const path = session.user.id + "/transporter-kyc/" + Date.now() + "-" + safeName;
+    try {
+      const response = await fetch(asset.uri);
+      const blob = await response.blob();
+      const { error: uploadError } = await supabase.storage.from("hkloadx-private-documents")
+        .upload(path, blob, { contentType: asset.mimeType || "application/pdf", upsert: false });
+      if (uploadError) {
+        setMessage("KYC document upload failed. Please try again.");
+        return;
+      }
+      const { error } = await supabase.from("transporter_kyc_documents").insert({
+        transporter_id: transporterProfile.id,
+        vehicle_id: vehicleId,
+        document_type: documentType,
+        storage_path: path,
+        document_number: null,
+        issued_on: null,
+        expires_on: vehicleDocument && documentType !== "vehicle_rc" ? transporterKycExpiry : null,
+        verification_status: "pending",
+        rejection_reason: null,
+        reviewed_by: null,
+        reviewed_at: null,
+      });
+      if (error) {
+        await supabase.storage.from("hkloadx-private-documents").remove([path]);
+        setMessage(error.message || "KYC register is not ready. Please contact Admin if this continues.");
+      } else {
+        setMessage("Document uploaded and submitted for Admin verification.");
+        setTransporterKycExpiry("");
+        await loadTransporterWorkspace();
+      }
+    } catch {
+      await supabase.storage.from("hkloadx-private-documents").remove([path]);
+      setMessage("KYC upload failed. Check your connection and try again.");
+    } finally {
+      setTransporterKycUploading(null);
+    }
+  }
+
+  async function pickVehicleFile(kind: "rc" | "photo") {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: kind === "rc" ? ["application/pdf", "image/jpeg", "image/png"] : ["image/jpeg", "image/png", "image/webp"],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const asset = result.assets[0];
+    const maxSize = kind === "photo" ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
+    const allowed = kind === "photo" ? ["image/jpeg", "image/png", "image/webp"] : ["application/pdf", "image/jpeg", "image/png"];
+    if (!asset.size || asset.size <= 0 || asset.size > maxSize || !allowed.includes(asset.mimeType || "")) {
+      setMessage(kind === "photo" ? "Vehicle photo must be JPG, PNG or WEBP up to 5 MB." : "RC document must be PDF, JPG or PNG up to 10 MB.");
+      return;
+    }
+    const file = { uri: asset.uri, name: asset.name, mimeType: asset.mimeType, size: asset.size };
+    if (kind === "rc") setVehicleRcFile(file);
+    else setVehiclePhotoFile(file);
+    setMessage("");
+  }
+
+  async function submitTransporterVehicle() {
+    if (!transporterProfile || !session?.user.id ||
+        vehicleTypeInput.trim().length < 2 || vehicleRegistrationInput.trim().length < 4 ||
+        !vehicleRcFile || !vehiclePhotoFile) {
+      setMessage("Enter vehicle type and registration number, then attach RC and vehicle photo.");
+      return;
+    }
+    const capacity = vehicleCapacityInput.trim() ? Number(vehicleCapacityInput.trim()) : null;
+    if (capacity !== null && (!Number.isFinite(capacity) || capacity <= 0)) {
+      setMessage("Enter a valid vehicle capacity in tonnes.");
+      return;
+    }
+    setVehicleSubmitting(true);
+    setMessage("");
+    const prefix = session.user.id + "/vehicles/" + Date.now();
+    const rcPath = prefix + "-rc-" + vehicleRcFile.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-70);
+    const photoPath = prefix + "-photo-" + vehiclePhotoFile.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-70);
+    try {
+      const rcBlob = await (await fetch(vehicleRcFile.uri)).blob();
+      const photoBlob = await (await fetch(vehiclePhotoFile.uri)).blob();
+      const { error: rcError } = await supabase.storage.from("hkloadx-private-documents")
+        .upload(rcPath, rcBlob, { contentType: vehicleRcFile.mimeType || "application/pdf", upsert: false });
+      if (rcError) { setMessage("Vehicle RC upload failed."); return; }
+      const { error: photoError } = await supabase.storage.from("hkloadx-private-documents")
+        .upload(photoPath, photoBlob, { contentType: vehiclePhotoFile.mimeType || "image/jpeg", upsert: false });
+      if (photoError) {
+        await supabase.storage.from("hkloadx-private-documents").remove([rcPath]);
+        setMessage("Vehicle photo upload failed.");
+        return;
+      }
+      const { error } = await supabase.from("transporter_vehicles").insert({
+        transporter_id: transporterProfile.id,
+        vehicle_type: vehicleTypeInput.trim(),
+        registration_number: vehicleRegistrationInput.trim().toUpperCase(),
+        capacity_tonnes: capacity,
+        rc_document_path: rcPath,
+        vehicle_photo_path: photoPath,
+        verification_status: "pending",
+        availability: true,
+      });
+      if (error) {
+        await supabase.storage.from("hkloadx-private-documents").remove([rcPath, photoPath]);
+        setMessage(error.message || "Vehicle registration could not be submitted.");
+      } else {
+        setMessage("Vehicle submitted for Admin verification. Add Insurance, Permit and Fitness documents from the checklist.");
+        setVehicleTypeInput("");
+        setVehicleRegistrationInput("");
+        setVehicleCapacityInput("");
+        setVehicleRcFile(null);
+        setVehiclePhotoFile(null);
+        await loadTransporterWorkspace();
+      }
+    } catch {
+      await supabase.storage.from("hkloadx-private-documents").remove([rcPath, photoPath]);
+      setMessage("Vehicle registration failed. Check your connection and try again.");
+    } finally {
+      setVehicleSubmitting(false);
+    }
   }
 
   async function loadTransporterWorkspace() {
