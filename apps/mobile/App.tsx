@@ -362,7 +362,8 @@ export default function App() {
                     <>
                       <Text style={styles.sectionHeading}>My Drivers ({fleetDrivers.length})</Text>
                       {fleetDrivers.length === 0 ? <Text style={styles.emptyState}>No Drivers are linked to your fleet yet. Driver invitations are managed through the approved onboarding flow.</Text> : fleetDrivers.map((driver) => (
-                        <TouchableOpacity key={driver.id} style={[styles.loadCard, selectedFleetDriver === driver.id && styles.selectedFleetCard]} onPress={() => setSelectedFleetDriver(driver.id)}>
+                        <TouchableOpacity key={driver.id} style={[styles.loadCard, selectedFleetDriver === driver.id && styles.selectedFleetCard]} disabled={driver.verification_status !== "approved" || driver.account_status !== "active" || !driver.availability}
+                          onPress={() => setSelectedFleetDriver(driver.id)}>
                           <Text style={styles.loadRoute}>{driver.licence_number || "Fleet Driver"}</Text>
                           <Text style={styles.loadMeta}>Status: {driver.verification_status} • {driver.account_status}</Text>
                           <Text style={styles.loadMeta}>Availability: {driver.availability ? "Available" : "Not available"}</Text>
@@ -371,7 +372,8 @@ export default function App() {
                       ))}
                       <Text style={[styles.sectionHeading, { marginTop: 14 }]}>My Vehicles ({fleetVehicles.length})</Text>
                       {fleetVehicles.length === 0 ? <Text style={styles.emptyState}>No vehicles registered in your fleet yet.</Text> : fleetVehicles.map((vehicle) => (
-                        <TouchableOpacity key={vehicle.id} style={[styles.loadCard, selectedFleetVehicle === vehicle.id && styles.selectedFleetCard]} onPress={() => setSelectedFleetVehicle(vehicle.id)}>
+                        <TouchableOpacity key={vehicle.id} style={[styles.loadCard, selectedFleetVehicle === vehicle.id && styles.selectedFleetCard]} disabled={vehicle.verification_status !== "approved" || !vehicle.availability}
+                          onPress={() => setSelectedFleetVehicle(vehicle.id)}>
                           <Text style={styles.loadRoute}>{vehicle.registration_number}</Text>
                           <Text style={styles.loadMeta}>{vehicle.vehicle_type} • Capacity: {vehicle.capacity_tonnes ?? "—"} tonnes</Text>
                           <Text style={styles.loadMeta}>Verification: {vehicle.verification_status} • {vehicle.availability ? "Available" : "Busy / unavailable"}</Text>
@@ -385,7 +387,7 @@ export default function App() {
                           <Text style={styles.loadMeta}>{[load.truck_type, load.weight].filter(Boolean).join(" • ")}</Text>
                           <Text style={styles.loadMeta}>Pickup: {load.pickup_date || "To be confirmed"}</Text>
                           <Text style={styles.loadStatus}>{load.status.replaceAll("_", " ").toUpperCase()}</Text>
-                          {load.status === "pending" && !load.rate_negotiation_status?.includes("pending") ? (
+                          {load.status === "pending" && load.rate_negotiation_status === "agreed" && Number(load.final_transporter_rate) > 0 ? (
                             <TouchableOpacity style={styles.acceptButton} disabled={fleetActionId === load.id || !selectedFleetDriver || !selectedFleetVehicle} onPress={() => assignFleetToLoad(load.id)}>
                               <Text style={styles.acceptText}>{fleetActionId === load.id ? "Assigning..." : "Assign Selected Driver & Vehicle"}</Text>
                             </TouchableOpacity>
