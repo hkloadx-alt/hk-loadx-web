@@ -645,6 +645,7 @@ export default function App() {
     const missing = required.filter((type) => {
       const latest = vehicleDocs.find((doc) => doc.document_type === type);
       return !latest || latest.verification_status !== "approved" ||
+        (type !== "vehicle_rc" && !latest.expires_on) ||
         (!!latest.expires_on && new Date(latest.expires_on) < new Date());
     });
     if (missing.length > 0) {
@@ -716,6 +717,7 @@ export default function App() {
       const missing = required.filter((type) => {
         const latest = docs.find((doc) => doc.document_type === type);
         return !latest || latest.verification_status !== "approved" ||
+          (type === "driver_license" && !latest.expires_on) ||
           (!!latest.expires_on && new Date(latest.expires_on) < new Date());
       });
       if (missing.length) { setMessage("Driver approval blocked. Missing verified documents: " + missing.join(", ").replaceAll("_", " ")); return; }
@@ -738,6 +740,12 @@ export default function App() {
     }
     const document = adminDriverKycDocs.find((item) => item.id === documentId);
     if (!document) return;
+    const expiryRequired = document.document_type === "driver_license" ||
+      ["vehicle_insurance", "vehicle_permit", "vehicle_fitness"].includes(document.document_type);
+    if (action === "approve" && expiryRequired && !document.expires_on) {
+      setMessage("A valid expiry date is required for this document.");
+      return;
+    }
     if (action === "approve" && document.expires_on && new Date(document.expires_on) < new Date()) {
       setMessage("This document is expired and cannot be approved.");
       return;
@@ -768,6 +776,11 @@ export default function App() {
     }
     const document = adminTransporterKycDocs.find((item) => item.id === documentId);
     if (!document) return;
+    const expiryRequired = ["vehicle_insurance", "vehicle_permit", "vehicle_fitness"].includes(document.document_type);
+    if (action === "approve" && expiryRequired && !document.expires_on) {
+      setMessage("A valid expiry date is required for this document.");
+      return;
+    }
     if (action === "approve" && document.expires_on && new Date(document.expires_on) < new Date()) {
       setMessage("This document is expired and cannot be approved.");
       return;
