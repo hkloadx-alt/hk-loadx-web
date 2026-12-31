@@ -41,6 +41,9 @@ type FleetVehicle = { id: string; vehicle_type: string; registration_number: str
 type TransporterLoad = { id: string; pickup_city: string; drop_city: string; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; final_transporter_rate: number | null; rate_negotiation_status: string | null };
 type TransporterKycDocument = { id: string; vehicle_id: string | null; document_type: string; document_number: string | null; expires_on: string | null; verification_status: "pending" | "approved" | "rejected"; rejection_reason: string | null; created_at: string };
 
+type DriverProfile = { id: string; licence_number: string | null; verification_status: string; account_status: string; transporter_id: string | null };
+type DriverVehicle = { id: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; verification_status: string; rc_document_path: string | null; vehicle_photo_path: string | null };
+type DriverKycDocument = { id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
 type DriverProof = { load_id: string; verification_status: string; admin_note: string | null; submitted_at: string | null };
 type DriverLoad = {
   id: string;
@@ -177,6 +180,17 @@ export default function App() {
   const [splashDone, setSplashDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
+  const [driverProfile, setDriverProfile] = useState<DriverProfile | null>(null);
+  const [driverVehicles, setDriverVehicles] = useState<DriverVehicle[]>([]);
+  const [driverKycDocs, setDriverKycDocs] = useState<DriverKycDocument[]>([]);
+  const [driverKycExpiry, setDriverKycExpiry] = useState("");
+  const [driverKycUploading, setDriverKycUploading] = useState<string | null>(null);
+  const [driverVehicleType, setDriverVehicleType] = useState("");
+  const [driverVehicleRegistration, setDriverVehicleRegistration] = useState("");
+  const [driverVehicleCapacity, setDriverVehicleCapacity] = useState("");
+  const [driverVehicleRc, setDriverVehicleRc] = useState<{ uri: string; name: string; mimeType: string | null; size?: number | null } | null>(null);
+  const [driverVehiclePhoto, setDriverVehiclePhoto] = useState<{ uri: string; name: string; mimeType: string | null; size?: number | null } | null>(null);
+  const [driverVehicleSubmitting, setDriverVehicleSubmitting] = useState(false);
   const [driverLoads, setDriverLoads] = useState<DriverLoad[]>([]);
   const [driverProofs, setDriverProofs] = useState<DriverProof[]>([]);
   const [selectedPodLoadId, setSelectedPodLoadId] = useState<string | null>(null);
@@ -1013,16 +1027,37 @@ export default function App() {
 
   async function loadDriverLoads() {
     setLoadsLoading(true);
-    const [loadsResult, proofResult] = await Promise.all([
+    const { data: profile, error: profileError } = await supabase.from("drivers")
+      .select("id,licence_number,verification_status,account_status,transporter_id")
+      .eq("user_id", session?.user.id ?? "")
+      .maybeSingle();
+    if (profileError || !profile) {
+      setDriverProfile(null);
+      setDriverVehicles([]);
+      setDriverKycDocs([]);
+      if (profileError) setMessage("Driver profile could not be loaded. Please contact Admin.");
+    } else {
+      setDriverProfile(profile as DriverProfile);
+    }
+    const [loadsResult, proofResult, vehiclesResult, kycResult] = await Promise.all([
       supabase.rpc("driver_get_assigned_loads"),
       supabase.from("load_delivery_proofs")
         .select("load_id,verification_status,admin_note,submitted_at")
         .eq("driver_user_id", session?.user.id ?? ""),
+      profile ? supabase.from("vehicles")
+        .select("id,vehicle_type,registration_number,capacity_tonnes,verification_status,rc_document_path,vehicle_photo_path")
+        .eq("driver_id", profile.id) : Promise.resolve({ data: [], error: null }),
+      profile ? supabase.from("driver_kyc_documents")
+        .select("id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason")
+        .eq("driver_id", profile.id)
+        .order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
     ]);
     if (loadsResult.error) setMessage("Unable to load assigned trips. Pull to refresh or try again.");
     else setDriverLoads((loadsResult.data ?? []) as DriverLoad[]);
     if (proofResult.error) setMessage("Delivery proof status could not be loaded. Please refresh.");
     setDriverProofs((proofResult.data ?? []) as DriverProof[]);
+    setDriverVehicles((vehiclesResult.data ?? []) as DriverVehicle[]);
+    setDriverKycDocs((kycResult.data ?? []) as DriverKycDocument[]);
     setLoadsLoading(false);
   }
 
@@ -1043,6 +1078,157 @@ export default function App() {
       setMessage("Unable to update this trip. Please try again.");
     } finally {
       setLoadActionId(null);
+    }
+  }
+
+  async function uploadDriverKycDocument(documentType: string, vehicleId: string | null = null) {
+    if (!driverProfile || !session?.user.id) return;
+    const vehicleDocument = documentType.startsWith("vehicle_");
+    if (vehicleDocument && documentType !== "vehicle_rc" &&
+        !/^\d{4}-\d{2}-\d{2}$/.test(driverKycExpiry)) {
+      setMessage("Enter the document expiry date in YYYY-MM-DD format first.");
+      return;
+    }
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ["application/pdf", "image/jpeg", "image/png"],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const asset = result.assets[0];
+    if (!asset.size || asset.size <= 0 || asset.size > 10 * 1024 * 1024 ||
+        !["application/pdf", "image/jpeg", "image/png"].includes(asset.mimeType || "")) {
+      setMessage("Choose a non-empty PDF, JPG or PNG document up to 10 MB.");
+      return;
+    }
+    const key = documentType + ":" + (vehicleId || "driver");
+    setDriverKycUploading(key);
+    setMessage("");
+    const safeName = asset.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
+    const path = session.user.id + "/driver-kyc/" + Date.now() + "-" + safeName;
+    try {
+      const response = await fetch(asset.uri);
+      const blob = await response.blob();
+      const { error: uploadError } = await supabase.storage.from("hkloadx-private-documents")
+        .upload(path, blob, { contentType: asset.mimeType || "application/pdf", upsert: false });
+      if (uploadError) { setMessage("Driver KYC document upload failed."); return; }
+      const { error } = await supabase.from("driver_kyc_documents").insert({
+        driver_id: driverProfile.id,
+        vehicle_id: vehicleId,
+        document_type: documentType,
+        storage_path: path,
+        document_number: null,
+        issued_on: null,
+        expires_on: vehicleDocument && documentType !== "vehicle_rc" ? driverKycExpiry : null,
+        verification_status: "pending",
+        rejection_reason: null,
+        reviewed_by: null,
+        reviewed_at: null,
+      });
+      if (error) {
+        await supabase.storage.from("hkloadx-private-documents").remove([path]);
+        setMessage(error.message || "Driver KYC register is not ready. Contact Admin if this continues.");
+      } else {
+        setMessage("Driver KYC document submitted for Admin verification.");
+        setDriverKycExpiry("");
+        await loadDriverLoads();
+      }
+    } catch {
+      await supabase.storage.from("hkloadx-private-documents").remove([path]);
+      setMessage("Driver KYC upload failed. Check your connection and try again.");
+    } finally {
+      setDriverKycUploading(null);
+    }
+  }
+
+  async function pickDriverVehicleFile(kind: "rc" | "photo") {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: kind === "rc" ? ["application/pdf", "image/jpeg", "image/png"] : ["image/jpeg", "image/png", "image/webp"],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const asset = result.assets[0];
+    const maxSize = kind === "photo" ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
+    const allowed = kind === "photo" ? ["image/jpeg", "image/png", "image/webp"] : ["application/pdf", "image/jpeg", "image/png"];
+    if (!asset.size || asset.size <= 0 || asset.size > maxSize || !allowed.includes(asset.mimeType || "")) {
+      setMessage(kind === "photo" ? "Vehicle photo must be JPG, PNG or WEBP up to 5 MB." : "RC document must be PDF, JPG or PNG up to 10 MB.");
+      return;
+    }
+    const file = { uri: asset.uri, name: asset.name, mimeType: asset.mimeType, size: asset.size };
+    if (kind === "rc") setDriverVehicleRc(file);
+    else setDriverVehiclePhoto(file);
+    setMessage("");
+  }
+
+  async function submitDriverVehicle() {
+    if (!driverProfile || !session?.user.id || driverProfile.transporter_id ||
+        driverVehicleType.trim().length < 2 || driverVehicleRegistration.trim().length < 4 ||
+        !driverVehicleRc || !driverVehiclePhoto) {
+      setMessage("Enter vehicle details and attach RC and vehicle photo. Transporter-managed Drivers cannot register a personal vehicle here.");
+      return;
+    }
+    const capacity = driverVehicleCapacity.trim() ? Number(driverVehicleCapacity.trim()) : null;
+    if (capacity !== null && (!Number.isFinite(capacity) || capacity <= 0)) {
+      setMessage("Enter a valid vehicle capacity in tonnes.");
+      return;
+    }
+    setDriverVehicleSubmitting(true);
+    setMessage("");
+    const prefix = session.user.id + "/vehicles/" + Date.now();
+    const rcPath = prefix + "-rc-" + driverVehicleRc.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-70);
+    const photoPath = prefix + "-photo-" + driverVehiclePhoto.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-70);
+    try {
+      const rcBlob = await (await fetch(driverVehicleRc.uri)).blob();
+      const photoBlob = await (await fetch(driverVehiclePhoto.uri)).blob();
+      const { error: rcError } = await supabase.storage.from("hkloadx-private-documents")
+        .upload(rcPath, rcBlob, { contentType: driverVehicleRc.mimeType || "application/pdf", upsert: false });
+      if (rcError) { setMessage("Vehicle RC upload failed."); return; }
+      const { error: photoError } = await supabase.storage.from("hkloadx-private-documents")
+        .upload(photoPath, photoBlob, { contentType: driverVehiclePhoto.mimeType || "image/jpeg", upsert: false });
+      if (photoError) {
+        await supabase.storage.from("hkloadx-private-documents").remove([rcPath]);
+        setMessage("Vehicle photo upload failed.");
+        return;
+      }
+      const { data: vehicle, error } = await supabase.from("vehicles").insert({
+        driver_id: driverProfile.id,
+        vehicle_type: driverVehicleType.trim(),
+        registration_number: driverVehicleRegistration.trim().toUpperCase(),
+        capacity_tonnes: capacity,
+        rc_document_path: rcPath,
+        vehicle_photo_path: photoPath,
+        verification_status: "pending",
+      }).select("id").single();
+      if (error || !vehicle) {
+        await supabase.storage.from("hkloadx-private-documents").remove([rcPath, photoPath]);
+        setMessage(error?.message || "Vehicle registration could not be submitted.");
+      } else {
+        const { error: kycError } = await supabase.from("driver_kyc_documents").insert({
+          driver_id: driverProfile.id,
+          vehicle_id: vehicle.id,
+          document_type: "vehicle_rc",
+          storage_path: rcPath,
+          verification_status: "pending",
+          rejection_reason: null,
+          reviewed_by: null,
+          reviewed_at: null,
+        });
+        setMessage(kycError
+          ? "Vehicle registered for Admin verification. The Driver KYC register still needs its approved database migration."
+          : "Vehicle and RC submitted for Admin verification. Add Insurance, Permit and Fitness documents below.");
+        setDriverVehicleType("");
+        setDriverVehicleRegistration("");
+        setDriverVehicleCapacity("");
+        setDriverVehicleRc(null);
+        setDriverVehiclePhoto(null);
+        await loadDriverLoads();
+      }
+    } catch {
+      await supabase.storage.from("hkloadx-private-documents").remove([rcPath, photoPath]);
+      setMessage("Vehicle registration failed. Check your connection and try again.");
+    } finally {
+      setDriverVehicleSubmitting(false);
     }
   }
 
@@ -1174,7 +1360,7 @@ export default function App() {
 
   useEffect(() => {
     if (role === "driver") void loadDriverLoads();
-    else { setDriverLoads([]); setDriverProofs([]); setSelectedPodLoadId(null); }
+    else { setDriverLoads([]); setDriverProofs([]); setSelectedPodLoadId(null); setDriverProfile(null); setDriverVehicles([]); setDriverKycDocs([]); }
   }, [role]);
 
   useEffect(() => {
