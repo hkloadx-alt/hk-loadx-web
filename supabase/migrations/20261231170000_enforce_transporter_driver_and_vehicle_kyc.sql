@@ -76,9 +76,15 @@ begin
 
   if not exists (
     select 1
-    from public.load_insurance_documents li
-    where li.load_id = v_load.id
-      and li.verification_status = 'verified'
+    from (
+      select li.*
+      from public.load_insurance_documents li
+      where li.load_id = v_load.id
+        and li.company_id = v_load.company_id
+      order by li.created_at desc
+      limit 1
+    ) li
+    where li.verification_status = 'verified'
       and li.invoice_value = li.insured_value
       and li.policy_start_date <= coalesce(v_load.pickup_date::date, current_date)
       and li.policy_expiry_date >= coalesce(v_load.pickup_date::date, current_date)
