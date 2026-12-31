@@ -20,6 +20,19 @@ import { supabase } from "./src/lib/supabase";
 
 type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pending";
 
+type DriverLoad = {
+  id: string;
+  pickup_city: string;
+  drop_city: string;
+  material_type: string | null;
+  truck_type: string | null;
+  weight: string | null;
+  pickup_date: string | null;
+  status: string;
+  driver_response: string | null;
+  created_at: string;
+};
+
 const GOLD = "#D4AF57";
 const NAVY = "#071426";
 const PANEL = "#10233B";
@@ -142,6 +155,9 @@ export default function App() {
   const [splashDone, setSplashDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
+  const [driverLoads, setDriverLoads] = useState<DriverLoad[]>([]);
+  const [loadsLoading, setLoadsLoading] = useState(false);
+  const [loadActionId, setLoadActionId] = useState<string | null>(null);
 
   async function loadRole(userId: string) {
     const { data, error } = await supabase.from("profiles").select("role").eq("id", userId).single();
@@ -196,6 +212,34 @@ export default function App() {
     setSubmitting(false);
   }
 
+  async function loadDriverLoads() {
+    setLoadsLoading(true);
+    const { data, error } = await supabase.rpc("driver_get_assigned_loads");
+    if (error) setMessage("Unable to load assigned trips. Pull to refresh or try again.");
+    else setDriverLoads((data ?? []) as DriverLoad[]);
+    setLoadsLoading(false);
+  }
+
+  async function updateDriverLoad(loadId: string, action: "accept" | "reject") {
+    setLoadActionId(loadId);
+    setMessage("");
+    const { error } = await supabase.rpc("driver_update_load_status", {
+      p_load_id: loadId,
+      p_action: action,
+    });
+    if (error) setMessage(error.message || "Unable to update this trip.");
+    else {
+      setMessage(action === "accept" ? "Trip accepted successfully." : "Trip rejected and returned to Admin.");
+      await loadDriverLoads();
+    }
+    setLoadActionId(null);
+  }
+
+  useEffect(() => {
+    if (role === "driver") void loadDriverLoads();
+    else setDriverLoads([]);
+  }, [role]);
+
   if (loading || !splashDone) return <BrandLaunchScreen />;
 
   return (
@@ -213,12 +257,46 @@ export default function App() {
               <Text style={styles.heading}>{roleCopy[role].title}</Text>
               <Text style={styles.muted}>{roleCopy[role].subtitle}</Text>
               <View style={styles.emailPill}><Text style={styles.emailText}>{session.user.email}</Text></View>
-              <View style={styles.featureList}>
-                {roleCopy[role].features.map((feature) => (
-                  <View key={feature} style={styles.featureRow}><View style={styles.dot} /><Text style={styles.featureText}>{feature}</Text></View>
-                ))}
-              </View>
-              <Text style={styles.note}>Your account role is verified from the HK LOADX database. Operational screens are being built in the next app phase.</Text>
+              {role === "driver" ? (
+                <View style={styles.driverSection}>
+                  <View style={styles.sectionHeadingRow}>
+                    <Text style={styles.sectionHeading}>My Assigned Trips</Text>
+                    <TouchableOpacity onPress={loadDriverLoads} disabled={loadsLoading}>
+                      <Text style={styles.refreshText}>{loadsLoading ? "Loading..." : "Refresh"}</Text>
+                    </TouchableOpacity>
+                  </View>
+                  {loadsLoading && driverLoads.length === 0 ? (
+                    <ActivityIndicator color={GOLD} style={{ marginVertical: 22 }} />
+                  ) : driverLoads.length === 0 ? (
+                    <Text style={styles.emptyState}>No assigned trips right now. New assignments will appear here.</Text>
+                  ) : driverLoads.map((load) => (
+                    <View key={load.id} style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>{load.pickup_city}  →  {load.drop_city}</Text>
+                      <Text style={styles.loadMeta}>{[load.material_type, load.truck_type, load.weight].filter(Boolean).join(" • ") || "Load details"}</Text>
+                      <Text style={styles.loadMeta}>Pickup: {load.pickup_date || "To be confirmed"}</Text>
+                      <Text style={styles.loadStatus}>{load.status.replaceAll("_", " ").toUpperCase()}</Text>
+                      {load.status === "assigned" && load.driver_response === "pending" ? (
+                        <View style={styles.loadActions}>
+                          <TouchableOpacity style={styles.acceptButton} disabled={loadActionId === load.id} onPress={() => updateDriverLoad(load.id, "accept")}>
+                            <Text style={styles.acceptText}>{loadActionId === load.id ? "Please wait..." : "Accept Trip"}</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity style={styles.rejectButton} disabled={loadActionId === load.id} onPress={() => updateDriverLoad(load.id, "reject")}>
+                            <Text style={styles.rejectText}>Reject</Text>
+                          </TouchableOpacity>
+                        </View>
+                      ) : null}
+                    </View>
+                  ))}
+                  {!!message && <Text accessibilityRole="alert" style={styles.inlineMessage}>{message}</Text>}
+                </View>
+              ) : (
+                <View style={styles.featureList}>
+                  {roleCopy[role].features.map((feature) => (
+                    <View key={feature} style={styles.featureRow}><View style={styles.dot} /><Text style={styles.featureText}>{feature}</Text></View>
+                  ))}
+                </View>
+              )}
+              <Text style={styles.note}>Your account role is verified from the HK LOADX database. Only actions permitted by your account and database policies are available.</Text>
               <TouchableOpacity style={styles.secondaryButton} onPress={signOut} disabled={submitting}>
                 <Text style={styles.secondaryText}>{submitting ? "Please wait..." : "Sign Out"}</Text>
               </TouchableOpacity>
@@ -292,6 +370,21 @@ const styles = StyleSheet.create({
   emailPill: { alignSelf: "flex-start", backgroundColor: NAVY, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 20 },
   emailText: { color: GOLD, fontSize: 12, fontWeight: "700" },
   featureList: { gap: 14 },
+  driverSection: { marginTop: 8 },
+  sectionHeadingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  sectionHeading: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
+  refreshText: { color: GOLD, fontSize: 12, fontWeight: "800" },
+  emptyState: { color: "#9BA9B9", backgroundColor: NAVY, padding: 16, borderRadius: 12, fontSize: 13, lineHeight: 19 },
+  loadCard: { backgroundColor: NAVY, borderWidth: 1, borderColor: "#D4AF5730", borderRadius: 14, padding: 14, marginBottom: 10 },
+  loadRoute: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
+  loadMeta: { color: "#9BA9B9", fontSize: 12, marginTop: 7 },
+  loadStatus: { color: GOLD, fontSize: 10, fontWeight: "900", letterSpacing: 1, marginTop: 10 },
+  loadActions: { flexDirection: "row", gap: 10, marginTop: 14 },
+  acceptButton: { flex: 1, backgroundColor: GOLD, borderRadius: 9, paddingVertical: 11, alignItems: "center" },
+  acceptText: { color: NAVY, fontWeight: "900", fontSize: 12 },
+  rejectButton: { borderWidth: 1, borderColor: "#D36B6B", borderRadius: 9, paddingHorizontal: 18, paddingVertical: 11, alignItems: "center" },
+  rejectText: { color: "#FF9A9A", fontWeight: "800", fontSize: 12 },
+  inlineMessage: { color: "#E7D7AE", fontSize: 12, lineHeight: 18, marginTop: 12 },
   featureRow: { flexDirection: "row", alignItems: "center", gap: 11 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: GOLD },
   featureText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
