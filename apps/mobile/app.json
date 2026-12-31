@@ -10,7 +10,8 @@
       "package": "com.hkloadx.app",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#071426"
+        "backgroundColor": "#071426",
+        "foregroundImage": "./assets/hk-loadx-final-logo.png"
       }
     },
     "plugins": [
@@ -22,6 +23,15 @@
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true,
           "isIosBackgroundLocationEnabled": true
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/hk-loadx-final-logo.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#071426"
         }
       ]
     ]
