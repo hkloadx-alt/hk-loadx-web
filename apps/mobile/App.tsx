@@ -22,7 +22,7 @@ import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pending";
 
 type CompanyProfile = { id: string; company_name: string; verification_status: string; account_status: string };
-type CompanyLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; final_company_rate: number | null; rate_negotiation_status: string | null; created_at: string };
+type CompanyLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; final_company_rate: number | null; rate_negotiation_status: string | null; negotiation_rounds: number; created_at: string };
 type CompanyPayment = { payment_id: string; load_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; status: string; paid_at: string | null; created_at: string };
 type CompanyInvoice = { invoice_id: string; load_id: string; invoice_number: string; invoice_type: string; taxable_amount: number; gst_amount: number; total_amount: number; status: string; created_at: string };
 type TransporterProfile = { id: string; business_name: string; verification_status: string; account_status: string };
@@ -175,6 +175,8 @@ export default function App() {
   const [companyInvoices, setCompanyInvoices] = useState<CompanyInvoice[]>([]);
   const [companyLoading, setCompanyLoading] = useState(false);
   const [companySubmitting, setCompanySubmitting] = useState(false);
+  const [companyRateActionId, setCompanyRateActionId] = useState<string | null>(null);
+  const [companyOfferRate, setCompanyOfferRate] = useState("");
   const [pickupCity, setPickupCity] = useState("");
   const [dropCity, setDropCity] = useState("");
   const [materialType, setMaterialType] = useState("");
@@ -268,7 +270,7 @@ export default function App() {
     setCompanyProfile(profile as CompanyProfile);
     const [loadsResult, paymentsResult, invoicesResult] = await Promise.all([
       supabase.from("loads")
-        .select("id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,final_company_rate,rate_negotiation_status,created_at")
+        .select("id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,final_company_rate,rate_negotiation_status,negotiation_rounds,created_at")
         .eq("company_id", profile.id)
         .order("created_at", { ascending: false }),
       supabase.rpc("get_my_company_payments"),
@@ -280,6 +282,31 @@ export default function App() {
     setCompanyPayments((paymentsResult.data ?? []) as CompanyPayment[]);
     setCompanyInvoices((invoicesResult.data ?? []) as CompanyInvoice[]);
     setCompanyLoading(false);
+  }
+
+  async function respondToCompanyQuote(loadId: string, action: "accept" | "offer" | "reject") {
+    const offerRate = Number(companyOfferRate.trim());
+    if (action === "offer" && (!Number.isFinite(offerRate) || offerRate <= 0)) {
+      setMessage("Enter a valid counter-offer amount.");
+      return;
+    }
+    setCompanyRateActionId(loadId);
+    setMessage("");
+    const { data, error } = await supabase.rpc("company_respond_to_rate", {
+      p_load_id: loadId,
+      p_action: action,
+      p_offer_rate: action === "offer" ? offerRate : null,
+      p_message: null,
+    });
+    const result = data as { success?: boolean; message?: string } | null;
+    if (error || !result?.success) {
+      setMessage(result?.message || "Your quote response could not be submitted. Please refresh and try again.");
+    } else {
+      setCompanyOfferRate("");
+      setMessage(result.message || "Your quote response has been submitted.");
+      await loadCompanyWorkspace();
+    }
+    setCompanyRateActionId(null);
   }
 
   async function submitCompanyLoad() {
@@ -537,7 +564,31 @@ export default function App() {
                       {load.rate_negotiation_status === "agreed" && Number(load.final_company_rate) > 0 ? (
                         <Text style={styles.loadMeta}>Confirmed quote: ₹{Number(load.final_company_rate).toLocaleString("en-IN")}</Text>
                       ) : null}
-                      <Text style={styles.loadMeta}>{load.rate_negotiation_status === "agreed" ? "Quote accepted" : "Quote / review pending"}</Text>
+                      {["quoted", "admin_countered"].includes(load.rate_negotiation_status || "") && Number(load.company_rate) > 0 ? (
+                        <View style={{ marginTop: 12 }}>
+                          <Text style={styles.loadMeta}>HK LOADX Quote: ₹{Number(load.company_rate).toLocaleString("en-IN")}</Text>
+                          {load.negotiation_rounds < 3 ? (
+                            <>
+                              <Text style={styles.label}>YOUR COUNTER OFFER (OPTIONAL)</Text>
+                              <TextInput style={styles.input} value={companyOfferRate} onChangeText={setCompanyOfferRate} placeholder="Enter amount in ₹" placeholderTextColor="#8290A3" keyboardType="decimal-pad" />
+                            </>
+                          ) : <Text style={styles.loadMeta}>Maximum counter-offer rounds reached. Accept or reject the quote.</Text>}
+                          <View style={styles.loadActions}>
+                            <TouchableOpacity style={styles.acceptButton} disabled={companyRateActionId === load.id} onPress={() => respondToCompanyQuote(load.id, "accept")}>
+                              <Text style={styles.acceptText}>{companyRateActionId === load.id ? "Please wait..." : "Accept Quote"}</Text>
+                            </TouchableOpacity>
+                            {load.negotiation_rounds < 3 ? (
+                              <TouchableOpacity style={styles.acceptButton} disabled={companyRateActionId === load.id} onPress={() => respondToCompanyQuote(load.id, "offer")}>
+                                <Text style={styles.acceptText}>Send Offer</Text>
+                              </TouchableOpacity>
+                            ) : null}
+                          </View>
+                          <TouchableOpacity style={styles.rejectButton} disabled={companyRateActionId === load.id} onPress={() => respondToCompanyQuote(load.id, "reject")}>
+                            <Text style={styles.rejectText}>Reject Quote</Text>
+                          </TouchableOpacity>
+                        </View>
+                      ) : null}
+                      <Text style={styles.loadMeta}>{load.rate_negotiation_status === "agreed" ? "Quote accepted" : load.rate_negotiation_status === "company_offered" ? "Counter-offer sent to HK LOADX" : "Quote / review pending"}</Text>
                     </View>
                   ))}
                   <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Payment History ({companyPayments.length})</Text>
