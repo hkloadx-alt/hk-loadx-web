@@ -21,6 +21,8 @@ import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 
 type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pending";
 
+type CompanyProfile = { id: string; company_name: string; verification_status: string; account_status: string };
+type CompanyLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; final_company_rate: number | null; rate_negotiation_status: string | null; created_at: string };
 type TransporterProfile = { id: string; business_name: string; verification_status: string; account_status: string };
 type FleetDriver = { id: string; user_id: string; licence_number: string; availability: boolean; verification_status: string; account_status: string };
 type FleetVehicle = { id: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; assigned_driver_id: string | null; verification_status: string; availability: boolean };
@@ -165,6 +167,16 @@ export default function App() {
   const [driverLoads, setDriverLoads] = useState<DriverLoad[]>([]);
   const [loadsLoading, setLoadsLoading] = useState(false);
   const [loadActionId, setLoadActionId] = useState<string | null>(null);
+  const [companyProfile, setCompanyProfile] = useState<CompanyProfile | null>(null);
+  const [companyLoads, setCompanyLoads] = useState<CompanyLoad[]>([]);
+  const [companyLoading, setCompanyLoading] = useState(false);
+  const [companySubmitting, setCompanySubmitting] = useState(false);
+  const [pickupCity, setPickupCity] = useState("");
+  const [dropCity, setDropCity] = useState("");
+  const [materialType, setMaterialType] = useState("");
+  const [truckType, setTruckType] = useState("");
+  const [loadWeight, setLoadWeight] = useState("");
+  const [pickupDate, setPickupDate] = useState("");
   const [transporterProfile, setTransporterProfile] = useState<TransporterProfile | null>(null);
   const [fleetDrivers, setFleetDrivers] = useState<FleetDriver[]>([]);
   const [fleetVehicles, setFleetVehicles] = useState<FleetVehicle[]>([]);
@@ -230,6 +242,73 @@ export default function App() {
     setSession(null);
     setPassword("");
     setSubmitting(false);
+  }
+
+  async function loadCompanyWorkspace() {
+    setCompanyLoading(true);
+    setMessage("");
+    const { data: profile, error: profileError } = await supabase
+      .from("companies")
+      .select("id,company_name,verification_status,account_status")
+      .eq("user_id", session?.user.id ?? "")
+      .maybeSingle();
+    if (profileError || !profile) {
+      setCompanyProfile(null);
+      setCompanyLoads([]);
+      if (profileError) setMessage("Unable to load your Company account. Please refresh or contact Admin.");
+      setCompanyLoading(false);
+      return;
+    }
+    setCompanyProfile(profile as CompanyProfile);
+    const { data, error } = await supabase
+      .from("loads")
+      .select("id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,final_company_rate,rate_negotiation_status,created_at")
+      .eq("company_id", profile.id)
+      .order("created_at", { ascending: false });
+    if (error) setMessage("Your transport requests could not be loaded. Please refresh.");
+    setCompanyLoads((data ?? []) as CompanyLoad[]);
+    setCompanyLoading(false);
+  }
+
+  async function submitCompanyLoad() {
+    if (!companyProfile || companyProfile.verification_status !== "approved" || companyProfile.account_status !== "active") {
+      setMessage("Your Company account must be approved and active before submitting a load.");
+      return;
+    }
+    if (!pickupCity.trim() || !dropCity.trim()) {
+      setMessage("Enter both pickup and delivery cities.");
+      return;
+    }
+    if (pickupDate.trim() && !/^\d{4}-\d{2}-\d{2}$/.test(pickupDate.trim())) {
+      setMessage("Enter pickup date in YYYY-MM-DD format.");
+      return;
+    }
+    setCompanySubmitting(true);
+    setMessage("");
+    const { error } = await supabase.from("loads").insert({
+      company_id: companyProfile.id,
+      created_by: session?.user.id,
+      pickup_city: pickupCity.trim(),
+      drop_city: dropCity.trim(),
+      material_type: materialType.trim() || null,
+      truck_type: truckType.trim() || null,
+      weight: loadWeight.trim() || null,
+      pickup_date: pickupDate.trim() || null,
+      status: "pending",
+    });
+    if (error) {
+      setMessage("Load request could not be submitted. Check your account approval and try again.");
+    } else {
+      setPickupCity("");
+      setDropCity("");
+      setMaterialType("");
+      setTruckType("");
+      setLoadWeight("");
+      setPickupDate("");
+      setMessage("Load request submitted. HK LOADX Admin will review it and share a quote.");
+      await loadCompanyWorkspace();
+    }
+    setCompanySubmitting(false);
   }
 
   async function loadTransporterWorkspace() {
@@ -363,6 +442,11 @@ export default function App() {
   }, [role]);
 
   useEffect(() => {
+    if (role === "company") void loadCompanyWorkspace();
+    else { setCompanyProfile(null); setCompanyLoads([]); }
+  }, [role, session?.user.id]);
+
+  useEffect(() => {
     if (role === "transporter") void loadTransporterWorkspace();
     else {
       setTransporterProfile(null);
@@ -390,7 +474,63 @@ export default function App() {
               <Text style={styles.heading}>{roleCopy[role].title}</Text>
               <Text style={styles.muted}>{roleCopy[role].subtitle}</Text>
               <View style={styles.emailPill}><Text style={styles.emailText}>{session.user.email}</Text></View>
-              {role === "transporter" ? (
+              {role === "company" ? (
+                <View style={styles.driverSection}>
+                  <View style={styles.sectionHeadingRow}>
+                    <Text style={styles.sectionHeading}>Company Load Desk</Text>
+                    <TouchableOpacity onPress={loadCompanyWorkspace} disabled={companyLoading}>
+                      <Text style={styles.refreshText}>{companyLoading ? "Loading..." : "Refresh"}</Text>
+                    </TouchableOpacity>
+                  </View>
+                  {companyProfile ? (
+                    <View style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>{companyProfile.company_name}</Text>
+                      <Text style={styles.loadMeta}>Verification: {companyProfile.verification_status.toUpperCase()}</Text>
+                      <Text style={styles.loadMeta}>Account: {companyProfile.account_status.toUpperCase()}</Text>
+                    </View>
+                  ) : null}
+                  {companyProfile && (companyProfile.verification_status !== "approved" || companyProfile.account_status !== "active") ? (
+                    <Text style={styles.emptyState}>Your Company account is awaiting Admin approval and activation. You can view existing requests, but new load requests are available after approval.</Text>
+                  ) : null}
+                  {companyProfile?.verification_status === "approved" && companyProfile.account_status === "active" ? (
+                    <View style={styles.loadCard}>
+                      <Text style={styles.sectionHeading}>Request a Load</Text>
+                      <Text style={styles.label}>PICKUP CITY</Text>
+                      <TextInput style={styles.input} value={pickupCity} onChangeText={setPickupCity} placeholder="e.g. Pune" placeholderTextColor="#8290A3" />
+                      <Text style={styles.label}>DELIVERY CITY</Text>
+                      <TextInput style={styles.input} value={dropCity} onChangeText={setDropCity} placeholder="e.g. Mumbai" placeholderTextColor="#8290A3" />
+                      <Text style={styles.label}>MATERIAL / GOODS</Text>
+                      <TextInput style={styles.input} value={materialType} onChangeText={setMaterialType} placeholder="e.g. Industrial goods" placeholderTextColor="#8290A3" />
+                      <Text style={styles.label}>TRUCK TYPE</Text>
+                      <TextInput style={styles.input} value={truckType} onChangeText={setTruckType} placeholder="e.g. 32 ft container" placeholderTextColor="#8290A3" />
+                      <Text style={styles.label}>WEIGHT</Text>
+                      <TextInput style={styles.input} value={loadWeight} onChangeText={setLoadWeight} placeholder="e.g. 10 MT" placeholderTextColor="#8290A3" />
+                      <Text style={styles.label}>PICKUP DATE (YYYY-MM-DD)</Text>
+                      <TextInput style={styles.input} value={pickupDate} onChangeText={setPickupDate} placeholder="2027-01-15" placeholderTextColor="#8290A3" />
+                      <TouchableOpacity style={[styles.primaryButton, companySubmitting && styles.disabled]} onPress={submitCompanyLoad} disabled={companySubmitting}>
+                        {companySubmitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SUBMIT LOAD REQUEST</Text>}
+                      </TouchableOpacity>
+                      <Text style={styles.note}>No driver or transporter contact details are shown. HK LOADX Admin manages quotation and dispatch.</Text>
+                    </View>
+                  ) : null}
+                  <Text style={[styles.sectionHeading, { marginTop: 16 }]}>My Transport Requests ({companyLoads.length})</Text>
+                  {companyLoading && companyLoads.length === 0 ? <ActivityIndicator color={GOLD} style={{ marginVertical: 20 }} /> : companyLoads.length === 0 ? (
+                    <Text style={styles.emptyState}>No transport requests yet. Submit your first load request above.</Text>
+                  ) : companyLoads.map((load) => (
+                    <View key={load.id} style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>{load.pickup_city} → {load.drop_city}</Text>
+                      <Text style={styles.loadMeta}>{[load.material_type, load.truck_type, load.weight].filter(Boolean).join(" • ") || "Load details"}</Text>
+                      <Text style={styles.loadMeta}>Pickup: {load.pickup_date || "To be confirmed"}</Text>
+                      <Text style={styles.loadStatus}>{load.status.replaceAll("_", " ").toUpperCase()}</Text>
+                      {load.rate_negotiation_status === "agreed" && Number(load.final_company_rate) > 0 ? (
+                        <Text style={styles.loadMeta}>Confirmed quote: ₹{Number(load.final_company_rate).toLocaleString("en-IN")}</Text>
+                      ) : null}
+                      <Text style={styles.loadMeta}>{load.rate_negotiation_status === "agreed" ? "Quote accepted" : "Quote / review pending"}</Text>
+                    </View>
+                  ))}
+                  {!!message && <Text accessibilityRole="alert" style={styles.inlineMessage}>{message}</Text>}
+                </View>
+              ) : role === "transporter" ? (
                 <View style={styles.driverSection}>
                   <View style={styles.sectionHeadingRow}>
                     <Text style={styles.sectionHeading}>My Transporter Fleet</Text>
