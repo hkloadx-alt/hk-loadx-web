@@ -24,6 +24,7 @@ type TransporterProfile = { id: string; business_name: string; verification_stat
 type FleetDriver = { id: string; user_id: string; licence_number: string; availability: boolean; verification_status: string; account_status: string };
 type FleetVehicle = { id: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; assigned_driver_id: string | null; verification_status: string; availability: boolean };
 type TransporterLoad = { id: string; pickup_city: string; drop_city: string; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; final_transporter_rate: number | null; rate_negotiation_status: string | null };
+type TransporterKycDocument = { id: string; vehicle_id: string | null; document_type: string; document_number: string | null; expires_on: string | null; verification_status: "pending" | "approved" | "rejected"; rejection_reason: string | null; created_at: string };
 
 type DriverLoad = {
   id: string;
@@ -171,6 +172,7 @@ export default function App() {
   const [selectedFleetDriver, setSelectedFleetDriver] = useState<string | null>(null);
   const [selectedFleetVehicle, setSelectedFleetVehicle] = useState<string | null>(null);
   const [fleetActionId, setFleetActionId] = useState<string | null>(null);
+  const [transporterKycDocuments, setTransporterKycDocuments] = useState<TransporterKycDocument[]>([]);
 
   async function loadRole(userId: string) {
     const { data, error } = await supabase.from("profiles").select("role").eq("id", userId).single();
@@ -238,6 +240,7 @@ export default function App() {
       setFleetDrivers([]);
       setFleetVehicles([]);
       setTransporterLoads([]);
+      setTransporterKycDocuments([]);
       if (profileError) setMessage("Unable to load Transporter account. Please refresh or contact Admin.");
       setFleetLoading(false);
       return;
@@ -247,20 +250,23 @@ export default function App() {
       setFleetDrivers([]);
       setFleetVehicles([]);
       setTransporterLoads([]);
+      setTransporterKycDocuments([]);
       setFleetLoading(false);
       return;
     }
-    const [driversResult, vehiclesResult, loadsResult] = await Promise.all([
+    const [driversResult, vehiclesResult, loadsResult, kycResult] = await Promise.all([
       supabase.from("drivers").select("id,user_id,licence_number,availability,verification_status,account_status").eq("transporter_id", profile.id),
       supabase.from("transporter_vehicles").select("id,vehicle_type,registration_number,capacity_tonnes,assigned_driver_id,verification_status,availability").eq("transporter_id", profile.id),
       supabase.from("loads").select("id,pickup_city,drop_city,truck_type,weight,pickup_date,status,final_transporter_rate,rate_negotiation_status").eq("assigned_transporter_id", profile.id).order("created_at", { ascending: false }),
+      supabase.from("transporter_kyc_documents").select("id,vehicle_id,document_type,document_number,expires_on,verification_status,rejection_reason,created_at").eq("transporter_id", profile.id).order("created_at", { ascending: false }),
     ]);
-    if (driversResult.error || vehiclesResult.error || loadsResult.error) {
+    if (driversResult.error || vehiclesResult.error || loadsResult.error || kycResult.error) {
       setMessage("Some fleet details could not be loaded. Check your account access and refresh.");
     }
     setFleetDrivers((driversResult.data ?? []) as FleetDriver[]);
     setFleetVehicles((vehiclesResult.data ?? []) as FleetVehicle[]);
     setTransporterLoads((loadsResult.data ?? []) as TransporterLoad[]);
+    setTransporterKycDocuments((kycResult.data ?? []) as TransporterKycDocument[]);
     setFleetLoading(false);
   }
 
@@ -319,6 +325,7 @@ export default function App() {
       setFleetDrivers([]);
       setFleetVehicles([]);
       setTransporterLoads([]);
+      setTransporterKycDocuments([]);
     }
   }, [role, session?.user.id]);
 
@@ -360,6 +367,59 @@ export default function App() {
                   ) : null}
                   {transporterProfile?.verification_status === "approved" && transporterProfile.account_status === "active" ? (
                     <>
+                  {transporterProfile?.verification_status === "approved" && transporterProfile?.account_status === "active" ? (
+                    <>
+                      <Text style={styles.sectionHeading}>KYC & Document Centre</Text>
+                      <Text style={styles.emptyState}>Track business and fleet document verification. Documents are private and visible only to your account and authorised HK LOADX Admins.</Text>
+                      {([
+                        ["business_pan", "Business PAN"],
+                        ["gst_certificate", "GST Certificate (if registered)"],
+                        ["business_registration", "Business Registration / Udyam"],
+                        ["address_proof", "Business Address Proof"],
+                        ["owner_identity", "Owner Identity Proof"],
+                      ] as const).map(([kind, label]) => {
+                        const latest = transporterKycDocuments.find((doc) => doc.vehicle_id === null && doc.document_type === kind);
+                        return (
+                          <View key={kind} style={styles.kycRow}>
+                            <View style={styles.kycCopy}>
+                              <Text style={styles.kycTitle}>{label}</Text>
+                              <Text style={styles.loadMeta}>{latest ? latest.verification_status.toUpperCase() : "NOT SUBMITTED"}</Text>
+                              {latest?.rejection_reason ? <Text style={styles.kycRejected}>Reason: {latest.rejection_reason}</Text> : null}
+                            </View>
+                            <View style={[styles.kycStatus, latest?.verification_status === "approved" ? styles.kycApproved : latest?.verification_status === "rejected" ? styles.kycRejectedPill : styles.kycPending]}>
+                              <Text style={styles.kycStatusText}>{latest?.verification_status === "approved" ? "Verified" : latest?.verification_status === "rejected" ? "Re-upload" : latest ? "In review" : "Required"}</Text>
+                            </View>
+                          </View>
+                        );
+                      })}
+                      <Text style={[styles.sectionHeading, { marginTop: 14 }]}>Vehicle Documents</Text>
+                      {fleetVehicles.length === 0 ? <Text style={styles.emptyState}>Add a vehicle first to see its RC, Insurance, Permit and Fitness checklist.</Text> : fleetVehicles.map((vehicle) => (
+                        <View key={vehicle.id} style={styles.loadCard}>
+                          <Text style={styles.loadRoute}>{vehicle.registration_number}</Text>
+                          {([
+                            ["vehicle_rc", "RC"],
+                            ["vehicle_insurance", "Insurance"],
+                            ["vehicle_permit", "Permit"],
+                            ["vehicle_fitness", "Fitness Certificate"],
+                          ] as const).map(([kind, label]) => {
+                            const latest = transporterKycDocuments.find((doc) => doc.vehicle_id === vehicle.id && doc.document_type === kind);
+                            const expired = !!latest?.expires_on && new Date(latest.expires_on) < new Date();
+                            return (
+                              <View key={kind} style={styles.kycRow}>
+                                <View style={styles.kycCopy}>
+                                  <Text style={styles.kycTitle}>{label}</Text>
+                                  <Text style={styles.loadMeta}>{latest?.expires_on ? "Valid until " + latest.expires_on : latest ? latest.verification_status.toUpperCase() : "Not submitted"}</Text>
+                                </View>
+                                <View style={[styles.kycStatus, latest?.verification_status === "approved" && !expired ? styles.kycApproved : expired || latest?.verification_status === "rejected" ? styles.kycRejectedPill : styles.kycPending]}>
+                                  <Text style={styles.kycStatusText}>{expired ? "Expired" : latest?.verification_status === "approved" ? "Verified" : latest?.verification_status === "rejected" ? "Re-upload" : latest ? "In review" : "Required"}</Text>
+                                </View>
+                              </View>
+                            );
+                          })}
+                        </View>
+                      ))}
+                    </>
+                  ) : null}
                       <Text style={styles.sectionHeading}>My Drivers ({fleetDrivers.length})</Text>
                       {fleetDrivers.length === 0 ? <Text style={styles.emptyState}>No Drivers are linked to your fleet yet. Driver invitations are managed through the approved onboarding flow.</Text> : fleetDrivers.map((driver) => (
                         <TouchableOpacity key={driver.id} style={[styles.loadCard, selectedFleetDriver === driver.id && styles.selectedFleetCard]} disabled={driver.verification_status !== "approved" || driver.account_status !== "active" || !driver.availability}
@@ -519,6 +579,15 @@ const styles = StyleSheet.create({
   loadCard: { backgroundColor: NAVY, borderWidth: 1, borderColor: "#D4AF5730", borderRadius: 14, padding: 14, marginBottom: 10 },
   selectedFleetCard: { borderColor: GOLD, borderWidth: 2 },
   selectedText: { color: GOLD, fontSize: 10, fontWeight: "900", letterSpacing: 1, marginTop: 8 },
+  kycRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, backgroundColor: "#0B1B2D", borderWidth: 1, borderColor: "#D4AF5720", borderRadius: 10, padding: 11, marginBottom: 7 },
+  kycCopy: { flex: 1 },
+  kycTitle: { color: "#FFFFFF", fontSize: 13, fontWeight: "700" },
+  kycStatus: { borderRadius: 20, paddingHorizontal: 9, paddingVertical: 6 },
+  kycStatusText: { color: "#071426", fontSize: 10, fontWeight: "900" },
+  kycApproved: { backgroundColor: "#70D6A0" },
+  kycPending: { backgroundColor: "#F3D27A" },
+  kycRejectedPill: { backgroundColor: "#FF9B91" },
+  kycRejected: { color: "#FF9B91", fontSize: 11, marginTop: 3 },
   loadRoute: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
   loadMeta: { color: "#9BA9B9", fontSize: 12, marginTop: 7 },
   loadStatus: { color: GOLD, fontSize: 10, fontWeight: "900", letterSpacing: 1, marginTop: 10 },
