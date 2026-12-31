@@ -20,6 +20,11 @@ import { supabase } from "./src/lib/supabase";
 
 type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pending";
 
+type TransporterProfile = { id: string; business_name: string; verification_status: string; account_status: string };
+type FleetDriver = { id: string; user_id: string; licence_number: string; availability: boolean; verification_status: string; account_status: string };
+type FleetVehicle = { id: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; assigned_driver_id: string | null; verification_status: string; availability: boolean };
+type TransporterLoad = { id: string; pickup_city: string; drop_city: string; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; final_transporter_rate: number | null; rate_negotiation_status: string | null };
+
 type DriverLoad = {
   id: string;
   pickup_city: string;
@@ -158,6 +163,14 @@ export default function App() {
   const [driverLoads, setDriverLoads] = useState<DriverLoad[]>([]);
   const [loadsLoading, setLoadsLoading] = useState(false);
   const [loadActionId, setLoadActionId] = useState<string | null>(null);
+  const [transporterProfile, setTransporterProfile] = useState<TransporterProfile | null>(null);
+  const [fleetDrivers, setFleetDrivers] = useState<FleetDriver[]>([]);
+  const [fleetVehicles, setFleetVehicles] = useState<FleetVehicle[]>([]);
+  const [transporterLoads, setTransporterLoads] = useState<TransporterLoad[]>([]);
+  const [fleetLoading, setFleetLoading] = useState(false);
+  const [selectedFleetDriver, setSelectedFleetDriver] = useState<string | null>(null);
+  const [selectedFleetVehicle, setSelectedFleetVehicle] = useState<string | null>(null);
+  const [fleetActionId, setFleetActionId] = useState<string | null>(null);
 
   async function loadRole(userId: string) {
     const { data, error } = await supabase.from("profiles").select("role").eq("id", userId).single();
@@ -212,6 +225,65 @@ export default function App() {
     setSubmitting(false);
   }
 
+  async function loadTransporterWorkspace() {
+    setFleetLoading(true);
+    setMessage("");
+    const { data: profile, error: profileError } = await supabase
+      .from("transporters")
+      .select("id,business_name,verification_status,account_status")
+      .eq("user_id", session?.user.id ?? "")
+      .maybeSingle();
+    if (profileError || !profile) {
+      setTransporterProfile(null);
+      setFleetDrivers([]);
+      setFleetVehicles([]);
+      setTransporterLoads([]);
+      if (profileError) setMessage("Unable to load Transporter account. Please refresh or contact Admin.");
+      setFleetLoading(false);
+      return;
+    }
+    setTransporterProfile(profile as TransporterProfile);
+    if (profile.verification_status !== "approved" || profile.account_status !== "active") {
+      setFleetDrivers([]);
+      setFleetVehicles([]);
+      setTransporterLoads([]);
+      setFleetLoading(false);
+      return;
+    }
+    const [driversResult, vehiclesResult, loadsResult] = await Promise.all([
+      supabase.from("drivers").select("id,user_id,licence_number,availability,verification_status,account_status").eq("transporter_id", profile.id),
+      supabase.from("transporter_vehicles").select("id,vehicle_type,registration_number,capacity_tonnes,assigned_driver_id,verification_status,availability").eq("transporter_id", profile.id),
+      supabase.from("loads").select("id,pickup_city,drop_city,truck_type,weight,pickup_date,status,final_transporter_rate,rate_negotiation_status").eq("assigned_transporter_id", profile.id).order("created_at", { ascending: false }),
+    ]);
+    if (driversResult.error || vehiclesResult.error || loadsResult.error) {
+      setMessage("Some fleet details could not be loaded. Check your account access and refresh.");
+    }
+    setFleetDrivers((driversResult.data ?? []) as FleetDriver[]);
+    setFleetVehicles((vehiclesResult.data ?? []) as FleetVehicle[]);
+    setTransporterLoads((loadsResult.data ?? []) as TransporterLoad[]);
+    setFleetLoading(false);
+  }
+
+  async function assignFleetToLoad(loadId: string) {
+    if (!selectedFleetDriver || !selectedFleetVehicle) {
+      setMessage("Select one of your approved Drivers and available Vehicles first.");
+      return;
+    }
+    setFleetActionId(loadId);
+    setMessage("");
+    const { error } = await supabase.rpc("transporter_assign_load_to_driver", {
+      p_load_id: loadId,
+      p_transporter_vehicle_id: selectedFleetVehicle,
+      p_driver_id: selectedFleetDriver,
+    });
+    if (error) setMessage(error.message || "Fleet assignment could not be completed.");
+    else {
+      setMessage("Driver and vehicle assigned successfully. The Driver must accept the trip.");
+      await loadTransporterWorkspace();
+    }
+    setFleetActionId(null);
+  }
+
   async function loadDriverLoads() {
     setLoadsLoading(true);
     const { data, error } = await supabase.rpc("driver_get_assigned_loads");
@@ -240,6 +312,16 @@ export default function App() {
     else setDriverLoads([]);
   }, [role]);
 
+  useEffect(() => {
+    if (role === "transporter") void loadTransporterWorkspace();
+    else {
+      setTransporterProfile(null);
+      setFleetDrivers([]);
+      setFleetVehicles([]);
+      setTransporterLoads([]);
+    }
+  }, [role, session?.user.id]);
+
   if (loading || !splashDone) return <BrandLaunchScreen />;
 
   return (
@@ -257,7 +339,64 @@ export default function App() {
               <Text style={styles.heading}>{roleCopy[role].title}</Text>
               <Text style={styles.muted}>{roleCopy[role].subtitle}</Text>
               <View style={styles.emailPill}><Text style={styles.emailText}>{session.user.email}</Text></View>
-              {role === "driver" ? (
+              {role === "transporter" ? (
+                <View style={styles.driverSection}>
+                  <View style={styles.sectionHeadingRow}>
+                    <Text style={styles.sectionHeading}>My Transporter Fleet</Text>
+                    <TouchableOpacity onPress={loadTransporterWorkspace} disabled={fleetLoading}>
+                      <Text style={styles.refreshText}>{fleetLoading ? "Loading..." : "Refresh"}</Text>
+                    </TouchableOpacity>
+                  </View>
+                  {fleetLoading && !transporterProfile ? <ActivityIndicator color={GOLD} style={{ marginVertical: 22 }} /> : null}
+                  {transporterProfile ? (
+                    <View style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>{transporterProfile.business_name}</Text>
+                      <Text style={styles.loadMeta}>Verification: {transporterProfile.verification_status.toUpperCase()}</Text>
+                      <Text style={styles.loadMeta}>Account: {transporterProfile.account_status.toUpperCase()}</Text>
+                    </View>
+                  ) : null}
+                  {transporterProfile && (transporterProfile.verification_status !== "approved" || transporterProfile.account_status !== "active") ? (
+                    <Text style={styles.emptyState}>Your Transporter account is awaiting Admin approval and activation. Fleet and orders will appear after approval.</Text>
+                  ) : null}
+                  {transporterProfile?.verification_status === "approved" && transporterProfile.account_status === "active" ? (
+                    <>
+                      <Text style={styles.sectionHeading}>My Drivers ({fleetDrivers.length})</Text>
+                      {fleetDrivers.length === 0 ? <Text style={styles.emptyState}>No Drivers are linked to your fleet yet. Driver invitations are managed through the approved onboarding flow.</Text> : fleetDrivers.map((driver) => (
+                        <TouchableOpacity key={driver.id} style={[styles.loadCard, selectedFleetDriver === driver.id && styles.selectedFleetCard]} onPress={() => setSelectedFleetDriver(driver.id)}>
+                          <Text style={styles.loadRoute}>{driver.licence_number || "Fleet Driver"}</Text>
+                          <Text style={styles.loadMeta}>Status: {driver.verification_status} • {driver.account_status}</Text>
+                          <Text style={styles.loadMeta}>Availability: {driver.availability ? "Available" : "Not available"}</Text>
+                          {selectedFleetDriver === driver.id ? <Text style={styles.selectedText}>SELECTED DRIVER</Text> : null}
+                        </TouchableOpacity>
+                      ))}
+                      <Text style={[styles.sectionHeading, { marginTop: 14 }]}>My Vehicles ({fleetVehicles.length})</Text>
+                      {fleetVehicles.length === 0 ? <Text style={styles.emptyState}>No vehicles registered in your fleet yet.</Text> : fleetVehicles.map((vehicle) => (
+                        <TouchableOpacity key={vehicle.id} style={[styles.loadCard, selectedFleetVehicle === vehicle.id && styles.selectedFleetCard]} onPress={() => setSelectedFleetVehicle(vehicle.id)}>
+                          <Text style={styles.loadRoute}>{vehicle.registration_number}</Text>
+                          <Text style={styles.loadMeta}>{vehicle.vehicle_type} • Capacity: {vehicle.capacity_tonnes ?? "—"} tonnes</Text>
+                          <Text style={styles.loadMeta}>Verification: {vehicle.verification_status} • {vehicle.availability ? "Available" : "Busy / unavailable"}</Text>
+                          {selectedFleetVehicle === vehicle.id ? <Text style={styles.selectedText}>SELECTED VEHICLE</Text> : null}
+                        </TouchableOpacity>
+                      ))}
+                      <Text style={[styles.sectionHeading, { marginTop: 14 }]}>Orders Assigned by Admin ({transporterLoads.length})</Text>
+                      {transporterLoads.length === 0 ? <Text style={styles.emptyState}>No orders assigned by Admin yet.</Text> : transporterLoads.map((load) => (
+                        <View key={load.id} style={styles.loadCard}>
+                          <Text style={styles.loadRoute}>{load.pickup_city} → {load.drop_city}</Text>
+                          <Text style={styles.loadMeta}>{[load.truck_type, load.weight].filter(Boolean).join(" • ")}</Text>
+                          <Text style={styles.loadMeta}>Pickup: {load.pickup_date || "To be confirmed"}</Text>
+                          <Text style={styles.loadStatus}>{load.status.replaceAll("_", " ").toUpperCase()}</Text>
+                          {load.status === "pending" && !load.rate_negotiation_status?.includes("pending") ? (
+                            <TouchableOpacity style={styles.acceptButton} disabled={fleetActionId === load.id || !selectedFleetDriver || !selectedFleetVehicle} onPress={() => assignFleetToLoad(load.id)}>
+                              <Text style={styles.acceptText}>{fleetActionId === load.id ? "Assigning..." : "Assign Selected Driver & Vehicle"}</Text>
+                            </TouchableOpacity>
+                          ) : null}
+                        </View>
+                      ))}
+                    </>
+                  ) : null}
+                  {!!message && <Text accessibilityRole="alert" style={styles.inlineMessage}>{message}</Text>}
+                </View>
+              ) : role === "driver" ? (
                 <View style={styles.driverSection}>
                   <View style={styles.sectionHeadingRow}>
                     <Text style={styles.sectionHeading}>My Assigned Trips</Text>
@@ -376,6 +515,8 @@ const styles = StyleSheet.create({
   refreshText: { color: GOLD, fontSize: 12, fontWeight: "800" },
   emptyState: { color: "#9BA9B9", backgroundColor: NAVY, padding: 16, borderRadius: 12, fontSize: 13, lineHeight: 19 },
   loadCard: { backgroundColor: NAVY, borderWidth: 1, borderColor: "#D4AF5730", borderRadius: 14, padding: 14, marginBottom: 10 },
+  selectedFleetCard: { borderColor: GOLD, borderWidth: 2 },
+  selectedText: { color: GOLD, fontSize: 10, fontWeight: "900", letterSpacing: 1, marginTop: 8 },
   loadRoute: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
   loadMeta: { color: "#9BA9B9", fontSize: 12, marginTop: 7 },
   loadStatus: { color: GOLD, fontSize: 10, fontWeight: "900", letterSpacing: 1, marginTop: 10 },
