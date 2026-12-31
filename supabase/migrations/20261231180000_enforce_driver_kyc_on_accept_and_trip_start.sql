@@ -274,8 +274,11 @@ begin
 
   if p_action = 'reject' and v_transporter_vehicle_id is not null then
     update public.transporter_vehicles
-    set availability = true, updated_at = now()
-    where id = v_transporter_vehicle_id;
+    set assigned_driver_id = null,
+        availability = true,
+        updated_at = now()
+    where id = v_transporter_vehicle_id
+      and assigned_driver_id = (select d.id from public.drivers d where d.user_id = v_user_id);
   end if;
 
   return jsonb_build_object('success', true, 'action', p_action);
