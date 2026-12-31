@@ -416,12 +416,13 @@ export default function App() {
   async function loadRole(userId: string) {
     const { data, error } = await supabase.from("profiles").select("role").eq("id", userId).single();
     if (error || !data?.role || !(data.role in roleCopy)) {
+      const roleErrorCode = (error as unknown as { code?: string } | null)?.code;
       await supabase.auth.signOut();
       setSession(null);
       setRole(null);
-      if (error?.code === "PGRST116" || !data?.role) {
+      if (roleErrorCode === "PGRST116" || !data?.role) {
         setMessage("Your login is valid, but this account has no active HK LOADX role. Please contact Admin.");
-      } else if (error?.code === "42501" || error?.code === "PGRST301") {
+      } else if (roleErrorCode === "42501" || roleErrorCode === "PGRST301") {
         setMessage("Your account signed in, but its role could not be accessed. Please contact HK LOADX Admin.");
       } else {
         setMessage("Your account signed in, but role verification failed. Check your internet connection and try again.");
