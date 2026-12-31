@@ -37,6 +37,9 @@ jobs:
         run: npx expo prebuild --platform android --no-install --non-interactive
       - name: Build standalone preview APK
         working-directory: apps/mobile/android
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://ixbdotkgwqmphixzzhbq.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_QQdmL0Pio-n9FpsASiou9g_spI8TAPw
         run: ./gradlew assembleRelease --no-daemon
       - name: Verify JavaScript bundle is packaged
         working-directory: apps/mobile/android
