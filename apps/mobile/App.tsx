@@ -21,6 +21,7 @@ import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 
 type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pending";
 
+type AdminLoad = { id: string; company_id: string | null; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; rate_negotiation_status: string; negotiation_rounds: number };
 type CompanyProfile = { id: string; company_name: string; verification_status: string; account_status: string };
 type CompanyLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; final_company_rate: number | null; rate_negotiation_status: string | null; negotiation_rounds: number; created_at: string };
 type CompanyPayment = { payment_id: string; load_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; status: string; paid_at: string | null; created_at: string };
@@ -169,6 +170,10 @@ export default function App() {
   const [driverLoads, setDriverLoads] = useState<DriverLoad[]>([]);
   const [loadsLoading, setLoadsLoading] = useState(false);
   const [loadActionId, setLoadActionId] = useState<string | null>(null);
+  const [adminLoads, setAdminLoads] = useState<AdminLoad[]>([]);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminActionId, setAdminActionId] = useState<string | null>(null);
+  const [adminRateInput, setAdminRateInput] = useState("");
   const [companyProfile, setCompanyProfile] = useState<CompanyProfile | null>(null);
   const [companyLoads, setCompanyLoads] = useState<CompanyLoad[]>([]);
   const [companyPayments, setCompanyPayments] = useState<CompanyPayment[]>([]);
@@ -248,6 +253,46 @@ export default function App() {
     setSession(null);
     setPassword("");
     setSubmitting(false);
+  }
+
+  async function loadAdminWorkspace() {
+    setAdminLoading(true);
+    setMessage("");
+    const { data, error } = await supabase
+      .from("loads")
+      .select("id,company_id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,rate_negotiation_status,negotiation_rounds")
+      .eq("status", "pending")
+      .order("created_at", { ascending: false });
+    if (error) setMessage("Admin load queue could not be loaded. Please refresh.");
+    setAdminLoads((data ?? []) as AdminLoad[]);
+    setAdminLoading(false);
+  }
+
+  async function runAdminRateAction(loadId: string, action: "initial" | "accept" | "counter" | "reject") {
+    const rate = Number(adminRateInput.trim());
+    if ((action === "initial" || action === "counter") && (!Number.isFinite(rate) || rate <= 0)) {
+      setMessage("Enter a valid rate in rupees.");
+      return;
+    }
+    setAdminActionId(loadId);
+    setMessage("");
+    const result = action === "initial"
+      ? await supabase.rpc("admin_set_initial_rate", { p_load_id: loadId, p_rate: rate, p_message: null })
+      : await supabase.rpc("admin_respond_to_company_offer", {
+          p_load_id: loadId,
+          p_action: action,
+          p_rate: action === "counter" ? rate : null,
+          p_message: null,
+        });
+    const payload = result.data as { success?: boolean; message?: string } | null;
+    if (result.error || !payload?.success) {
+      setMessage(payload?.message || "Admin quote action could not be completed.");
+    } else {
+      setAdminRateInput("");
+      setMessage(payload.message || "Quote action completed.");
+      await loadAdminWorkspace();
+    }
+    setAdminActionId(null);
   }
 
   async function loadCompanyWorkspace() {
@@ -481,6 +526,11 @@ export default function App() {
   }, [role]);
 
   useEffect(() => {
+    if (role === "admin") void loadAdminWorkspace();
+    else setAdminLoads([]);
+  }, [role]);
+
+  useEffect(() => {
     if (role === "company") void loadCompanyWorkspace();
     else { setCompanyProfile(null); setCompanyLoads([]); setCompanyPayments([]); setCompanyInvoices([]); }
   }, [role, session?.user.id]);
@@ -513,7 +563,57 @@ export default function App() {
               <Text style={styles.heading}>{roleCopy[role].title}</Text>
               <Text style={styles.muted}>{roleCopy[role].subtitle}</Text>
               <View style={styles.emailPill}><Text style={styles.emailText}>{session.user.email}</Text></View>
-              {role === "company" ? (
+              {role === "admin" ? (
+                <View style={styles.driverSection}>
+                  <View style={styles.sectionHeadingRow}>
+                    <Text style={styles.sectionHeading}>Admin Load & Quote Queue</Text>
+                    <TouchableOpacity onPress={loadAdminWorkspace} disabled={adminLoading}>
+                      <Text style={styles.refreshText}>{adminLoading ? "Loading..." : "Refresh"}</Text>
+                    </TouchableOpacity>
+                  </View>
+                  {adminLoading && adminLoads.length === 0 ? <ActivityIndicator color={GOLD} style={{ marginVertical: 20 }} /> : null}
+                  {adminLoads.length === 0 ? <Text style={styles.emptyState}>No pending loads are waiting for quotation or review.</Text> : adminLoads.map((load) => (
+                    <View key={load.id} style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>{load.pickup_city} → {load.drop_city}</Text>
+                      <Text style={styles.loadMeta}>{[load.material_type, load.truck_type, load.weight].filter(Boolean).join(" • ") || "Load details"}</Text>
+                      <Text style={styles.loadMeta}>Pickup: {load.pickup_date || "To be confirmed"}</Text>
+                      <Text style={styles.loadMeta}>Order: {load.id.slice(0, 8).toUpperCase()} • {load.rate_negotiation_status.replaceAll("_", " ").toUpperCase()}</Text>
+                      {load.rate_negotiation_status === "not_started" ? (
+                        <>
+                          <Text style={styles.label}>SET INITIAL COMPANY QUOTE (₹)</Text>
+                          <TextInput style={styles.input} value={adminRateInput} onChangeText={setAdminRateInput} placeholder="Enter quote amount" placeholderTextColor="#8290A3" keyboardType="decimal-pad" />
+                          <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === load.id} onPress={() => runAdminRateAction(load.id, "initial")}>
+                            <Text style={styles.acceptText}>{adminActionId === load.id ? "Please wait..." : "SEND QUOTE TO COMPANY"}</Text>
+                          </TouchableOpacity>
+                        </>
+                      ) : null}
+                      {load.rate_negotiation_status === "company_offered" && Number(load.company_offer_rate) > 0 ? (
+                        <>
+                          <Text style={styles.loadMeta}>Company counter-offer: ₹{Number(load.company_offer_rate).toLocaleString("en-IN")}</Text>
+                          <Text style={styles.label}>YOUR COUNTER RATE (₹)</Text>
+                          <TextInput style={styles.input} value={adminRateInput} onChangeText={setAdminRateInput} placeholder="Enter counter amount" placeholderTextColor="#8290A3" keyboardType="decimal-pad" />
+                          <View style={styles.loadActions}>
+                            <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === load.id} onPress={() => runAdminRateAction(load.id, "accept")}>
+                              <Text style={styles.acceptText}>Accept Company Offer</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === load.id} onPress={() => runAdminRateAction(load.id, "counter")}>
+                              <Text style={styles.acceptText}>Counter</Text>
+                            </TouchableOpacity>
+                          </View>
+                          <TouchableOpacity style={styles.rejectButton} disabled={adminActionId === load.id} onPress={() => runAdminRateAction(load.id, "reject")}>
+                            <Text style={styles.rejectText}>Reject Offer</Text>
+                          </TouchableOpacity>
+                        </>
+                      ) : null}
+                      {["quoted", "admin_countered"].includes(load.rate_negotiation_status) ? (
+                        <Text style={styles.loadMeta}>Company response pending • Current quote ₹{Number(load.company_rate || 0).toLocaleString("en-IN")}</Text>
+                      ) : null}
+                      {load.rate_negotiation_status === "agreed" ? <Text style={styles.loadMeta}>Company rate agreed. Insurance verification and eligible fleet assignment are next.</Text> : null}
+                    </View>
+                  ))}
+                  {!!message && <Text accessibilityRole="alert" style={styles.inlineMessage}>{message}</Text>}
+                </View>
+              ) : role === "company" ? (
                 <View style={styles.driverSection}>
                   <View style={styles.sectionHeadingRow}>
                     <Text style={styles.sectionHeading}>Company Load Desk</Text>
