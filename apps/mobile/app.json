@@ -12,6 +12,14 @@
       "adaptiveIcon": {
         "backgroundColor": "#071426"
       }
-    }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "HK LOADX uses your location when you start a trip so authorised operations and the relevant Company can see the trip start."
+        }
+      ]
+    ]
   }
 }
