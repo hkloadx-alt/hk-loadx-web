@@ -17,6 +17,7 @@
     "react-native-url-polyfill": "^2.0.0"
   },
   "devDependencies": {
+    "@types/node": "^22.13.10",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   }
