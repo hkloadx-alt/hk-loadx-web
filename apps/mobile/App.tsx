@@ -1135,7 +1135,7 @@ export default function App() {
       setMessage("Choose a non-empty PDF, JPG or PNG receipt up to 10 MB.");
       return;
     }
-    setCompanyPaymentReceipt({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType, size: asset.size });
+    setCompanyPaymentReceipt({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? null, size: asset.size });
     setMessage("");
   }
 
@@ -1208,7 +1208,7 @@ export default function App() {
       setMessage("Only PDF, JPG or PNG insurance documents are accepted.");
       return;
     }
-    setInsuranceFile({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType, size: asset.size });
+    setInsuranceFile({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? null, size: asset.size });
     setMessage("");
   }
 
@@ -1446,7 +1446,7 @@ export default function App() {
       setMessage(kind === "photo" ? "Vehicle photo must be JPG, PNG or WEBP up to 5 MB." : "RC document must be PDF, JPG or PNG up to 10 MB.");
       return;
     }
-    const file = { uri: asset.uri, name: asset.name, mimeType: asset.mimeType, size: asset.size };
+    const file = { uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? null, size: asset.size };
     if (kind === "rc") setVehicleRcFile(file);
     else setVehiclePhotoFile(file);
     setMessage("");
@@ -1785,7 +1785,7 @@ export default function App() {
       setMessage(kind === "photo" ? "Vehicle photo must be JPG, PNG or WEBP up to 5 MB." : "RC document must be PDF, JPG or PNG up to 10 MB.");
       return;
     }
-    const file = { uri: asset.uri, name: asset.name, mimeType: asset.mimeType, size: asset.size };
+    const file = { uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? null, size: asset.size };
     if (kind === "rc") setDriverVehicleRc(file);
     else setDriverVehiclePhoto(file);
     setMessage("");
@@ -1875,7 +1875,7 @@ export default function App() {
       setMessage("Delivery photo must be JPG, PNG or WEBP and up to 5 MB.");
       return;
     }
-    setPodPhoto({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType, size: asset.size });
+    setPodPhoto({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? null, size: asset.size });
     setMessage("");
   }
 
@@ -1891,7 +1891,7 @@ export default function App() {
       setMessage("Receipt must be a PDF up to 10 MB.");
       return;
     }
-    setPodReceipt({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType, size: asset.size });
+    setPodReceipt({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? null, size: asset.size });
     setMessage("");
   }
 
