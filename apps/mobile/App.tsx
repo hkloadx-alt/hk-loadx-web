@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as TaskManager from "expo-task-manager";
 import {
   ActivityIndicator,
   Alert,
@@ -22,6 +24,49 @@ import type { Session } from "@supabase/supabase-js";
 import * as Location from "expo-location";
 import * as DocumentPicker from "expo-document-picker";
 import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
+
+const LOCATION_TASK_NAME = "hk-loadx-active-trip-location";
+const ACTIVE_TRIP_STORAGE_KEY = "hkloadx.active-trip-id";
+
+function createGpsEventId() {
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (char) => {
+    const random = Math.floor(Math.random() * 16);
+    return (char === "x" ? random : (random & 0x3) | 0x8).toString(16);
+  });
+}
+
+TaskManager.defineTask(LOCATION_TASK_NAME, async ({ data, error }) => {
+  if (error) return;
+  const locations = (data as { locations?: Location.LocationObject[] } | undefined)?.locations ?? [];
+  if (locations.length === 0) return;
+  const tripId = await AsyncStorage.getItem(ACTIVE_TRIP_STORAGE_KEY);
+  if (!tripId) return;
+  const { data: trip, error: tripError } = await supabase.from("trip_sessions")
+    .select("id,status")
+    .eq("id", tripId)
+    .maybeSingle();
+  if (tripError) return;
+  if (!trip || trip.status !== "active") {
+    await AsyncStorage.removeItem(ACTIVE_TRIP_STORAGE_KEY);
+    if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME)) {
+      await Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME);
+    }
+    return;
+  }
+  await supabase.rpc("sync_trip_location_batch", {
+    p_trip_id: tripId,
+    p_locations: locations.map((location) => ({
+      event_id: createGpsEventId(),
+      latitude: location.coords.latitude,
+      longitude: location.coords.longitude,
+      accuracy_m: location.coords.accuracy ?? 1000,
+      speed_mps: location.coords.speed,
+      heading_degrees: location.coords.heading,
+      altitude_m: location.coords.altitude,
+      captured_at: new Date(location.timestamp).toISOString(),
+    })),
+  });
+});
 
 type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pending";
 
@@ -412,8 +457,7 @@ export default function App() {
 
   async function signOut() {
     setSubmitting(true);
-    tripWatchRef.current?.remove();
-    tripWatchRef.current = null;
+    await stopActiveTripTracking();
     await supabase.auth.signOut();
     setRole(null);
     setSession(null);
@@ -1924,19 +1968,51 @@ export default function App() {
   }
 
   async function startTripLocationWatch(tripId: string) {
-    if (tripWatchRef.current) return;
     const permission = await Location.getForegroundPermissionsAsync();
     if (permission.status !== "granted") {
       setMessage("Location permission is required to continue sharing your active trip.");
       return;
     }
-    tripWatchRef.current = await Location.watchPositionAsync({
-      accuracy: Location.Accuracy.Balanced,
-      timeInterval: 30000,
-      distanceInterval: 100,
-    }, (location) => {
-      void syncTripLocationBatch(tripId, location);
-    });
+    await AsyncStorage.setItem(ACTIVE_TRIP_STORAGE_KEY, tripId);
+    const backgroundPermission = await Location.getBackgroundPermissionsAsync();
+    if (backgroundPermission.status === "granted") {
+      const alreadyStarted = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME);
+      if (!alreadyStarted) {
+        await Location.startLocationUpdatesAsync(LOCATION_TASK_NAME, {
+          accuracy: Location.Accuracy.Balanced,
+          timeInterval: 30000,
+          distanceInterval: 100,
+          deferredUpdatesInterval: 30000,
+          pausesUpdatesAutomatically: false,
+          foregroundService: {
+            notificationTitle: "HK LOADX trip tracking active",
+            notificationBody: "Sharing location with HK LOADX Admin and the Company linked to this order.",
+          },
+        });
+      }
+      return;
+    }
+    if (!tripWatchRef.current) {
+      tripWatchRef.current = await Location.watchPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+        timeInterval: 30000,
+        distanceInterval: 100,
+      }, (location) => {
+        void syncTripLocationBatch(tripId, location);
+      });
+    }
+    setMessage("Background location permission was not granted. Live tracking will continue while the app is open.");
+  }
+
+  async function stopActiveTripTracking() {
+    tripWatchRef.current?.remove();
+    tripWatchRef.current = null;
+    try {
+      if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME)) {
+        await Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME);
+      }
+    } catch {}
+    await AsyncStorage.removeItem(ACTIVE_TRIP_STORAGE_KEY);
   }
 
   function confirmStartDriverTrip(loadId: string) {
@@ -1956,9 +2032,10 @@ export default function App() {
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (permission.status !== "granted") {
-        setMessage("Location permission is needed once to record the trip start. Enable location access and try again.");
+        setMessage("Location permission is required to start and share the trip.");
         return;
       }
+      await Location.requestBackgroundPermissionsAsync();
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const { data: tripId, error } = await supabase.rpc("driver_start_trip_with_location_consent", {
         p_load_id: loadId,
@@ -1969,6 +2046,7 @@ export default function App() {
         setMessage(error?.message || "Trip could not be started.");
       } else {
         await syncTripLocationBatch(tripId as string, position);
+        await AsyncStorage.setItem(ACTIVE_TRIP_STORAGE_KEY, tripId as string);
         setMessage("Trip started. Live location sharing is active for HK LOADX Admin and the relevant Company only.");
         await loadDriverLoads();
       }
@@ -1996,8 +2074,7 @@ export default function App() {
 
   useEffect(() => {
     if (role !== "driver" || !driverTripSession?.id) {
-      tripWatchRef.current?.remove();
-      tripWatchRef.current = null;
+      void stopActiveTripTracking();
       return;
     }
     let cancelled = false;
@@ -2007,8 +2084,7 @@ export default function App() {
     })();
     return () => {
       cancelled = true;
-      tripWatchRef.current?.remove();
-      tripWatchRef.current = null;
+      void stopActiveTripTracking();
     };
   }, [role, driverTripSession?.id]);
 
