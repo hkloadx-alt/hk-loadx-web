@@ -54,6 +54,7 @@ with check (
   and reviewed_by is null
   and reviewed_at is null
   and rejection_reason is null
+  and split_part(storage_path, '/', 1) = (select auth.uid())::text
   and exists (
     select 1 from public.transporters t
     where t.id = transporter_kyc_documents.transporter_id
