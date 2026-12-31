@@ -900,27 +900,16 @@ export default function App() {
     }
     setAdminActionId(loadId);
     setMessage("");
-    const { data: activeLoad, error: activeLoadError } = await supabase.from("loads")
-      .select("id").eq("assigned_to", driver.user_id).in("status", ["assigned", "accepted", "in_transit"]).limit(1).maybeSingle();
-    if (activeLoadError || activeLoad) {
-      setMessage("Selected Driver already has an active order or availability could not be checked.");
-      setAdminActionId(null);
-      return;
-    }
-    const { data: updatedLoad, error } = await supabase.from("loads").update({
-      assigned_to: driver.user_id,
-      assigned_vehicle_id: vehicle.id,
-      final_transporter_rate: rate,
-      status: "assigned",
-      driver_response: "pending",
-      driver_response_at: null,
-      payee_type: "driver",
-      transporter_payee_id: null,
-    }).eq("id", loadId).eq("status", "pending")
-      .is("assigned_to", null).is("assigned_vehicle_id", null).is("assigned_transporter_id", null)
-      .not("final_company_rate", "is", null).select("id").maybeSingle();
-    if (error || !updatedLoad) {
-      setMessage(error?.message || "Driver assignment was not saved. Refresh and try again.");
+    const { data, error } = await supabase.rpc("admin_assign_load_to_driver", {
+      p_load_id: loadId,
+      p_driver_id: driver.id,
+      p_vehicle_id: vehicle.id,
+      p_transporter_rate: rate,
+      p_manual_compatible_override: manualOverride,
+    });
+    const payload = data as { success?: boolean; message?: string } | null;
+    if (error || !payload?.success) {
+      setMessage(payload?.message || error?.message || "Driver assignment was not saved. Refresh and try again.");
     } else {
       setAdminSelectedDrivers((current) => { const next = { ...current }; delete next[loadId]; return next; });
       setAdminSelectedDriverVehicles((current) => { const next = { ...current }; delete next[loadId]; return next; });
