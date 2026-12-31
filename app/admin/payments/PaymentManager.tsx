@@ -63,6 +63,7 @@ export default function PaymentManager({
   const [stage, setStage] = useState<"advance" | "balance" | "full">("advance");
   const [payoutNote, setPayoutNote] = useState("");
   const [message, setMessage] = useState("");
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
 
   const incoming = useMemo(
     () => payments.filter((payment) => payment.payment_type === "company_payment" && payment.payment_direction === "incoming"),
@@ -163,12 +164,14 @@ export default function PaymentManager({
         transactionReference: reference,
         paymentStage: stage,
         adminNote: payoutNote,
+        receiptFile: selectedLoad?.payee_type === "driver" ? receiptFile : null,
       });
       setMessage(result.message);
       if (result.success) {
         setAmount("");
         setReference("");
         setPayoutNote("");
+        setReceiptFile(null);
         router.refresh();
       }
     } catch {
@@ -303,6 +306,12 @@ export default function PaymentManager({
             UTR / Transaction reference
             <input required minLength={2} value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Enter transaction reference" className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white" />
           </label>
+          {selectedLoad?.payee_type === "driver" && (
+            <label className="text-sm text-slate-300 sm:col-span-2">
+              Payout receipt (optional, PDF/JPG/PNG/WEBP, max 5 MB)
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setReceiptFile(event.target.files?.[0] || null)} className="mt-2 block w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white file:mr-3 file:rounded file:border-0 file:bg-yellow-500 file:px-3 file:py-2 file:font-semibold file:text-slate-950" />
+            </label>
+          )}
           <label className="text-sm text-slate-300 sm:col-span-2">
             Admin note (optional)
             <textarea value={payoutNote} onChange={(event) => setPayoutNote(event.target.value)} rows={2} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white" />
@@ -318,9 +327,9 @@ export default function PaymentManager({
       <section className="rounded-xl border border-slate-700 bg-slate-900 p-4 sm:p-6">
         <h2 className="mb-4 text-xl font-semibold text-yellow-400">Payment Ledger</h2>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px] text-left text-sm">
+          <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="bg-slate-800 text-yellow-300">
-              <tr><th className="p-3">Direction</th><th className="p-3">Company / Recipient</th><th className="p-3">Route</th><th className="p-3">Amount</th><th className="p-3">Stage / Method</th><th className="p-3">Reference / Status</th><th className="p-3">Date</th></tr>
+              <tr><th className="p-3">Direction</th><th className="p-3">Company / Recipient</th><th className="p-3">Route</th><th className="p-3">Amount</th><th className="p-3">Stage / Method</th><th className="p-3">Reference / Status</th><th className="p-3">Receipt</th><th className="p-3">Date</th></tr>
             </thead>
             <tbody>
               {payments.map((payment) => (
@@ -331,10 +340,11 @@ export default function PaymentManager({
                   <td className="p-3 font-semibold">{money(payment.amount)}</td>
                   <td className="p-3"><p className="capitalize">{payment.payment_stage || "—"}</p><p className="text-xs text-slate-400">{payment.payment_method || "—"}</p></td>
                   <td className="p-3"><p>{payment.transaction_reference || "—"}</p><p className="text-xs capitalize text-slate-400">{payment.status}</p></td>
+                  <td className="p-3 text-xs">{payment.receiptUrl ? <a href={payment.receiptUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-yellow-300 underline underline-offset-4">View receipt</a> : payment.receipt_document_path ? <span className="text-amber-300">Unavailable</span> : <span className="text-slate-500">—</span>}</td>
                   <td className="p-3 whitespace-nowrap">{new Date(payment.created_at).toLocaleDateString("en-IN")}</td>
                 </tr>
               ))}
-              {!payments.length && <tr><td colSpan={7} className="p-8 text-center text-slate-400">No payment records yet.</td></tr>}
+              {!payments.length && <tr><td colSpan={8} className="p-8 text-center text-slate-400">No payment records yet.</td></tr>}
             </tbody>
           </table>
         </div>
