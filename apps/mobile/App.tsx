@@ -26,7 +26,9 @@ type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pend
 
 type ExecutiveLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; created_at: string };
 type AdminTransporter = { id: string; business_name: string };
-type AdminInsuranceStatus = { load_id: string; verification_status: string };
+type AdminIndependentDriver = { id: string; user_id: string; licence_number: string | null; verification_status: string; account_status: string; transporter_id: string | null };
+type AdminDriverVehicle = { id: string; driver_id: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; verification_status: string };
+type AdminInsuranceStatus = { load_id: string; verification_status: string; invoice_value: number; insured_value: number; policy_start_date: string; policy_expiry_date: string };
 type AdminLoad = { id: string; company_id: string | null; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; final_company_rate: number | null; rate_negotiation_status: string; negotiation_rounds: number };
 type AdminDriverKycDocument = { id: string; driver_id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
 type AdminTransporterKycDocument = { id: string; transporter_id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
@@ -215,6 +217,12 @@ export default function App() {
   const [adminLoads, setAdminLoads] = useState<AdminLoad[]>([]);
   const [adminInsuranceStatuses, setAdminInsuranceStatuses] = useState<AdminInsuranceStatus[]>([]);
   const [adminTransporters, setAdminTransporters] = useState<AdminTransporter[]>([]);
+  const [adminIndependentDrivers, setAdminIndependentDrivers] = useState<AdminIndependentDriver[]>([]);
+  const [adminDriverVehicles, setAdminDriverVehicles] = useState<AdminDriverVehicle[]>([]);
+  const [adminSelectedDrivers, setAdminSelectedDrivers] = useState<Record<string, string>>({});
+  const [adminSelectedDriverVehicles, setAdminSelectedDriverVehicles] = useState<Record<string, string>>({});
+  const [adminDriverPayoutRates, setAdminDriverPayoutRates] = useState<Record<string, string>>({});
+  const [adminManualOverrides, setAdminManualOverrides] = useState<Record<string, boolean>>({});
   const [adminSelectedTransporters, setAdminSelectedTransporters] = useState<Record<string, string>>({});
   const [adminTransporterRates, setAdminTransporterRates] = useState<Record<string, string>>({});
   const [adminInsurances, setAdminInsurances] = useState<AdminInsurance[]>([]);
@@ -392,7 +400,7 @@ export default function App() {
   async function loadAdminWorkspace() {
     setAdminLoading(true);
     setMessage("");
-    const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult, driverKycResult, insuranceStatusResult, transportersResult, payeesResult, payoutLoadsResult, outgoingPaymentsResult, incomingPaymentsResult, verifiedProofsResult] = await Promise.all([
+    const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult, driverKycResult, insuranceStatusResult, transportersResult, payeesResult, payoutLoadsResult, outgoingPaymentsResult, incomingPaymentsResult, verifiedProofsResult, independentDriversResult, driverVehiclesResult] = await Promise.all([
       supabase.from("loads")
         .select("id,company_id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,final_company_rate,rate_negotiation_status,negotiation_rounds")
         .eq("status", "pending")
@@ -420,7 +428,7 @@ export default function App() {
         .select("id,driver_id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason")
         .eq("verification_status", "pending")
         .order("created_at", { ascending: false }),
-      supabase.from("load_insurance_documents").select("load_id,verification_status").eq("verification_status", "verified"),
+      supabase.from("load_insurance_documents").select("load_id,verification_status,invoice_value,insured_value,policy_start_date,policy_expiry_date").eq("verification_status", "verified"),
       supabase.from("transporters").select("id,business_name").eq("verification_status", "approved").eq("account_status", "active"),
       supabase.from("transporter_payees").select("transporter_id").eq("is_active", true),
       supabase.from("loads")
@@ -440,6 +448,10 @@ export default function App() {
         .eq("status", "paid")
         .order("created_at", { ascending: false }),
       supabase.from("load_delivery_proofs").select("load_id").eq("verification_status", "verified"),
+      supabase.from("drivers").select("id,user_id,licence_number,verification_status,account_status,transporter_id")
+        .is("transporter_id", null).eq("verification_status", "approved").eq("account_status", "active"),
+      supabase.from("vehicles").select("id,driver_id,vehicle_type,registration_number,capacity_tonnes,verification_status")
+        .eq("verification_status", "approved"),
     ]);
     if (loadsResult.error || insuranceResult.error || proofResult.error || paymentResult.error) setMessage("Some Admin queues could not be loaded. Please refresh.");
     setAdminLoads((loadsResult.data ?? []) as AdminLoad[]);
@@ -451,6 +463,8 @@ export default function App() {
     setAdminInsuranceStatuses((insuranceStatusResult.data ?? []) as AdminInsuranceStatus[]);
     const activePayeeIds = new Set((payeesResult.data ?? []).map((item) => item.transporter_id));
     setAdminTransporters(((transportersResult.data ?? []) as AdminTransporter[]).filter((item) => activePayeeIds.has(item.id)));
+    setAdminIndependentDrivers((independentDriversResult.data ?? []) as AdminIndependentDriver[]);
+    setAdminDriverVehicles((driverVehiclesResult.data ?? []) as AdminDriverVehicle[]);
     setAdminPayoutLoads((payoutLoadsResult.data ?? []) as AdminPayoutLoad[]);
     setAdminOutgoingPayments((outgoingPaymentsResult.data ?? []) as AdminMoneyMovement[]);
     setAdminIncomingPayments((incomingPaymentsResult.data ?? []) as AdminMoneyMovement[]);
@@ -601,6 +615,74 @@ export default function App() {
       setAdminPayoutAmount("");
       setAdminPayoutReference("");
       setAdminPayoutNote("");
+      await loadAdminWorkspace();
+    }
+    setAdminActionId(null);
+  }
+
+  async function assignAdminLoadToIndependentDriver(loadId: string) {
+    const load = adminLoads.find((item) => item.id === loadId);
+    const driverId = adminSelectedDrivers[loadId];
+    const vehicleId = adminSelectedDriverVehicles[loadId];
+    const rate = Number((adminDriverPayoutRates[loadId] || "").trim());
+    const driver = adminIndependentDrivers.find((item) => item.id === driverId);
+    const vehicle = adminDriverVehicles.find((item) => item.id === vehicleId && item.driver_id === driverId);
+    if (!load || !driver || !vehicle || driver.transporter_id || driver.verification_status !== "approved" || driver.account_status !== "active" || vehicle.verification_status !== "approved") {
+      setMessage("Choose an approved independent Driver and that Driver's approved vehicle.");
+      return;
+    }
+    if (!Number.isFinite(rate) || rate <= 0 || rate >= Number(load.final_company_rate)) {
+      setMessage("Driver payout rate must be positive and below the final Company rate.");
+      return;
+    }
+    const insurance = adminInsuranceStatuses.find((item) => item.load_id === loadId);
+    const pickupDate = load.pickup_date || new Date().toISOString().slice(0, 10);
+    if (!insurance || Number(insurance.invoice_value) !== Number(insurance.insured_value) ||
+        insurance.policy_start_date > pickupDate || insurance.policy_expiry_date < pickupDate) {
+      setMessage("Admin-verified, value-matched insurance valid on pickup date is required before assignment.");
+      return;
+    }
+    const weightMatch = (load.weight || "").trim().toLowerCase().match(/^(\d+(?:\.\d+)?)\s*(?:t|ton|tons|tonne|tonnes)?$/);
+    const requiredWeight = weightMatch ? Number(weightMatch[1]) : NaN;
+    if (!Number.isFinite(requiredWeight) || requiredWeight <= 0 || !load.truck_type?.trim() ||
+        !vehicle.capacity_tonnes || vehicle.capacity_tonnes <= 0) {
+      setMessage("Load weight, truck type or vehicle capacity needs Admin review.");
+      return;
+    }
+    const manualOverride = adminManualOverrides[loadId] === true;
+    if (!manualOverride && (vehicle.vehicle_type.trim().toLowerCase() !== load.truck_type.trim().toLowerCase() || vehicle.capacity_tonnes < requiredWeight)) {
+      setMessage("Vehicle type or capacity does not match. Enable Manual Compatible only after confirming suitability.");
+      return;
+    }
+    setAdminActionId(loadId);
+    setMessage("");
+    const { data: activeLoad, error: activeLoadError } = await supabase.from("loads")
+      .select("id").eq("assigned_to", driver.user_id).in("status", ["assigned", "accepted", "in_transit"]).limit(1).maybeSingle();
+    if (activeLoadError || activeLoad) {
+      setMessage("Selected Driver already has an active order or availability could not be checked.");
+      setAdminActionId(null);
+      return;
+    }
+    const { data: updatedLoad, error } = await supabase.from("loads").update({
+      assigned_to: driver.user_id,
+      assigned_vehicle_id: vehicle.id,
+      final_transporter_rate: rate,
+      status: "assigned",
+      driver_response: "pending",
+      driver_response_at: null,
+      payee_type: "driver",
+      transporter_payee_id: null,
+    }).eq("id", loadId).eq("status", "pending")
+      .is("assigned_to", null).is("assigned_vehicle_id", null).is("assigned_transporter_id", null)
+      .not("final_company_rate", "is", null).select("id").maybeSingle();
+    if (error || !updatedLoad) {
+      setMessage(error?.message || "Driver assignment was not saved. Refresh and try again.");
+    } else {
+      setAdminSelectedDrivers((current) => { const next = { ...current }; delete next[loadId]; return next; });
+      setAdminSelectedDriverVehicles((current) => { const next = { ...current }; delete next[loadId]; return next; });
+      setAdminDriverPayoutRates((current) => { const next = { ...current }; delete next[loadId]; return next; });
+      setAdminManualOverrides((current) => { const next = { ...current }; delete next[loadId]; return next; });
+      setMessage("Independent Driver assigned. The Driver can accept or reject the trip.");
       await loadAdminWorkspace();
     }
     setAdminActionId(null);
@@ -1728,6 +1810,32 @@ export default function App() {
                           <Text style={styles.loadMeta}>Company rate agreed • Insurance: {adminInsuranceStatuses.some((doc) => doc.load_id === load.id) ? "VERIFIED" : "NOT VERIFIED"}</Text>
                           {adminInsuranceStatuses.some((doc) => doc.load_id === load.id) ? (
                             <>
+                              <Text style={styles.label}>ASSIGN TO INDEPENDENT DRIVER</Text>
+                              {adminIndependentDrivers.length === 0 ? <Text style={styles.emptyState}>No approved independent Drivers are available.</Text> : adminIndependentDrivers.map((driver) => (
+                                <TouchableOpacity key={driver.id} style={[styles.loadCard, adminSelectedDrivers[load.id] === driver.id && styles.selectedFleetCard]} onPress={() => { setAdminSelectedDrivers((current) => ({ ...current, [load.id]: driver.id })); setAdminSelectedDriverVehicles((current) => ({ ...current, [load.id]: "" })); }}>
+                                  <Text style={styles.loadMeta}>{driver.licence_number || driver.user_id.slice(0, 8).toUpperCase()}</Text>
+                                  {adminSelectedDrivers[load.id] === driver.id ? <Text style={styles.selectedText}>SELECTED DRIVER</Text> : null}
+                                </TouchableOpacity>
+                              ))}
+                              {adminSelectedDrivers[load.id] ? (
+                                <>
+                                  <Text style={styles.label}>APPROVED VEHICLE</Text>
+                                  {adminDriverVehicles.filter((vehicle) => vehicle.driver_id === adminSelectedDrivers[load.id]).length === 0 ? <Text style={styles.emptyState}>No approved vehicle is registered for this Driver.</Text> : adminDriverVehicles.filter((vehicle) => vehicle.driver_id === adminSelectedDrivers[load.id]).map((vehicle) => (
+                                    <TouchableOpacity key={vehicle.id} style={[styles.loadCard, adminSelectedDriverVehicles[load.id] === vehicle.id && styles.selectedFleetCard]} onPress={() => setAdminSelectedDriverVehicles((current) => ({ ...current, [load.id]: vehicle.id }))}>
+                                      <Text style={styles.loadMeta}>{vehicle.registration_number} • {vehicle.vehicle_type} • {vehicle.capacity_tonnes ?? "—"} tonnes</Text>
+                                      {adminSelectedDriverVehicles[load.id] === vehicle.id ? <Text style={styles.selectedText}>SELECTED VEHICLE</Text> : null}
+                                    </TouchableOpacity>
+                                  ))}
+                                  <Text style={styles.label}>DRIVER PAYOUT RATE (₹)</Text>
+                                  <TextInput style={styles.input} value={adminDriverPayoutRates[load.id] || ""} onChangeText={(value) => setAdminDriverPayoutRates((current) => ({ ...current, [load.id]: value }))} placeholder="Must be below final company rate" placeholderTextColor="#8290A3" keyboardType="decimal-pad" />
+                                  <TouchableOpacity style={styles.secondaryButton} onPress={() => setAdminManualOverrides((current) => ({ ...current, [load.id]: !current[load.id] }))}>
+                                    <Text style={styles.secondaryText}>Manual Compatible Override: {adminManualOverrides[load.id] ? "ON" : "OFF"}</Text>
+                                  </TouchableOpacity>
+                                  <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === load.id} onPress={() => assignAdminLoadToIndependentDriver(load.id)}>
+                                    <Text style={styles.acceptText}>{adminActionId === load.id ? "Assigning..." : "ASSIGN INDEPENDENT DRIVER"}</Text>
+                                  </TouchableOpacity>
+                                </>
+                              ) : null}
                               <Text style={styles.label}>ASSIGN TO APPROVED TRANSPORTER</Text>
                               {adminTransporters.length === 0 ? <Text style={styles.emptyState}>No approved Transporter with an active payout account is available.</Text> : adminTransporters.map((transporter) => (
                                 <TouchableOpacity key={transporter.id} style={[styles.loadCard, adminSelectedTransporters[load.id] === transporter.id && styles.selectedFleetCard]} onPress={() => setAdminSelectedTransporters((current) => ({ ...current, [load.id]: transporter.id }))}>
