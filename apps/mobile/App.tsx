@@ -2013,6 +2013,19 @@ export default function App() {
   }, [role, driverTripSession?.id]);
 
   useEffect(() => {
+    if (role !== "driver" || !driverProfile?.id || !driverTripSession?.id) return;
+    const timer = setInterval(async () => {
+      const { data, error } = await supabase.from("trip_sessions")
+        .select("id,load_id,status")
+        .eq("driver_id", driverProfile.id)
+        .eq("status", "active")
+        .maybeSingle();
+      if (!error) setDriverTripSession((current) => current?.id === data?.id ? current : (data as DriverTripSession | null));
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [role, driverProfile?.id, driverTripSession?.id]);
+
+  useEffect(() => {
     if (role === "company") {
       void loadAuthorizedLiveLocations(setCompanyLiveLocations);
       const timer = setInterval(() => void loadAuthorizedLiveLocations(setCompanyLiveLocations), 15000);
