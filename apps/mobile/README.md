@@ -66,8 +66,11 @@ The following additive migrations are prepared on the feature branch and are **n
 - Company KYC document register.
 - Driver-only read access to the Driver's own active trip session.
 - Live GPS access restriction to HK LOADX Admin and the Company owning the order.
+- Secure Admin assignment to independent Drivers, with latest Driver/vehicle KYC, insurance, capacity and double-booking checks.
+- Secure Transporter fleet assignment, with latest Driver KYC and own-fleet vehicle document/expiry checks.
+- Driver KYC and vehicle KYC revalidation again at Driver acceptance and trip start.
 
-KYC upload/review and the related approval gates require these migrations to be applied before they can work against the live project. Do not apply them without explicit approval.
+KYC upload/review, account approval, assignment and trip-start gates require these migrations to be applied before they can work against the live project. Do not apply them without explicit approval.
 
 ## Security
 - Only the public Supabase publishable/anon key belongs in the app. Never bundle a service-role or secret key.
