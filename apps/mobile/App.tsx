@@ -25,6 +25,7 @@ type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pend
 
 type ExecutiveLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; created_at: string };
 type AdminLoad = { id: string; company_id: string | null; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; rate_negotiation_status: string; negotiation_rounds: number };
+type AdminTransporterKycDocument = { id: string; transporter_id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
 type AdminInsurance = { load_id: string; insurer_name: string; policy_number: string; invoice_value: number; insured_value: number; policy_start_date: string; policy_expiry_date: string; theft_cover: boolean; policy_document_path: string; verification_status: string; admin_note: string | null };
 type AdminProof = { load_id: string; delivery_photo_path: string; receipt_document_path: string | null; receiver_name: string; receiver_mobile: string; submitted_at: string; verification_status: string; admin_note: string | null };
 type AdminPayment = { id: string; load_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; receipt_document_path: string | null; payment_stage: string | null; created_at: string };
@@ -191,6 +192,7 @@ export default function App() {
   const [executivePermissions, setExecutivePermissions] = useState<Record<string, boolean>>({});
   const [adminLoads, setAdminLoads] = useState<AdminLoad[]>([]);
   const [adminInsurances, setAdminInsurances] = useState<AdminInsurance[]>([]);
+  const [adminTransporterKycDocs, setAdminTransporterKycDocs] = useState<AdminTransporterKycDocument[]>([]);
   const [adminProofs, setAdminProofs] = useState<AdminProof[]>([]);
   const [adminPayments, setAdminPayments] = useState<AdminPayment[]>([]);
   const [adminReviewNote, setAdminReviewNote] = useState("");
@@ -345,7 +347,7 @@ export default function App() {
   async function loadAdminWorkspace() {
     setAdminLoading(true);
     setMessage("");
-    const [loadsResult, insuranceResult, proofResult, paymentResult] = await Promise.all([
+    const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult] = await Promise.all([
       supabase.from("loads")
         .select("id,company_id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,rate_negotiation_status,negotiation_rounds")
         .eq("status", "pending")
@@ -363,12 +365,17 @@ export default function App() {
         .eq("payment_type", "company_payment")
         .eq("status", "pending")
         .order("created_at", { ascending: false }),
+      supabase.from("transporter_kyc_documents")
+        .select("id,transporter_id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason")
+        .eq("verification_status", "pending")
+        .order("created_at", { ascending: false }),
     ]);
     if (loadsResult.error || insuranceResult.error || proofResult.error || paymentResult.error) setMessage("Some Admin queues could not be loaded. Please refresh.");
     setAdminLoads((loadsResult.data ?? []) as AdminLoad[]);
     setAdminInsurances((insuranceResult.data ?? []) as AdminInsurance[]);
     setAdminProofs((proofResult.data ?? []) as AdminProof[]);
     setAdminPayments((paymentResult.data ?? []) as AdminPayment[]);
+    setAdminTransporterKycDocs((transporterKycResult.data ?? []) as AdminTransporterKycDocument[]);
     setAdminLoading(false);
   }
 
@@ -378,6 +385,36 @@ export default function App() {
     if (error || !data?.signedUrl) { setMessage("Private document could not be opened. Check Admin access."); return; }
     try { await Linking.openURL(data.signedUrl); }
     catch { setMessage("No compatible app is available to open this document."); }
+  }
+
+  async function reviewTransporterKycDocument(documentId: string, action: "approve" | "reject") {
+    if (action === "reject" && adminReviewNote.trim().length < 2) {
+      setMessage("Enter a rejection reason before rejecting a Transporter KYC document.");
+      return;
+    }
+    const document = adminTransporterKycDocs.find((item) => item.id === documentId);
+    if (!document) return;
+    if (action === "approve" && document.expires_on && new Date(document.expires_on) < new Date()) {
+      setMessage("This document is expired and cannot be approved.");
+      return;
+    }
+    setAdminActionId(documentId);
+    const { error } = await supabase.from("transporter_kyc_documents")
+      .update({
+        verification_status: action === "approve" ? "approved" : "rejected",
+        rejection_reason: action === "reject" ? adminReviewNote.trim() : null,
+        reviewed_by: session?.user.id,
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq("id", documentId)
+      .eq("verification_status", "pending");
+    if (error) setMessage(error.message || "Transporter KYC review failed.");
+    else {
+      setAdminReviewNote("");
+      setMessage("Transporter KYC document " + (action === "approve" ? "approved." : "rejected."));
+      await loadAdminWorkspace();
+    }
+    setAdminActionId(null);
   }
 
   async function reviewAdminItem(kind: "insurance" | "proof" | "payment", id: string, action: "verify" | "reject") {
@@ -1268,6 +1305,19 @@ export default function App() {
                         <Text style={styles.loadMeta}>Company response pending • Current quote ₹{Number(load.company_rate || 0).toLocaleString("en-IN")}</Text>
                       ) : null}
                       {load.rate_negotiation_status === "agreed" ? <Text style={styles.loadMeta}>Company rate agreed. Insurance verification and eligible fleet assignment are next.</Text> : null}
+                    </View>
+                  ))}
+                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Transporter KYC Review ({adminTransporterKycDocs.length})</Text>
+                  {adminTransporterKycDocs.map((doc) => (
+                    <View key={doc.id} style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>{doc.document_type.replaceAll("_", " ").toUpperCase()}</Text>
+                      <Text style={styles.loadMeta}>Transporter: {doc.transporter_id.slice(0, 8).toUpperCase()}{doc.vehicle_id ? " • Vehicle: " + doc.vehicle_id.slice(0, 8).toUpperCase() : " • Business document"}</Text>
+                      <Text style={styles.loadMeta}>Expiry: {doc.expires_on || "Not specified"}</Text>
+                      <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(doc.storage_path)}><Text style={styles.secondaryText}>Open KYC Document</Text></TouchableOpacity>
+                      <View style={styles.loadActions}>
+                        <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === doc.id} onPress={() => reviewTransporterKycDocument(doc.id, "approve")}><Text style={styles.acceptText}>Approve</Text></TouchableOpacity>
+                        <TouchableOpacity style={styles.rejectButton} disabled={adminActionId === doc.id} onPress={() => reviewTransporterKycDocument(doc.id, "reject")}><Text style={styles.rejectText}>Reject</Text></TouchableOpacity>
+                      </View>
                     </View>
                   ))}
                   <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Insurance Verification ({adminInsurances.length})</Text>
