@@ -133,7 +133,7 @@ type DriverLoad = {
 const GOLD = "#D4AF57";
 const NAVY = "#071426";
 const PANEL = "#10233B";
-const LOGO_URI = "https://www.hkloadx.com/hk-loadx-final-logo.png";
+const LOGO_URI = require("./assets/hk-loadx-final-logo.png");
 
 const roleCopy: Record<Role, { title: string; subtitle: string; features: string[] }> = {
   company: { title: "Shipper Portal", subtitle: "Manage your goods movement requests and payments.", features: ["Request a Load", "Track Orders", "Insurance & Documents", "Payments & Receipts"] },
@@ -145,8 +145,8 @@ const roleCopy: Record<Role, { title: string; subtitle: string; features: string
 };
 
 function BrandLaunchScreen() {
-  const logoScale = useRef(new Animated.Value(0.72)).current;
-  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const logoScale = useRef(new Animated.Value(0.92)).current;
+  const logoOpacity = useRef(new Animated.Value(1)).current;
   const orbit = useRef(new Animated.Value(0)).current;
   const globeSpin = useRef(new Animated.Value(0)).current;
   const longitude = useRef(new Animated.Value(0.12)).current;
@@ -160,10 +160,10 @@ function BrandLaunchScreen() {
 
   useEffect(() => {
     const intro = Animated.parallel([
-      Animated.spring(logoScale, { toValue: 1, friction: 5, tension: 48, useNativeDriver: true }),
-      Animated.timing(logoOpacity, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(taglineOpacity, { toValue: 1, duration: 900, delay: 500, useNativeDriver: true }),
-      Animated.timing(truckOpacity, { toValue: 1, duration: 700, delay: 650, useNativeDriver: true }),
+      Animated.spring(logoScale, { toValue: 1, friction: 7, tension: 62, useNativeDriver: true }),
+      Animated.timing(logoOpacity, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(taglineOpacity, { toValue: 1, duration: 700, delay: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(truckOpacity, { toValue: 1, duration: 620, delay: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
     ]);
     const spin = Animated.loop(Animated.timing(orbit, { toValue: 1, duration: 9000, easing: Easing.linear, useNativeDriver: true }));
     const earth = Animated.loop(Animated.timing(globeSpin, { toValue: 1, duration: 14000, easing: Easing.linear, useNativeDriver: true }));
