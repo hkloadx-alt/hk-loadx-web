@@ -1638,7 +1638,6 @@ export default function App() {
 
   async function loadDriverLoads() {
     setLoadsLoading(true);
-    setDriverTripSessionChecked(false);
     const { data: profile, error: profileError } = await supabase.from("drivers")
       .select("id,licence_number,verification_status,account_status,transporter_id")
       .eq("user_id", session?.user.id ?? "")
