@@ -379,3 +379,114 @@ $function$;
 
 revoke all on function public.driver_start_trip_with_location_consent(uuid, boolean, text) from public, anon;
 grant execute on function public.driver_start_trip_with_location_consent(uuid, boolean, text) to authenticated;
+
+
+-- Keep the legacy GPS-start RPC behind the same current KYC gate.
+create or replace function public.driver_start_trip_with_location(
+  p_load_id uuid,
+  p_latitude double precision,
+  p_longitude double precision,
+  p_accuracy_m double precision,
+  p_heading_deg double precision default null,
+  p_speed_mps double precision default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_load public.loads%rowtype;
+  v_company_paid numeric;
+  v_required_advance numeric;
+  v_rows integer;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required.';
+  end if;
+
+  if p_latitude is null or p_latitude not between -90 and 90
+    or p_longitude is null or p_longitude not between -180 and 180
+    or p_accuracy_m is null or p_accuracy_m < 0 or p_accuracy_m > 10000
+    or (p_heading_deg is not null and p_heading_deg not between 0 and 360)
+    or (p_speed_mps is not null and p_speed_mps not between 0 and 100) then
+    raise exception 'A valid GPS location is required to start the trip.';
+  end if;
+
+  if not exists (
+    select 1 from public.drivers d
+    where d.user_id = v_user_id
+      and d.verification_status = 'approved'
+      and d.account_status = 'active'
+  ) then
+    raise exception 'Driver is not approved or active.';
+  end if;
+
+  select * into v_load
+  from public.loads
+  where id = p_load_id
+    and assigned_to = v_user_id
+    and status = 'accepted'
+    and driver_response = 'accepted'
+  for update;
+
+  if not found then
+    raise exception 'Load is not ready to start.';
+  end if;
+
+  perform public.assert_driver_kyc_and_vehicle(p_load_id, v_user_id);
+
+  select coalesce(sum(amount), 0) into v_company_paid
+  from public.payments
+  where load_id = p_load_id
+    and payment_type = 'company_payment'
+    and payment_direction = 'incoming'
+    and status = 'paid';
+
+  if v_load.final_company_rate is null or v_load.final_company_rate <= 0 then
+    raise exception 'Final company rate must be confirmed before dispatch.';
+  end if;
+
+  v_required_advance := v_load.final_company_rate
+    * coalesce(v_load.company_advance_percent, 30) / 100;
+
+  if v_company_paid < v_required_advance then
+    raise exception 'Company advance must be received and verified before dispatch.';
+  end if;
+
+  update public.loads
+  set status = 'in_transit'
+  where id = p_load_id
+    and assigned_to = v_user_id
+    and status = 'accepted'
+    and driver_response = 'accepted';
+
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    raise exception 'Trip could not be started. Refresh and try again.';
+  end if;
+
+  insert into public.driver_trip_locations (
+    load_id, latitude, longitude, accuracy_m,
+    heading_deg, speed_mps, started_at, updated_at, ended_at
+  ) values (
+    p_load_id, p_latitude, p_longitude, p_accuracy_m,
+    p_heading_deg, p_speed_mps, now(), now(), null
+  )
+  on conflict (load_id) do update
+  set latitude = excluded.latitude,
+      longitude = excluded.longitude,
+      accuracy_m = excluded.accuracy_m,
+      heading_deg = excluded.heading_deg,
+      speed_mps = excluded.speed_mps,
+      started_at = now(),
+      updated_at = now(),
+      ended_at = null;
+
+  return jsonb_build_object('success', true, 'action', 'start');
+end;
+$function$;
+
+revoke all on function public.driver_start_trip_with_location(uuid, double precision, double precision, double precision, double precision, double precision) from public, anon;
+grant execute on function public.driver_start_trip_with_location(uuid, double precision, double precision, double precision, double precision, double precision) to authenticated;
