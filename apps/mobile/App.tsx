@@ -73,7 +73,7 @@ type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pend
 type LiveTripLocation = { trip_id: string; load_id: string; pickup_city: string; drop_city: string; trip_status: string; trip_started_at: string; latitude: number | null; longitude: number | null; accuracy_m: number | null; speed_mps: number | null; heading_degrees: number | null; location_captured_at: string | null; location_received_at: string | null; location_status: string };
 type ExecutiveLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; created_at: string };
 type AdminExecutive = { id: string; full_name: string | null };
-type ExecutivePermissionRow = { executive_id: string; can_manage_loads: boolean; can_manage_drivers: boolean; can_verify_drivers: boolean; can_manage_routes: boolean; can_manage_companies: boolean; can_manage_rates: boolean; can_manage_payments: boolean; can_manage_invoices: boolean; can_view_live_tracking: boolean };
+type ExecutivePermissionRow = { executive_id: string; can_manage_loads: boolean; can_manage_drivers: boolean; can_verify_drivers: boolean; can_manage_routes: boolean; can_manage_companies: boolean; can_manage_rates: boolean; can_manage_payments: boolean; can_manage_invoices: boolean };
 type AdminTransporter = { id: string; business_name: string };
 type AdminIndependentDriver = { id: string; user_id: string; licence_number: string | null; verification_status: string; account_status: string; transporter_id: string | null };
 type AdminDriverVehicle = { id: string; driver_id: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; verification_status: string };
@@ -481,7 +481,7 @@ export default function App() {
   async function loadExecutiveWorkspace() {
     setExecutiveLoading(true);
     setMessage("");
-    const permissionNames = ["manage_loads", "manage_drivers", "verify_drivers", "manage_routes", "manage_companies", "manage_rates", "manage_payments", "manage_invoices", "can_view_live_tracking"];
+    const permissionNames = ["manage_loads", "manage_drivers", "verify_drivers", "manage_routes", "manage_companies", "manage_rates", "manage_payments", "manage_invoices"];
     const [loadsResult, ...permissionResults] = await Promise.all([
       supabase.rpc("get_my_executive_loads"),
       ...permissionNames.map((permission) => supabase.rpc("has_executive_permission", { permission_name: permission })),
@@ -552,7 +552,7 @@ export default function App() {
       supabase.from("vehicles").select("id,driver_id,vehicle_type,registration_number,capacity_tonnes,verification_status")
         .eq("verification_status", "approved"),
       supabase.from("profiles").select("id,full_name").eq("role", "executive").order("created_at", { ascending: false }),
-      supabase.from("executive_permissions").select("executive_id,can_manage_loads,can_manage_drivers,can_verify_drivers,can_manage_routes,can_manage_companies,can_manage_rates,can_manage_payments,can_manage_invoices,can_view_live_tracking"),
+      supabase.from("executive_permissions").select("executive_id,can_manage_loads,can_manage_drivers,can_verify_drivers,can_manage_routes,can_manage_companies,can_manage_rates,can_manage_payments,can_manage_invoices"),
       supabase.from("transporter_kyc_documents").select("vehicle_id,document_type,storage_path,verification_status,expires_on,created_at").not("vehicle_id", "is", null).order("created_at", { ascending: false }),
       supabase.from("driver_kyc_documents").select("vehicle_id,document_type,storage_path,verification_status,expires_on,created_at").not("vehicle_id", "is", null).order("created_at", { ascending: false }),
       supabase.from("transporter_vehicles").select("id,transporter_id,vehicle_type,registration_number,capacity_tonnes,verification_status,rc_document_path,vehicle_photo_path,availability").eq("verification_status", "pending"),
@@ -614,7 +614,6 @@ export default function App() {
       can_manage_rates: current?.can_manage_rates ?? false,
       can_manage_payments: current?.can_manage_payments ?? false,
       can_manage_invoices: current?.can_manage_invoices ?? false,
-      can_view_live_tracking: current?.can_view_live_tracking ?? false,
       assigned_by: session?.user.id,
       updated_at: new Date().toISOString(),
       [permission]: enabled,
