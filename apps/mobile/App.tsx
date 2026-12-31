@@ -245,6 +245,7 @@ function BrandLaunchScreen() {
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
+  const [authScreen, setAuthScreen] = useState<"welcome" | "signin" | "signup">("welcome");
   const [role, setRole] = useState<Role | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -3182,28 +3183,59 @@ export default function App() {
               </TouchableOpacity>
             </View>
           ) : (
-            <View style={styles.panel}>
-              <Text style={styles.eyebrow}>WELCOME BACK</Text>
-              <Text style={styles.heading}>Sign in to continue</Text>
-              <Text style={styles.muted}>Use your existing HK LOADX account. Access is controlled by your registered role.</Text>
-              <Text style={styles.label}>EMAIL ADDRESS</Text>
-              <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="name@company.com" placeholderTextColor="#8290A3" autoCapitalize="none" keyboardType="email-address" autoCorrect={false} />
-              <Text style={styles.label}>PASSWORD</Text>
-              <TextInput style={styles.input} value={password} onChangeText={setPassword} placeholder="Enter password" placeholderTextColor="#8290A3" secureTextEntry />
-              {!!message && <Text accessibilityRole="alert" style={styles.error}>{message}</Text>}
-              <TouchableOpacity style={[styles.primaryButton, submitting && styles.disabled]} onPress={signIn} disabled={submitting}>
-                {submitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SECURE LOGIN</Text>}
-              </TouchableOpacity>
-              <TouchableOpacity onPress={sendPasswordReset} disabled={submitting} style={{ alignSelf: "flex-end", marginTop: 14 }}><Text style={styles.refreshText}>Forgot password?</Text></TouchableOpacity>
-              <Text style={styles.note}>{isSupabaseConfigured ? "Choose the correct registration route below. Your verified account role controls access." : "Preview build: secure login is disabled until the Supabase build settings are configured."}</Text>
-              <View style={{ gap: 10, marginTop: 14 }}>
-                <TouchableOpacity style={styles.secondaryButton} onPress={() => openWebsiteRegistration("/request-quote")}><Text style={styles.secondaryText}>Company • Quick Load / Registration</Text></TouchableOpacity>
-                <TouchableOpacity style={styles.secondaryButton} onPress={() => openWebsiteRegistration("/register/driver")}><Text style={styles.secondaryText}>Register as Individual Driver</Text></TouchableOpacity>
-                <TouchableOpacity style={styles.secondaryButton} onPress={() => openWebsiteRegistration("/register/transporter")}><Text style={styles.secondaryText}>Register as Transporter</Text></TouchableOpacity>
+            authScreen === "welcome" ? (
+              <View style={styles.panel}>
+                <Text style={styles.eyebrow}>WELCOME TO HK LOADX</Text>
+                <Text style={styles.heading}>Move India with confidence.</Text>
+                <Text style={styles.muted}>Sign in to your account or create a new HK LOADX account to get started.</Text>
+                <TouchableOpacity style={[styles.primaryButton, submitting && styles.disabled]} onPress={() => { setMessage(""); setAuthScreen("signin"); }} disabled={submitting}>
+                  <Text style={styles.primaryText}>SIGN IN</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.secondaryButton} onPress={() => { setMessage(""); setAuthScreen("signup"); }}>
+                  <Text style={styles.secondaryText}>SIGN UP</Text>
+                </TouchableOpacity>
+                <Text style={styles.note}>Secure access based on your verified account. Admin access is private and is not available through public registration.</Text>
               </View>
-              <Text style={styles.note}>Admin and Executive accounts are created and controlled by HK LOADX Admin. Transporter Drivers must use their secure invitation link.</Text>
-            </View>
-          )}
+            ) : authScreen === "signup" ? (
+              <View style={styles.panel}>
+                <Text style={styles.eyebrow}>CREATE YOUR ACCOUNT</Text>
+                <Text style={styles.heading}>Choose account type</Text>
+                <Text style={styles.muted}>Select the account that matches how you want to use HK LOADX.</Text>
+                <TouchableOpacity style={styles.secondaryButton} onPress={() => openWebsiteRegistration("/request-quote")}>
+                  <Text style={styles.secondaryText}>COMPANY</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.secondaryButton} onPress={() => openWebsiteRegistration("/register/driver")}>
+                  <Text style={styles.secondaryText}>INDIVIDUAL DRIVER</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.secondaryButton} onPress={() => openWebsiteRegistration("/register/transporter")}>
+                  <Text style={styles.secondaryText}>TRANSPORTER</Text>
+                </TouchableOpacity>
+                <Text style={styles.note}>Transporter Drivers must register only through their secure invitation link. Admin and Executive accounts are created privately by HK LOADX Admin.</Text>
+                <TouchableOpacity onPress={() => { setMessage(""); setAuthScreen("welcome"); }} style={{ alignSelf: "center", marginTop: 22 }}>
+                  <Text style={styles.refreshText}>← BACK</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={styles.panel}>
+                <Text style={styles.eyebrow}>WELCOME BACK</Text>
+                <Text style={styles.heading}>Sign in to continue</Text>
+                <Text style={styles.muted}>Use your existing HK LOADX account. Your registered role controls which workspace opens.</Text>
+                <Text style={styles.label}>EMAIL ADDRESS</Text>
+                <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="name@company.com" placeholderTextColor="#8290A3" autoCapitalize="none" keyboardType="email-address" autoCorrect={false} />
+                <Text style={styles.label}>PASSWORD</Text>
+                <TextInput style={styles.input} value={password} onChangeText={setPassword} placeholder="Enter password" placeholderTextColor="#8290A3" secureTextEntry />
+                {!!message && <Text accessibilityRole="alert" style={styles.error}>{message}</Text>}
+                <TouchableOpacity style={[styles.primaryButton, submitting && styles.disabled]} onPress={signIn} disabled={submitting}>
+                  {submitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SECURE LOGIN</Text>}
+                </TouchableOpacity>
+                <TouchableOpacity onPress={sendPasswordReset} disabled={submitting} style={{ alignSelf: "flex-end", marginTop: 14 }}><Text style={styles.refreshText}>Forgot password?</Text></TouchableOpacity>
+                <Text style={styles.note}>{isSupabaseConfigured ? "Your account role is verified securely after sign in." : "Preview build: secure login is disabled until the Supabase build settings are configured."}</Text>
+                <TouchableOpacity onPress={() => { setMessage(""); setAuthScreen("welcome"); }} style={{ alignSelf: "center", marginTop: 22 }}>
+                  <Text style={styles.refreshText}>← BACK</Text>
+                </TouchableOpacity>
+              </View>
+            )
+          )}}
           <Text style={styles.footer}>HK LOADX • Secure Transport Network • India</Text>
         </ScrollView>
       </KeyboardAvoidingView>
