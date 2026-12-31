@@ -40,6 +40,7 @@ type FleetVehicle = { id: string; vehicle_type: string; registration_number: str
 type TransporterLoad = { id: string; pickup_city: string; drop_city: string; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; final_transporter_rate: number | null; rate_negotiation_status: string | null };
 type TransporterKycDocument = { id: string; vehicle_id: string | null; document_type: string; document_number: string | null; expires_on: string | null; verification_status: "pending" | "approved" | "rejected"; rejection_reason: string | null; created_at: string };
 
+type DriverProof = { load_id: string; verification_status: string; admin_note: string | null; submitted_at: string | null };
 type DriverLoad = {
   id: string;
   pickup_city: string;
@@ -176,6 +177,13 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [driverLoads, setDriverLoads] = useState<DriverLoad[]>([]);
+  const [driverProofs, setDriverProofs] = useState<DriverProof[]>([]);
+  const [selectedPodLoadId, setSelectedPodLoadId] = useState<string | null>(null);
+  const [podPhoto, setPodPhoto] = useState<{ uri: string; name: string; mimeType: string | null; size?: number | null } | null>(null);
+  const [podReceipt, setPodReceipt] = useState<{ uri: string; name: string; mimeType: string | null; size?: number | null } | null>(null);
+  const [podReceiverName, setPodReceiverName] = useState("");
+  const [podReceiverMobile, setPodReceiverMobile] = useState("");
+  const [podSubmitting, setPodSubmitting] = useState(false);
   const [loadsLoading, setLoadsLoading] = useState(false);
   const [loadActionId, setLoadActionId] = useState<string | null>(null);
   const [executiveLoads, setExecutiveLoads] = useState<ExecutiveLoad[]>([]);
@@ -805,9 +813,16 @@ export default function App() {
 
   async function loadDriverLoads() {
     setLoadsLoading(true);
-    const { data, error } = await supabase.rpc("driver_get_assigned_loads");
-    if (error) setMessage("Unable to load assigned trips. Pull to refresh or try again.");
-    else setDriverLoads((data ?? []) as DriverLoad[]);
+    const [loadsResult, proofResult] = await Promise.all([
+      supabase.rpc("driver_get_assigned_loads"),
+      supabase.from("load_delivery_proofs")
+        .select("load_id,verification_status,admin_note,submitted_at")
+        .eq("driver_user_id", session?.user.id ?? ""),
+    ]);
+    if (loadsResult.error) setMessage("Unable to load assigned trips. Pull to refresh or try again.");
+    else setDriverLoads((loadsResult.data ?? []) as DriverLoad[]);
+    if (proofResult.error) setMessage("Delivery proof status could not be loaded. Please refresh.");
+    setDriverProofs((proofResult.data ?? []) as DriverProof[]);
     setLoadsLoading(false);
   }
 
@@ -828,6 +843,102 @@ export default function App() {
       setMessage("Unable to update this trip. Please try again.");
     } finally {
       setLoadActionId(null);
+    }
+  }
+
+  async function pickPodPhoto() {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ["image/jpeg", "image/png", "image/webp"],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const asset = result.assets[0];
+    if (!asset.size || asset.size <= 0 || asset.size > 5 * 1024 * 1024 ||
+        !["image/jpeg", "image/png", "image/webp"].includes(asset.mimeType || "")) {
+      setMessage("Delivery photo must be JPG, PNG or WEBP and up to 5 MB.");
+      return;
+    }
+    setPodPhoto({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType, size: asset.size });
+    setMessage("");
+  }
+
+  async function pickPodReceipt() {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ["application/pdf"],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const asset = result.assets[0];
+    if (!asset.size || asset.size <= 0 || asset.size > 10 * 1024 * 1024 || asset.mimeType !== "application/pdf") {
+      setMessage("Receipt must be a PDF up to 10 MB.");
+      return;
+    }
+    setPodReceipt({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType, size: asset.size });
+    setMessage("");
+  }
+
+  async function submitDriverPOD() {
+    if (!session?.user.id || !selectedPodLoadId || !podPhoto ||
+        podReceiverName.trim().length < 2 || podReceiverMobile.trim().length < 8 || podReceiverMobile.trim().length > 20) {
+      setMessage("Add a delivery photo and valid receiver name and mobile number.");
+      return;
+    }
+    setPodSubmitting(true);
+    setMessage("");
+    const basePath = session.user.id + "/pod/" + selectedPodLoadId + "/";
+    const safePhotoName = podPhoto.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
+    const photoPath = basePath + Date.now() + "-" + safePhotoName;
+    let receiptPath: string | null = null;
+    try {
+      const photoResponse = await fetch(podPhoto.uri);
+      const photoBlob = await photoResponse.blob();
+      const { error: photoError } = await supabase.storage.from("hkloadx-private-documents")
+        .upload(photoPath, photoBlob, { contentType: podPhoto.mimeType || "image/jpeg", upsert: false });
+      if (photoError) {
+        setMessage("Delivery photo upload failed. Please try again.");
+        setPodSubmitting(false);
+        return;
+      }
+      if (podReceipt) {
+        const safeReceiptName = podReceipt.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
+        receiptPath = basePath + Date.now() + "-" + safeReceiptName;
+        const receiptResponse = await fetch(podReceipt.uri);
+        const receiptBlob = await receiptResponse.blob();
+        const { error: receiptError } = await supabase.storage.from("hkloadx-private-documents")
+          .upload(receiptPath, receiptBlob, { contentType: "application/pdf", upsert: false });
+        if (receiptError) {
+          await supabase.storage.from("hkloadx-private-documents").remove([photoPath]);
+          setMessage("Receipt upload failed. Please try again.");
+          setPodSubmitting(false);
+          return;
+        }
+      }
+      const { error } = await supabase.rpc("driver_submit_delivery_proof", {
+        p_load_id: selectedPodLoadId,
+        p_delivery_photo_path: photoPath,
+        p_receipt_document_path: receiptPath,
+        p_receiver_name: podReceiverName.trim(),
+        p_receiver_mobile: podReceiverMobile.trim(),
+      });
+      if (error) {
+        await supabase.storage.from("hkloadx-private-documents").remove(receiptPath ? [photoPath, receiptPath] : [photoPath]);
+        setMessage(error.message || "Delivery proof could not be submitted.");
+      } else {
+        setMessage("Delivery proof submitted. HK LOADX Admin will verify it.");
+        setSelectedPodLoadId(null);
+        setPodPhoto(null);
+        setPodReceipt(null);
+        setPodReceiverName("");
+        setPodReceiverMobile("");
+        await loadDriverLoads();
+      }
+    } catch {
+      await supabase.storage.from("hkloadx-private-documents").remove(receiptPath ? [photoPath, receiptPath] : [photoPath]);
+      setMessage("Delivery proof upload failed. Check your connection and try again.");
+    } finally {
+      setPodSubmitting(false);
     }
   }
 
@@ -863,7 +974,7 @@ export default function App() {
 
   useEffect(() => {
     if (role === "driver") void loadDriverLoads();
-    else setDriverLoads([]);
+    else { setDriverLoads([]); setDriverProofs([]); setSelectedPodLoadId(null); }
   }, [role]);
 
   useEffect(() => {
@@ -1384,10 +1495,43 @@ export default function App() {
                         </TouchableOpacity>
                       ) : null}
                       {load.status === "in_transit" ? (
-                        <Text style={styles.loadMeta}>Trip is in progress. Delivery proof submission will be available in the next app phase.</Text>
+                        <>
+                          <Text style={styles.loadMeta}>Trip is in progress. Submit delivery proof when goods are delivered.</Text>
+                          {driverProofs.find((proof) => proof.load_id === load.id) ? (
+                            <View>
+                              <Text style={styles.loadMeta}>POD: {driverProofs.find((proof) => proof.load_id === load.id)?.verification_status.toUpperCase()}</Text>
+                              {driverProofs.find((proof) => proof.load_id === load.id)?.admin_note ? <Text style={styles.kycRejected}>Admin note: {driverProofs.find((proof) => proof.load_id === load.id)?.admin_note}</Text> : null}
+                            </View>
+                          ) : null}
+                          {!["pending", "verified"].includes(driverProofs.find((proof) => proof.load_id === load.id)?.verification_status || "") ? (
+                            <TouchableOpacity style={styles.acceptButton} onPress={() => setSelectedPodLoadId(load.id)}>
+                              <Text style={styles.acceptText}>{driverProofs.find((proof) => proof.load_id === load.id)?.verification_status === "rejected" ? "Resubmit Delivery Proof" : "Upload Delivery Proof"}</Text>
+                            </TouchableOpacity>
+                          ) : null}
+                        </>
                       ) : null}
                     </View>
                   ))}
+                  {selectedPodLoadId ? (
+                    <View style={styles.loadCard}>
+                      <Text style={styles.sectionHeading}>Delivery Proof (POD)</Text>
+                      <Text style={styles.loadMeta}>Order: {selectedPodLoadId.slice(0, 8).toUpperCase()} • Delivery photo required, receipt optional.</Text>
+                      <Text style={styles.label}>RECEIVER NAME</Text>
+                      <TextInput style={styles.input} value={podReceiverName} onChangeText={setPodReceiverName} placeholder="Person receiving goods" placeholderTextColor="#8290A3" />
+                      <Text style={styles.label}>RECEIVER MOBILE</Text>
+                      <TextInput style={styles.input} value={podReceiverMobile} onChangeText={setPodReceiverMobile} placeholder="Receiver mobile number" placeholderTextColor="#8290A3" keyboardType="phone-pad" />
+                      <TouchableOpacity style={styles.secondaryButton} onPress={pickPodPhoto} disabled={podSubmitting}>
+                        <Text style={styles.secondaryText}>{podPhoto ? podPhoto.name : "Choose Delivery Photo (JPG / PNG / WEBP, max 5 MB)"}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity style={styles.secondaryButton} onPress={pickPodReceipt} disabled={podSubmitting}>
+                        <Text style={styles.secondaryText}>{podReceipt ? podReceipt.name : "Attach Delivery Receipt PDF (optional, max 10 MB)"}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity style={[styles.primaryButton, podSubmitting && styles.disabled]} onPress={submitDriverPOD} disabled={podSubmitting}>
+                        {podSubmitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SUBMIT DELIVERY PROOF</Text>}
+                      </TouchableOpacity>
+                      <TouchableOpacity style={styles.rejectButton} onPress={() => setSelectedPodLoadId(null)}><Text style={styles.rejectText}>Cancel</Text></TouchableOpacity>
+                    </View>
+                  ) : null}
                   {!!message && <Text accessibilityRole="alert" style={styles.inlineMessage}>{message}</Text>}
                 </View>
               ) : (
