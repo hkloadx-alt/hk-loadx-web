@@ -25,6 +25,8 @@ import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pending";
 
 type ExecutiveLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; created_at: string };
+type AdminExecutive = { id: string; full_name: string | null };
+type ExecutivePermissionRow = { executive_id: string; can_manage_loads: boolean; can_manage_drivers: boolean; can_verify_drivers: boolean; can_manage_routes: boolean; can_manage_companies: boolean; can_manage_rates: boolean; can_manage_payments: boolean; can_manage_invoices: boolean; can_view_live_tracking: boolean };
 type AdminTransporter = { id: string; business_name: string };
 type AdminIndependentDriver = { id: string; user_id: string; licence_number: string | null; verification_status: string; account_status: string; transporter_id: string | null };
 type AdminDriverVehicle = { id: string; driver_id: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; verification_status: string };
@@ -217,6 +219,8 @@ export default function App() {
   const [adminLoads, setAdminLoads] = useState<AdminLoad[]>([]);
   const [adminInsuranceStatuses, setAdminInsuranceStatuses] = useState<AdminInsuranceStatus[]>([]);
   const [adminTransporters, setAdminTransporters] = useState<AdminTransporter[]>([]);
+  const [adminExecutives, setAdminExecutives] = useState<AdminExecutive[]>([]);
+  const [adminExecutivePermissions, setAdminExecutivePermissions] = useState<ExecutivePermissionRow[]>([]);
   const [adminIndependentDrivers, setAdminIndependentDrivers] = useState<AdminIndependentDriver[]>([]);
   const [adminDriverVehicles, setAdminDriverVehicles] = useState<AdminDriverVehicle[]>([]);
   const [adminSelectedDrivers, setAdminSelectedDrivers] = useState<Record<string, string>>({});
@@ -408,7 +412,7 @@ export default function App() {
   async function loadAdminWorkspace() {
     setAdminLoading(true);
     setMessage("");
-    const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult, driverKycResult, insuranceStatusResult, transportersResult, payeesResult, payoutLoadsResult, outgoingPaymentsResult, incomingPaymentsResult, verifiedProofsResult, independentDriversResult, driverVehiclesResult] = await Promise.all([
+    const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult, driverKycResult, insuranceStatusResult, transportersResult, payeesResult, payoutLoadsResult, outgoingPaymentsResult, incomingPaymentsResult, verifiedProofsResult, independentDriversResult, driverVehiclesResult, executivesResult, executivePermissionsResult] = await Promise.all([
       supabase.from("loads")
         .select("id,company_id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,final_company_rate,rate_negotiation_status,negotiation_rounds")
         .eq("status", "pending")
@@ -460,6 +464,8 @@ export default function App() {
         .is("transporter_id", null).eq("verification_status", "approved").eq("account_status", "active"),
       supabase.from("vehicles").select("id,driver_id,vehicle_type,registration_number,capacity_tonnes,verification_status")
         .eq("verification_status", "approved"),
+      supabase.from("profiles").select("id,full_name").eq("role", "executive").order("created_at", { ascending: false }),
+      supabase.from("executive_permissions").select("executive_id,can_manage_loads,can_manage_drivers,can_verify_drivers,can_manage_routes,can_manage_companies,can_manage_rates,can_manage_payments,can_manage_invoices,can_view_live_tracking"),
     ]);
     if (loadsResult.error || insuranceResult.error || proofResult.error || paymentResult.error) setMessage("Some Admin queues could not be loaded. Please refresh.");
     setAdminLoads((loadsResult.data ?? []) as AdminLoad[]);
@@ -473,11 +479,43 @@ export default function App() {
     setAdminTransporters(((transportersResult.data ?? []) as AdminTransporter[]).filter((item) => activePayeeIds.has(item.id)));
     setAdminIndependentDrivers((independentDriversResult.data ?? []) as AdminIndependentDriver[]);
     setAdminDriverVehicles((driverVehiclesResult.data ?? []) as AdminDriverVehicle[]);
+    setAdminExecutives((executivesResult.data ?? []) as AdminExecutive[]);
+    setAdminExecutivePermissions((executivePermissionsResult.data ?? []) as ExecutivePermissionRow[]);
     setAdminPayoutLoads((payoutLoadsResult.data ?? []) as AdminPayoutLoad[]);
     setAdminOutgoingPayments((outgoingPaymentsResult.data ?? []) as AdminMoneyMovement[]);
     setAdminIncomingPayments((incomingPaymentsResult.data ?? []) as AdminMoneyMovement[]);
     setAdminVerifiedProofs((verifiedProofsResult.data ?? []).map((item) => item.load_id));
     setAdminLoading(false);
+  }
+
+  async function toggleExecutivePermission(executiveId: string, permission: keyof Omit<ExecutivePermissionRow, "executive_id">, enabled: boolean) {
+    setAdminActionId(executiveId);
+    setMessage("");
+    const current = adminExecutivePermissions.find((item) => item.executive_id === executiveId);
+    const values = {
+      executive_id: executiveId,
+      can_manage_loads: current?.can_manage_loads ?? false,
+      can_manage_drivers: current?.can_manage_drivers ?? false,
+      can_verify_drivers: current?.can_verify_drivers ?? false,
+      can_manage_routes: current?.can_manage_routes ?? false,
+      can_manage_companies: current?.can_manage_companies ?? false,
+      can_manage_rates: current?.can_manage_rates ?? false,
+      can_manage_payments: current?.can_manage_payments ?? false,
+      can_manage_invoices: current?.can_manage_invoices ?? false,
+      can_view_live_tracking: current?.can_view_live_tracking ?? false,
+      assigned_by: session?.user.id,
+      updated_at: new Date().toISOString(),
+      [permission]: enabled,
+    };
+    const result = current
+      ? await supabase.from("executive_permissions").update(values).eq("executive_id", executiveId)
+      : await supabase.from("executive_permissions").insert(values);
+    if (result.error) setMessage(result.error.message || "Executive permission could not be updated.");
+    else {
+      setMessage("Executive permission updated.");
+      await loadAdminWorkspace();
+    }
+    setAdminActionId(null);
   }
 
   async function openPrivateDocument(path: string | null) {
@@ -1920,6 +1958,35 @@ export default function App() {
                       </View>
                     </View>
                   ))}
+                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Executive Access & Permissions ({adminExecutives.length})</Text>
+                  {adminExecutives.length === 0 ? <Text style={styles.emptyState}>No Executive accounts are registered yet.</Text> : adminExecutives.map((executive) => {
+                    const permissions = adminExecutivePermissions.find((item) => item.executive_id === executive.id);
+                    const permissionOptions = [
+                      ["can_manage_loads", "Manage Loads"],
+                      ["can_manage_drivers", "Manage Drivers"],
+                      ["can_verify_drivers", "Verify Drivers"],
+                      ["can_manage_routes", "Manage Routes"],
+                      ["can_manage_companies", "Manage Companies"],
+                      ["can_manage_rates", "Manage Rates"],
+                      ["can_manage_payments", "Manage Payments"],
+                      ["can_manage_invoices", "Manage Invoices"],
+                      ["can_view_live_tracking", "View Live Tracking"],
+                    ] as const;
+                    return (
+                      <View key={executive.id} style={styles.loadCard}>
+                        <Text style={styles.loadRoute}>{executive.full_name || "Executive"}</Text>
+                        <Text style={styles.loadMeta}>Account: {executive.id.slice(0, 8).toUpperCase()}</Text>
+                        {permissionOptions.map(([key, label]) => (
+                          <TouchableOpacity key={key} style={styles.kycRow} disabled={adminActionId === executive.id} onPress={() => toggleExecutivePermission(executive.id, key, !(permissions?.[key] ?? false))}>
+                            <Text style={styles.kycTitle}>{label}</Text>
+                            <View style={[styles.kycStatus, permissions?.[key] ? styles.kycApproved : styles.kycPending]}>
+                              <Text style={styles.kycStatusText}>{permissions?.[key] ? "ON" : "OFF"}</Text>
+                            </View>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    );
+                  })}
                   <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Outgoing Payout Desk ({adminPayoutLoads.length})</Text>
                   {adminPayoutLoads.length === 0 ? <Text style={styles.emptyState}>No assigned orders are ready for payout processing.</Text> : adminPayoutLoads.map((load) => {
                     const companyPaid = adminIncomingPayments.filter((payment) => payment.load_id === load.id).reduce((sum, payment) => sum + Number(payment.amount), 0);
