@@ -18,6 +18,7 @@ import {
 } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import * as Location from "expo-location";
+import * as DocumentPicker from "expo-document-picker";
 import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 
 type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pending";
@@ -29,6 +30,7 @@ type AdminProof = { load_id: string; delivery_photo_path: string; receipt_docume
 type AdminPayment = { id: string; load_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; receipt_document_path: string | null; payment_stage: string | null; created_at: string };
 type CompanyProfile = { id: string; company_name: string; verification_status: string; account_status: string };
 type CompanyLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; final_company_rate: number | null; rate_negotiation_status: string | null; negotiation_rounds: number; created_at: string };
+type CompanyInsurance = { load_id: string; insurer_name: string; policy_number: string; invoice_value: number; insured_value: number; policy_start_date: string; policy_expiry_date: string; theft_cover: boolean; policy_document_path: string; verification_status: string; admin_note: string | null };
 type CompanyPayment = { payment_id: string; load_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; status: string; paid_at: string | null; created_at: string };
 type CompanyInvoice = { invoice_id: string; load_id: string; invoice_number: string; invoice_type: string; taxable_amount: number; gst_amount: number; total_amount: number; status: string; created_at: string };
 type TransporterProfile = { id: string; business_name: string; verification_status: string; account_status: string };
@@ -188,6 +190,17 @@ export default function App() {
   const [adminRateInput, setAdminRateInput] = useState("");
   const [companyProfile, setCompanyProfile] = useState<CompanyProfile | null>(null);
   const [companyLoads, setCompanyLoads] = useState<CompanyLoad[]>([]);
+  const [companyInsuranceDocs, setCompanyInsuranceDocs] = useState<CompanyInsurance[]>([]);
+  const [selectedInsuranceLoadId, setSelectedInsuranceLoadId] = useState<string | null>(null);
+  const [insuranceInsurer, setInsuranceInsurer] = useState("");
+  const [insurancePolicyNumber, setInsurancePolicyNumber] = useState("");
+  const [insuranceInvoiceValue, setInsuranceInvoiceValue] = useState("");
+  const [insuranceInsuredValue, setInsuranceInsuredValue] = useState("");
+  const [insuranceStartDate, setInsuranceStartDate] = useState("");
+  const [insuranceExpiryDate, setInsuranceExpiryDate] = useState("");
+  const [insuranceTheftCover, setInsuranceTheftCover] = useState(false);
+  const [insuranceFile, setInsuranceFile] = useState<{ uri: string; name: string; mimeType: string | null; size?: number | null } | null>(null);
+  const [insuranceSubmitting, setInsuranceSubmitting] = useState(false);
   const [companyPayments, setCompanyPayments] = useState<CompanyPayment[]>([]);
   const [companyInvoices, setCompanyInvoices] = useState<CompanyInvoice[]>([]);
   const [companyLoading, setCompanyLoading] = useState(false);
@@ -403,6 +416,7 @@ export default function App() {
     if (profileError || !profile) {
       setCompanyProfile(null);
       setCompanyLoads([]);
+      setCompanyInsuranceDocs([]);
       setCompanyPayments([]);
       setCompanyInvoices([]);
       if (profileError) setMessage("Unable to load your Company account. Please refresh or contact Admin.");
@@ -410,20 +424,136 @@ export default function App() {
       return;
     }
     setCompanyProfile(profile as CompanyProfile);
-    const [loadsResult, paymentsResult, invoicesResult] = await Promise.all([
+    const [loadsResult, insuranceResult, paymentsResult, invoicesResult] = await Promise.all([
       supabase.from("loads")
         .select("id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,final_company_rate,rate_negotiation_status,negotiation_rounds,created_at")
+        .eq("company_id", profile.id)
+        .order("created_at", { ascending: false }),
+      supabase.from("load_insurance_documents")
+        .select("load_id,insurer_name,policy_number,invoice_value,insured_value,policy_start_date,policy_expiry_date,theft_cover,policy_document_path,verification_status,admin_note")
         .eq("company_id", profile.id)
         .order("created_at", { ascending: false }),
       supabase.rpc("get_my_company_payments"),
       supabase.rpc("get_my_company_invoices"),
     ]);
     if (loadsResult.error) setMessage("Your transport requests could not be loaded. Please refresh.");
-    if (paymentsResult.error || invoicesResult.error) setMessage("Some payment or invoice records could not be loaded. Please refresh.");
+    if (insuranceResult.error || paymentsResult.error || invoicesResult.error) setMessage("Some insurance, payment or invoice records could not be loaded. Please refresh.");
     setCompanyLoads((loadsResult.data ?? []) as CompanyLoad[]);
+    setCompanyInsuranceDocs((insuranceResult.data ?? []) as CompanyInsurance[]);
     setCompanyPayments((paymentsResult.data ?? []) as CompanyPayment[]);
     setCompanyInvoices((invoicesResult.data ?? []) as CompanyInvoice[]);
     setCompanyLoading(false);
+  }
+
+  async function pickCompanyInsuranceFile() {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ["application/pdf", "image/jpeg", "image/png"],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const asset = result.assets[0];
+    if (!asset.size || asset.size <= 0 || asset.size > 10 * 1024 * 1024) {
+      setMessage("Choose a non-empty PDF or JPG/PNG file up to 10 MB.");
+      return;
+    }
+    if (!["application/pdf", "image/jpeg", "image/png"].includes(asset.mimeType || "")) {
+      setMessage("Only PDF, JPG or PNG insurance documents are accepted.");
+      return;
+    }
+    setInsuranceFile({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType, size: asset.size });
+    setMessage("");
+  }
+
+  async function submitCompanyInsurance() {
+    if (!companyProfile || !session?.user.id || !selectedInsuranceLoadId) return;
+    const invoiceValue = Number(insuranceInvoiceValue.trim());
+    const insuredValue = Number(insuranceInsuredValue.trim());
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+    if (insuranceInsurer.trim().length < 2 || insurancePolicyNumber.trim().length < 2) {
+      setMessage("Enter the insurer name and policy number.");
+      return;
+    }
+    if (!Number.isFinite(invoiceValue) || invoiceValue <= 0 || !Number.isFinite(insuredValue) || insuredValue <= 0 || invoiceValue !== insuredValue) {
+      setMessage("Invoice value and insured value must be equal and greater than zero.");
+      return;
+    }
+    if (!datePattern.test(insuranceStartDate) || !datePattern.test(insuranceExpiryDate) || insuranceExpiryDate < insuranceStartDate) {
+      setMessage("Enter valid policy dates in YYYY-MM-DD format.");
+      return;
+    }
+    if (!insuranceFile) {
+      setMessage("Select the Goods-in-Transit / Marine Cargo policy document first.");
+      return;
+    }
+    setInsuranceSubmitting(true);
+    setMessage("");
+    const safeName = insuranceFile.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
+    const path = session.user.id + "/insurance/" + Date.now() + "-" + safeName;
+    try {
+      const response = await fetch(insuranceFile.uri);
+      const blob = await response.blob();
+      const { error: uploadError } = await supabase.storage
+        .from("hkloadx-private-documents")
+        .upload(path, blob, { contentType: insuranceFile.mimeType || "application/pdf", upsert: false });
+      if (uploadError) {
+        setMessage("Insurance document upload failed. Please try again.");
+        setInsuranceSubmitting(false);
+        return;
+      }
+      const existing = companyInsuranceDocs.find((doc) => doc.load_id === selectedInsuranceLoadId);
+      const result = existing?.verification_status === "rejected"
+        ? await supabase.rpc("company_resubmit_load_insurance", {
+            p_load_id: selectedInsuranceLoadId,
+            p_insurer_name: insuranceInsurer.trim(),
+            p_policy_number: insurancePolicyNumber.trim(),
+            p_invoice_value: invoiceValue,
+            p_insured_value: insuredValue,
+            p_policy_start_date: insuranceStartDate,
+            p_policy_expiry_date: insuranceExpiryDate,
+            p_theft_cover: insuranceTheftCover,
+            p_policy_document_path: path,
+          })
+        : existing
+          ? { error: { message: "An insurance record is already awaiting review or has been verified." } }
+          : await supabase.from("load_insurance_documents").insert({
+              load_id: selectedInsuranceLoadId,
+              company_id: companyProfile.id,
+              insurer_name: insuranceInsurer.trim(),
+              policy_number: insurancePolicyNumber.trim(),
+              invoice_value: invoiceValue,
+              insured_value: insuredValue,
+              policy_start_date: insuranceStartDate,
+              policy_expiry_date: insuranceExpiryDate,
+              theft_cover: insuranceTheftCover,
+              policy_document_path: path,
+              verification_status: "pending",
+              admin_note: null,
+              verified_by: null,
+              verified_at: null,
+            });
+      if (result.error) {
+        await supabase.storage.from("hkloadx-private-documents").remove([path]);
+        setMessage(result.error.message || "Insurance details could not be submitted.");
+      } else {
+        setMessage("Insurance policy submitted for Admin verification.");
+        setSelectedInsuranceLoadId(null);
+        setInsuranceInsurer("");
+        setInsurancePolicyNumber("");
+        setInsuranceInvoiceValue("");
+        setInsuranceInsuredValue("");
+        setInsuranceStartDate("");
+        setInsuranceExpiryDate("");
+        setInsuranceTheftCover(false);
+        setInsuranceFile(null);
+        await loadCompanyWorkspace();
+      }
+    } catch {
+      await supabase.storage.from("hkloadx-private-documents").remove([path]);
+      setMessage("Insurance upload could not be completed. Check your connection and try again.");
+    } finally {
+      setInsuranceSubmitting(false);
+    }
   }
 
   async function respondToCompanyQuote(loadId: string, action: "accept" | "offer" | "reject") {
@@ -634,7 +764,7 @@ export default function App() {
 
   useEffect(() => {
     if (role === "company") void loadCompanyWorkspace();
-    else { setCompanyProfile(null); setCompanyLoads([]); setCompanyPayments([]); setCompanyInvoices([]); }
+    else { setCompanyProfile(null); setCompanyLoads([]); setCompanyInsuranceDocs([]); setCompanyPayments([]); setCompanyInvoices([]); setSelectedInsuranceLoadId(null); }
   }, [role, session?.user.id]);
 
   useEffect(() => {
@@ -871,8 +1001,43 @@ export default function App() {
                         </View>
                       ) : null}
                       <Text style={styles.loadMeta}>{load.rate_negotiation_status === "agreed" ? "Quote accepted" : load.rate_negotiation_status === "company_offered" ? "Counter-offer sent to HK LOADX" : "Quote / review pending"}</Text>
+                      <Text style={styles.loadMeta}>Insurance: {(companyInsuranceDocs.find((doc) => doc.load_id === load.id)?.verification_status || "not submitted").replaceAll("_", " ").toUpperCase()}</Text>
+                      {companyInsuranceDocs.find((doc) => doc.load_id === load.id)?.admin_note ? <Text style={styles.kycRejected}>Admin note: {companyInsuranceDocs.find((doc) => doc.load_id === load.id)?.admin_note}</Text> : null}
+                      {!["pending", "verified"].includes(companyInsuranceDocs.find((doc) => doc.load_id === load.id)?.verification_status || "") ? (
+                        <TouchableOpacity style={styles.secondaryButton} onPress={() => setSelectedInsuranceLoadId(load.id)}>
+                          <Text style={styles.secondaryText}>{companyInsuranceDocs.find((doc) => doc.load_id === load.id)?.verification_status === "rejected" ? "Resubmit Insurance" : "Upload Insurance"}</Text>
+                        </TouchableOpacity>
+                      ) : null}
                     </View>
                   ))}
+                  {selectedInsuranceLoadId ? (
+                    <View style={styles.loadCard}>
+                      <Text style={styles.sectionHeading}>Goods-in-Transit / Marine Cargo Insurance</Text>
+                      <Text style={styles.loadMeta}>Order: {selectedInsuranceLoadId.slice(0, 8).toUpperCase()} • Invoice value and insured value must match.</Text>
+                      <Text style={styles.label}>INSURER NAME</Text>
+                      <TextInput style={styles.input} value={insuranceInsurer} onChangeText={setInsuranceInsurer} placeholder="Insurance company" placeholderTextColor="#8290A3" />
+                      <Text style={styles.label}>POLICY NUMBER</Text>
+                      <TextInput style={styles.input} value={insurancePolicyNumber} onChangeText={setInsurancePolicyNumber} placeholder="Policy number" placeholderTextColor="#8290A3" />
+                      <Text style={styles.label}>INVOICE VALUE (₹)</Text>
+                      <TextInput style={styles.input} value={insuranceInvoiceValue} onChangeText={setInsuranceInvoiceValue} placeholder="Enter invoice value" placeholderTextColor="#8290A3" keyboardType="decimal-pad" />
+                      <Text style={styles.label}>INSURED VALUE (₹)</Text>
+                      <TextInput style={styles.input} value={insuranceInsuredValue} onChangeText={setInsuranceInsuredValue} placeholder="Must match invoice value" placeholderTextColor="#8290A3" keyboardType="decimal-pad" />
+                      <Text style={styles.label}>POLICY START DATE (YYYY-MM-DD)</Text>
+                      <TextInput style={styles.input} value={insuranceStartDate} onChangeText={setInsuranceStartDate} placeholder="2027-01-01" placeholderTextColor="#8290A3" />
+                      <Text style={styles.label}>POLICY EXPIRY DATE (YYYY-MM-DD)</Text>
+                      <TextInput style={styles.input} value={insuranceExpiryDate} onChangeText={setInsuranceExpiryDate} placeholder="2027-12-31" placeholderTextColor="#8290A3" />
+                      <TouchableOpacity style={styles.secondaryButton} onPress={() => setInsuranceTheftCover((value) => !value)}>
+                        <Text style={styles.secondaryText}>Theft cover: {insuranceTheftCover ? "YES" : "NO"} • Tap to change</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity style={styles.secondaryButton} onPress={pickCompanyInsuranceFile} disabled={insuranceSubmitting}>
+                        <Text style={styles.secondaryText}>{insuranceFile ? insuranceFile.name : "Choose Policy PDF / JPG / PNG (max 10 MB)"}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity style={[styles.primaryButton, insuranceSubmitting && styles.disabled]} onPress={submitCompanyInsurance} disabled={insuranceSubmitting}>
+                        {insuranceSubmitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SUBMIT INSURANCE FOR REVIEW</Text>}
+                      </TouchableOpacity>
+                      <TouchableOpacity style={styles.rejectButton} onPress={() => setSelectedInsuranceLoadId(null)}><Text style={styles.rejectText}>Cancel</Text></TouchableOpacity>
+                    </View>
+                  ) : null}
                   <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Payment History ({companyPayments.length})</Text>
                   {companyPayments.length === 0 ? <Text style={styles.emptyState}>No company payments recorded yet.</Text> : companyPayments.map((payment) => (
                     <View key={payment.payment_id} style={styles.loadCard}>
