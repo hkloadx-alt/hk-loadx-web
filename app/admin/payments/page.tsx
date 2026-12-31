@@ -25,7 +25,7 @@ export default async function AdminPaymentsPage() {
     payeesResult,
   ] = await Promise.all([
     supabase.from("payments").select("*").order("created_at", { ascending: false }).limit(300),
-    supabase.from("loads").select("id, company_id, pickup_city, drop_city, status, final_company_rate, final_transporter_rate, company_advance_percent, payee_type, assigned_to, transporter_payee_id").order("created_at", { ascending: false }).limit(300),
+    supabase.from("loads").select("id, company_id, pickup_city, drop_city, status, final_company_rate, final_transporter_rate, company_advance_percent, payee_type, assigned_to, transporter_payee_id, assigned_transporter_vehicle_id, assigned_transporter_id").order("created_at", { ascending: false }).limit(300),
     supabase.from("companies").select("id, company_name"),
     supabase.from("drivers").select(`
       id,
