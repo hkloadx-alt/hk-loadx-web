@@ -96,7 +96,7 @@ export default function AdminLayout({
             </Link>
 
             <Link href="/admin/companies" className="admin-link">
-              <span>▣</span> Companies
+              <span>▣</span> Shippers
             </Link>
 
             <Link href="/admin/drivers" className="admin-link">
