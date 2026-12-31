@@ -16,3 +16,31 @@ using (
       and d.user_id = (select auth.uid())
   )
 );
+
+create or replace function public.get_my_active_trip_session()
+returns table (
+  id uuid,
+  load_id uuid,
+  status text
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select s.id, s.load_id, s.status
+  from public.trip_sessions s
+  join public.drivers d on d.id = s.driver_id
+  where d.user_id = (select auth.uid())
+    and d.verification_status = 'approved'
+    and d.account_status = 'active'
+    and s.status = 'active'
+  order by s.started_at desc
+  limit 1;
+$function$;
+
+revoke all on function public.get_my_active_trip_session() from public, anon;
+grant execute on function public.get_my_active_trip_session() to authenticated;
+
+comment on function public.get_my_active_trip_session() is
+  'Returns only the authenticated approved Driver own active trip session; no location coordinates are exposed.';
