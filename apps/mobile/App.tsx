@@ -3290,7 +3290,6 @@ const styles = StyleSheet.create({
   orbitDotFar: { position: "absolute", width: 5, height: 5, borderRadius: 3, backgroundColor: "#FFFFFF", bottom: 18, right: 28 },
   orbitDotSmall: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#FFFFFF", marginTop: -3 },
   orbitDotSmallFar: { position: "absolute", width: 4, height: 4, borderRadius: 2, backgroundColor: GOLD, bottom: 26, left: 24 },
-  logoPlate: { width: 184, height: 184, borderRadius: 92, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", padding: 16, borderWidth: 2, borderColor: GOLD, shadowColor: GOLD, shadowOpacity: 0.45, shadowRadius: 24, elevation: 16 },
   launchLogo: { width: "100%", height: "100%" },
   logoFlash: { position: "absolute", width: 198, height: 198, borderRadius: 99, borderWidth: 3, borderColor: "#FFFFFF", shadowColor: GOLD, shadowOpacity: 1, shadowRadius: 20 },
   stageCornerTop: { position: "absolute", top: 10, left: 34, width: 18, height: 18, borderTopWidth: 1, borderLeftWidth: 1, borderColor: "#D4AF5780" },
