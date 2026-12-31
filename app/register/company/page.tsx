@@ -89,7 +89,7 @@ export default function CompanyRegistrationPage() {
         });
         if (registrationError) throw registrationError;
 
-        setMessage("Company account activated successfully. Your accepted quote is now linked to your Company Dashboard.");
+        setMessage("Shipper account activated successfully. Your accepted quote is now linked to your Shipper Dashboard.");
         router.replace("/company");
         router.refresh();
         setCompanyName("");
@@ -128,7 +128,7 @@ export default function CompanyRegistrationPage() {
       if (error) throw error;
 
       setMessage(
-        "Registration submitted successfully! Please check your email and confirm your email address. After email verification, you can log in directly to your Company Dashboard. No Admin approval is required."
+        "Registration submitted successfully! Please check your email and confirm your email address. After email verification, you can log in directly to your Shipper Dashboard. No Admin approval is required."
       );
 
       setCompanyName("");
@@ -180,10 +180,10 @@ export default function CompanyRegistrationPage() {
             HK LOADX
           </div>
           <h1 style={{ fontSize: "25px", margin: "12px 0 8px" }}>
-            Company Registration
+            Shipper Registration
           </h1>
           <p style={{ color: "#aab8c9", fontSize: "14px" }}>
-            Register your company with HK LOADX
+            Register as a Shipper with HK LOADX
           </p>
         </div>
 
@@ -375,7 +375,7 @@ export default function CompanyRegistrationPage() {
               cursor: loading ? "not-allowed" : "pointer"
             }}
           >
-            {loading ? "Submitting..." : "Register Company"}
+            {loading ? "Submitting..." : "Register as Shipper"}
           </button>
         </form>
 
