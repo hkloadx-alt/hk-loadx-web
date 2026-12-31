@@ -32,6 +32,8 @@ type AdminDriverKycDocument = { id: string; driver_id: string; vehicle_id: strin
 type AdminTransporterKycDocument = { id: string; transporter_id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
 type AdminInsurance = { load_id: string; insurer_name: string; policy_number: string; invoice_value: number; insured_value: number; policy_start_date: string; policy_expiry_date: string; theft_cover: boolean; policy_document_path: string; verification_status: string; admin_note: string | null };
 type AdminProof = { load_id: string; delivery_photo_path: string; receipt_document_path: string | null; receiver_name: string; receiver_mobile: string; submitted_at: string; verification_status: string; admin_note: string | null };
+type AdminPayoutLoad = { id: string; pickup_city: string; drop_city: string; status: string; final_company_rate: number; final_transporter_rate: number; company_advance_percent: number; payee_type: string | null; assigned_to: string | null; assigned_transporter_id: string | null; assigned_transporter_vehicle_id: string | null };
+type AdminMoneyMovement = { id: string; load_id: string; amount: number; payment_direction: string; payment_type: string; status: string; payment_stage: string | null; payment_method: string | null; transaction_reference: string | null; created_at: string };
 type AdminPayment = { id: string; load_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; receipt_document_path: string | null; payment_stage: string | null; created_at: string };
 type CompanyProfile = { id: string; company_name: string; verification_status: string; account_status: string };
 type CompanyLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; final_company_rate: number | null; company_advance_percent: number; rate_negotiation_status: string | null; negotiation_rounds: number; created_at: string };
@@ -220,6 +222,16 @@ export default function App() {
   const [adminDriverKycDocs, setAdminDriverKycDocs] = useState<AdminDriverKycDocument[]>([]);
   const [adminProofs, setAdminProofs] = useState<AdminProof[]>([]);
   const [adminPayments, setAdminPayments] = useState<AdminPayment[]>([]);
+  const [adminPayoutLoads, setAdminPayoutLoads] = useState<AdminPayoutLoad[]>([]);
+  const [adminOutgoingPayments, setAdminOutgoingPayments] = useState<AdminMoneyMovement[]>([]);
+  const [adminIncomingPayments, setAdminIncomingPayments] = useState<AdminMoneyMovement[]>([]);
+  const [adminVerifiedProofs, setAdminVerifiedProofs] = useState<string[]>([]);
+  const [selectedAdminPayoutLoadId, setSelectedAdminPayoutLoadId] = useState<string | null>(null);
+  const [adminPayoutStage, setAdminPayoutStage] = useState<"advance" | "balance" | "full">("advance");
+  const [adminPayoutAmount, setAdminPayoutAmount] = useState("");
+  const [adminPayoutMethod, setAdminPayoutMethod] = useState<"upi" | "bank_transfer">("bank_transfer");
+  const [adminPayoutReference, setAdminPayoutReference] = useState("");
+  const [adminPayoutNote, setAdminPayoutNote] = useState("");
   const [adminReviewNote, setAdminReviewNote] = useState("");
   const [adminLoading, setAdminLoading] = useState(false);
   const [adminActionId, setAdminActionId] = useState<string | null>(null);
@@ -380,7 +392,7 @@ export default function App() {
   async function loadAdminWorkspace() {
     setAdminLoading(true);
     setMessage("");
-    const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult, driverKycResult, insuranceStatusResult, transportersResult, payeesResult] = await Promise.all([
+    const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult, driverKycResult, insuranceStatusResult, transportersResult, payeesResult, payoutLoadsResult, outgoingPaymentsResult, incomingPaymentsResult, verifiedProofsResult] = await Promise.all([
       supabase.from("loads")
         .select("id,company_id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,final_company_rate,rate_negotiation_status,negotiation_rounds")
         .eq("status", "pending")
@@ -411,6 +423,23 @@ export default function App() {
       supabase.from("load_insurance_documents").select("load_id,verification_status").eq("verification_status", "verified"),
       supabase.from("transporters").select("id,business_name").eq("verification_status", "approved").eq("account_status", "active"),
       supabase.from("transporter_payees").select("transporter_id").eq("is_active", true),
+      supabase.from("loads")
+        .select("id,pickup_city,drop_city,status,final_company_rate,final_transporter_rate,company_advance_percent,payee_type,assigned_to,assigned_transporter_id,assigned_transporter_vehicle_id")
+        .not("final_transporter_rate", "is", null)
+        .in("status", ["assigned", "accepted", "in_transit", "delivered"])
+        .order("created_at", { ascending: false }),
+      supabase.from("payments")
+        .select("id,load_id,amount,payment_direction,payment_type,status,payment_stage,payment_method,transaction_reference,created_at")
+        .eq("payment_direction", "outgoing")
+        .eq("status", "paid")
+        .order("created_at", { ascending: false }),
+      supabase.from("payments")
+        .select("id,load_id,amount,payment_direction,payment_type,status,payment_stage,payment_method,transaction_reference,created_at")
+        .eq("payment_direction", "incoming")
+        .eq("payment_type", "company_payment")
+        .eq("status", "paid")
+        .order("created_at", { ascending: false }),
+      supabase.from("load_delivery_proofs").select("load_id").eq("verification_status", "verified"),
     ]);
     if (loadsResult.error || insuranceResult.error || proofResult.error || paymentResult.error) setMessage("Some Admin queues could not be loaded. Please refresh.");
     setAdminLoads((loadsResult.data ?? []) as AdminLoad[]);
@@ -422,6 +451,10 @@ export default function App() {
     setAdminInsuranceStatuses((insuranceStatusResult.data ?? []) as AdminInsuranceStatus[]);
     const activePayeeIds = new Set((payeesResult.data ?? []).map((item) => item.transporter_id));
     setAdminTransporters(((transportersResult.data ?? []) as AdminTransporter[]).filter((item) => activePayeeIds.has(item.id)));
+    setAdminPayoutLoads((payoutLoadsResult.data ?? []) as AdminPayoutLoad[]);
+    setAdminOutgoingPayments((outgoingPaymentsResult.data ?? []) as AdminMoneyMovement[]);
+    setAdminIncomingPayments((incomingPaymentsResult.data ?? []) as AdminMoneyMovement[]);
+    setAdminVerifiedProofs((verifiedProofsResult.data ?? []).map((item) => item.load_id));
     setAdminLoading(false);
   }
 
@@ -511,6 +544,63 @@ export default function App() {
     } else {
       setAdminReviewNote("");
       setMessage(payload?.message || "Review completed.");
+      await loadAdminWorkspace();
+    }
+    setAdminActionId(null);
+  }
+
+  function openAdminPayoutForm(load: AdminPayoutLoad) {
+    const outgoing = adminOutgoingPayments.filter((payment) => payment.load_id === load.id)
+      .reduce((sum, payment) => sum + Number(payment.amount), 0);
+    const deliveredAndVerified = load.status === "delivered" && adminVerifiedProofs.includes(load.id);
+    const stage: "advance" | "balance" | "full" = outgoing > 0 ? "balance" : deliveredAndVerified ? "full" : "advance";
+    const amount = stage === "advance"
+      ? Number(load.final_transporter_rate) * Number(load.company_advance_percent) / 100
+      : stage === "balance" ? Number(load.final_transporter_rate) - outgoing : Number(load.final_transporter_rate);
+    setSelectedAdminPayoutLoadId(load.id);
+    setAdminPayoutStage(stage);
+    setAdminPayoutAmount(amount.toFixed(2));
+    setAdminPayoutReference("");
+    setAdminPayoutNote("");
+  }
+
+  function chooseAdminPayoutStage(stage: "advance" | "balance" | "full") {
+    const load = adminPayoutLoads.find((item) => item.id === selectedAdminPayoutLoadId);
+    if (!load) return;
+    const outgoing = adminOutgoingPayments.filter((payment) => payment.load_id === load.id)
+      .reduce((sum, payment) => sum + Number(payment.amount), 0);
+    const amount = stage === "advance"
+      ? Number(load.final_transporter_rate) * Number(load.company_advance_percent) / 100
+      : stage === "balance" ? Number(load.final_transporter_rate) - outgoing : Number(load.final_transporter_rate);
+    setAdminPayoutStage(stage);
+    setAdminPayoutAmount(amount.toFixed(2));
+  }
+
+  async function submitAdminPayout() {
+    const load = adminPayoutLoads.find((item) => item.id === selectedAdminPayoutLoadId);
+    const amount = Number(adminPayoutAmount.trim());
+    if (!load || !Number.isFinite(amount) || amount <= 0 || adminPayoutReference.trim().length < 2) {
+      setMessage("Enter a valid payout amount and bank / UPI transaction reference.");
+      return;
+    }
+    setAdminActionId(load.id);
+    setMessage("");
+    const { data, error } = await supabase.rpc("admin_record_outgoing_payout", {
+      p_load_id: load.id,
+      p_amount: amount,
+      p_payment_method: adminPayoutMethod,
+      p_transaction_reference: adminPayoutReference.trim(),
+      p_payment_stage: adminPayoutStage,
+      p_admin_note: adminPayoutNote.trim() || null,
+    });
+    if (error || !data) {
+      setMessage(error?.message || "Payout could not be recorded.");
+    } else {
+      setMessage("Outgoing payout recorded successfully.");
+      setSelectedAdminPayoutLoadId(null);
+      setAdminPayoutAmount("");
+      setAdminPayoutReference("");
+      setAdminPayoutNote("");
       await loadAdminWorkspace();
     }
     setAdminActionId(null);
@@ -1714,6 +1804,64 @@ export default function App() {
                       </View>
                     </View>
                   ))}
+                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Outgoing Payout Desk ({adminPayoutLoads.length})</Text>
+                  {adminPayoutLoads.length === 0 ? <Text style={styles.emptyState}>No assigned orders are ready for payout processing.</Text> : adminPayoutLoads.map((load) => {
+                    const companyPaid = adminIncomingPayments.filter((payment) => payment.load_id === load.id).reduce((sum, payment) => sum + Number(payment.amount), 0);
+                    const outgoingPaid = adminOutgoingPayments.filter((payment) => payment.load_id === load.id).reduce((sum, payment) => sum + Number(payment.amount), 0);
+                    const advanceRequired = Number(load.final_company_rate) * Number(load.company_advance_percent) / 100;
+                    const proofVerified = adminVerifiedProofs.includes(load.id) && load.status === "delivered";
+                    const canAdvance = outgoingPaid === 0 && companyPaid >= advanceRequired;
+                    const canFull = outgoingPaid === 0 && proofVerified;
+                    const canBalance = outgoingPaid > 0 && proofVerified && outgoingPaid < Number(load.final_transporter_rate);
+                    return (
+                      <View key={load.id} style={styles.loadCard}>
+                        <Text style={styles.loadRoute}>{load.pickup_city} → {load.drop_city}</Text>
+                        <Text style={styles.loadMeta}>Payee: {(load.payee_type || "Not configured").toUpperCase()} • Order: {load.id.slice(0, 8).toUpperCase()}</Text>
+                        <Text style={styles.loadMeta}>Company paid: ₹{companyPaid.toLocaleString("en-IN")} / advance required ₹{advanceRequired.toLocaleString("en-IN")}</Text>
+                        <Text style={styles.loadMeta}>Final payout: ₹{Number(load.final_transporter_rate).toLocaleString("en-IN")} • Already paid: ₹{outgoingPaid.toLocaleString("en-IN")}</Text>
+                        <Text style={styles.loadMeta}>Delivery proof: {proofVerified ? "VERIFIED" : "NOT VERIFIED"}</Text>
+                        {canAdvance || canBalance || canFull ? (
+                          <TouchableOpacity style={styles.acceptButton} onPress={() => openAdminPayoutForm(load)}>
+                            <Text style={styles.acceptText}>{outgoingPaid > 0 ? "Record Balance Payout" : proofVerified ? "Record Full Payout" : "Record Advance Payout"}</Text>
+                          </TouchableOpacity>
+                        ) : (
+                          <Text style={styles.emptyState}>{companyPaid < advanceRequired && outgoingPaid === 0 ? "Waiting for verified Company advance." : "Payout is blocked until the required advance / verified delivery proof is available."}</Text>
+                        )}
+                      </View>
+                    );
+                  })}
+                  {selectedAdminPayoutLoadId ? (
+                    <View style={styles.loadCard}>
+                      <Text style={styles.sectionHeading}>Record Outgoing Payout</Text>
+                      <Text style={styles.loadMeta}>Order: {selectedAdminPayoutLoadId.slice(0, 8).toUpperCase()} • Use only official HK LOADX bank / UPI transfer.</Text>
+                      <Text style={styles.label}>PAYMENT STAGE</Text>
+                      <View style={styles.loadActions}>
+                        {adminOutgoingPayments.every((payment) => payment.load_id !== selectedAdminPayoutLoadId) ? (
+                          <>
+                            <TouchableOpacity style={styles.acceptButton} onPress={() => chooseAdminPayoutStage("advance")}><Text style={styles.acceptText}>Advance</Text></TouchableOpacity>
+                            {adminVerifiedProofs.includes(selectedAdminPayoutLoadId) ? <TouchableOpacity style={styles.acceptButton} onPress={() => chooseAdminPayoutStage("full")}><Text style={styles.acceptText}>Full</Text></TouchableOpacity> : null}
+                          </>
+                        ) : adminVerifiedProofs.includes(selectedAdminPayoutLoadId) ? (
+                          <TouchableOpacity style={styles.acceptButton} onPress={() => chooseAdminPayoutStage("balance")}><Text style={styles.acceptText}>Balance</Text></TouchableOpacity>
+                        ) : null}
+                      </View>
+                      <Text style={styles.label}>AMOUNT (₹)</Text>
+                      <TextInput style={styles.input} value={adminPayoutAmount} onChangeText={setAdminPayoutAmount} keyboardType="decimal-pad" placeholder="Payout amount" placeholderTextColor="#8290A3" />
+                      <Text style={styles.label}>PAYMENT METHOD</Text>
+                      <View style={styles.loadActions}>
+                        <TouchableOpacity style={styles.acceptButton} onPress={() => setAdminPayoutMethod("bank_transfer")}><Text style={styles.acceptText}>{adminPayoutMethod === "bank_transfer" ? "✓ Bank Transfer" : "Bank Transfer"}</Text></TouchableOpacity>
+                        <TouchableOpacity style={styles.acceptButton} onPress={() => setAdminPayoutMethod("upi")}><Text style={styles.acceptText}>{adminPayoutMethod === "upi" ? "✓ UPI" : "UPI"}</Text></TouchableOpacity>
+                      </View>
+                      <Text style={styles.label}>TRANSACTION REFERENCE</Text>
+                      <TextInput style={styles.input} value={adminPayoutReference} onChangeText={setAdminPayoutReference} placeholder="UTR / UPI reference" placeholderTextColor="#8290A3" />
+                      <Text style={styles.label}>ADMIN NOTE (OPTIONAL)</Text>
+                      <TextInput style={styles.input} value={adminPayoutNote} onChangeText={setAdminPayoutNote} placeholder="Internal note" placeholderTextColor="#8290A3" />
+                      <TouchableOpacity style={[styles.primaryButton, adminActionId === selectedAdminPayoutLoadId && styles.disabled]} onPress={submitAdminPayout} disabled={adminActionId === selectedAdminPayoutLoadId}>
+                        {adminActionId === selectedAdminPayoutLoadId ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>RECORD PAYOUT</Text>}
+                      </TouchableOpacity>
+                      <TouchableOpacity style={styles.rejectButton} onPress={() => setSelectedAdminPayoutLoadId(null)}><Text style={styles.rejectText}>Cancel</Text></TouchableOpacity>
+                    </View>
+                  ) : null}
                   <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Company Payment Review ({adminPayments.length})</Text>
                   {adminPayments.map((payment) => (
                     <View key={payment.id} style={styles.loadCard}>
