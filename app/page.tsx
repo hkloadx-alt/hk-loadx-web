@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Transport & Logistics Network Across India",
   description:
-    "Arrange goods transportation across India with HK LOADX. Submit company-led load requests and coordinate suitable transport partners and drivers through one logistics network.",
+    "Arrange goods transportation across India with HK LOADX. Submit Shipper load requests and coordinate suitable transport partners and drivers through one logistics network.",
   alternates: {
     canonical: "https://www.hkloadx.com/",
   },
@@ -14,7 +14,7 @@ import IndiaNetworkVisual from "./IndiaNetworkVisual";
 import { connection } from "next/server";
 
 const trustItems = [
-  { icon: "◆", title: "Company-led orders", detail: "Load requests coordinated by HK LOADX" },
+  { icon: "◆", title: "Shipper-led orders", detail: "Load requests coordinated by HK LOADX" },
   { icon: "✓", title: "Verified network", detail: "Driver and vehicle verification workflow" },
   { icon: "◎", title: "Trip visibility", detail: "Authorized updates for active shipments" },
   { icon: "₹", title: "Clear settlements", detail: "Rates, invoices and payment records" },
@@ -31,8 +31,8 @@ const services = [
   {
     number: "01",
     icon: "▣",
-    title: "Company Load Booking",
-    detail: "Companies share pickup, delivery, cargo and vehicle requirements with HK LOADX for coordinated fulfilment.",
+    title: "Shipper Load Booking",
+    detail: "Shippers share pickup, delivery, cargo and vehicle requirements with HK LOADX for coordinated fulfilment.",
   },
   {
     number: "02",
@@ -44,7 +44,7 @@ const services = [
     number: "03",
     icon: "◎",
     title: "Shipment Visibility",
-    detail: "Trip progress and authorized location visibility for the company’s own active order.",
+    detail: "Trip progress and authorized location visibility for the Shipper’s own active order.",
   },
   {
     number: "04",
@@ -55,7 +55,7 @@ const services = [
 ];
 
 const workflow = [
-  { n: "01", title: "Post a load", detail: "A company submits the pickup, destination and vehicle requirement." },
+  { n: "01", title: "Post a load", detail: "A Shipper submits the pickup, destination and vehicle requirement." },
   { n: "02", title: "HK LOADX coordinates", detail: "Admin reviews the request and selects a suitable transport partner." },
   { n: "03", title: "Trip is completed", detail: "The assigned driver handles pickup, movement and delivery updates." },
   { n: "04", title: "Close & settle", detail: "Delivery, invoice and settlement records are managed in the workflow." },
@@ -1566,7 +1566,7 @@ export default async function Home() {
             <a href="#home">Home</a>
             <a href="#about">About</a>
             <a href="#services">Services</a>
-            <a href="#companies">For Companies</a>
+            <a href="#companies">For Shippers</a>
             <a href="#drivers">For Drivers</a>
             <a href="#tracking">Track Order</a>
             <a href="#contact">Contact</a>
@@ -1578,7 +1578,7 @@ export default async function Home() {
           <details className="lx-mobile-nav">
             <summary>☰ Menu</summary>
             <nav aria-label="Mobile navigation">
-              <a href="#home">Home</a><a href="#about">About</a><a href="#services">Services</a><a href="#companies">For Companies</a><a href="#drivers">For Drivers</a><a href="#tracking">Track Order</a><a href="#contact">Contact</a><a href="/request-quote">Connect My Load</a><a href="/login">Login</a>
+              <a href="#home">Home</a><a href="#about">About</a><a href="#services">Services</a><a href="#companies">For Shippers</a><a href="#drivers">For Drivers</a><a href="#tracking">Track Order</a><a href="#contact">Contact</a><a href="/request-quote">Connect My Load</a><a href="/login">Login</a>
             </nav>
           </details>
         </div>
@@ -1673,7 +1673,7 @@ export default async function Home() {
           <div className="lx-section-head">
             <div className="lx-eyebrow">THE HK LOADX NETWORK</div>
             <h2 className="lx-h2">One Platform. Every Transport Connection.</h2>
-            <p className="lx-section-desc">A coordinated transport ecosystem designed to connect company orders, transport partners and registered drivers through one managed workflow.</p>
+            <p className="lx-section-desc">A coordinated transport ecosystem designed to connect Shipper orders, transport partners and registered drivers through one managed workflow.</p>
           </div>
           <div className="lx-services">
             {services.map((service) => (
@@ -1712,7 +1712,7 @@ export default async function Home() {
           <div className="lx-portal-panel" id="portal">
             <div className="lx-eyebrow">COMPANIES • DRIVERS • TRANSPORT PARTNERS</div>
             <h2>One Connected Network. Built Around Trust.</h2>
-            <p>HK LOADX brings company enquiries, driver registration and transporter coordination together. Secure role-based login, order booking and live tracking will be connected to the shared platform backend as the next implementation stage.</p>
+            <p>HK LOADX brings Shipper enquiries, driver registration and transporter coordination together. Secure role-based login, order booking and live tracking will be connected to the shared platform backend as the next implementation stage.</p>
             <a className="lx-btn lx-btn-gold" href="mailto:info@hkloadx.com?subject=HK%20LOADX%20Enquiry">Connect with HK LOADX →</a>
           </div>
         </div>
@@ -1777,7 +1777,7 @@ export default async function Home() {
             <a href="/privacy">Privacy Policy</a>
             <a href="/payment-policy">Payment Policy</a>
             <a href="/cancellation-refund">Cancellation &amp; Refund Policy</a>
-            <a href="/company-agreement">Company Service Agreement</a>
+            <a href="/company-agreement">Shipper Service Agreement</a>
             <a href="/transporter-agreement">Driver / Transporter Agreement</a>
             <a href="/service-terms">Additional Service Terms</a>
           </div>
