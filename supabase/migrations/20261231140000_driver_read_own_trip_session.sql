@@ -37,6 +37,8 @@ as $function$
     and d.verification_status = 'approved'
     and d.account_status = 'active'
     and s.status = 'active'
+    and s.location_permission_confirmed_at is not null
+    and length(trim(coalesce(s.location_consent_version, ''))) > 0
   order by s.started_at desc
   limit 1;
 $function$;
