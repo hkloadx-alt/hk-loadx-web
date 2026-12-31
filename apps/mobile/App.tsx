@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Animated,
   Easing,
   Image,
@@ -60,6 +61,7 @@ type TransporterPayout = { payment_id: string; amount: number; payment_method: s
 type TransporterLoad = { id: string; pickup_city: string; drop_city: string; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; final_transporter_rate: number | null; rate_negotiation_status: string | null };
 type TransporterKycDocument = { id: string; vehicle_id: string | null; document_type: string; document_number: string | null; expires_on: string | null; verification_status: "pending" | "approved" | "rejected"; rejection_reason: string | null; created_at: string };
 
+type DriverTripSession = { id: string; load_id: string; status: string };
 type DriverProfile = { id: string; licence_number: string | null; verification_status: string; account_status: string; transporter_id: string | null };
 type DriverVehicle = { id: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; verification_status: string; rc_document_path: string | null; vehicle_photo_path: string | null };
 type DriverKycDocument = { id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
@@ -200,6 +202,8 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [driverProfile, setDriverProfile] = useState<DriverProfile | null>(null);
+  const [driverTripSession, setDriverTripSession] = useState<DriverTripSession | null>(null);
+  const tripWatchRef = useRef<Location.LocationSubscription | null>(null);
   const [driverVehicles, setDriverVehicles] = useState<DriverVehicle[]>([]);
   const [driverKycDocs, setDriverKycDocs] = useState<DriverKycDocument[]>([]);
   const [driverKycExpiry, setDriverKycExpiry] = useState("");
@@ -404,6 +408,8 @@ export default function App() {
 
   async function signOut() {
     setSubmitting(true);
+    tripWatchRef.current?.remove();
+    tripWatchRef.current = null;
     await supabase.auth.signOut();
     setRole(null);
     setSession(null);
@@ -1585,7 +1591,7 @@ export default function App() {
     } else {
       setDriverProfile(profile as DriverProfile);
     }
-    const [loadsResult, proofResult, vehiclesResult, kycResult] = await Promise.all([
+    const [loadsResult, proofResult, vehiclesResult, kycResult, tripSessionResult] = await Promise.all([
       supabase.rpc("driver_get_assigned_loads"),
       supabase.from("load_delivery_proofs")
         .select("load_id,verification_status,admin_note,submitted_at")
@@ -1597,6 +1603,7 @@ export default function App() {
         .select("id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason")
         .eq("driver_id", profile.id)
         .order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+      profile ? supabase.from("trip_sessions").select("id,load_id,status").eq("driver_id", profile.id).eq("status", "active").maybeSingle() : Promise.resolve({ data: null, error: null }),
     ]);
     if (loadsResult.error) setMessage("Unable to load assigned trips. Pull to refresh or try again.");
     else setDriverLoads((loadsResult.data ?? []) as DriverLoad[]);
@@ -1604,6 +1611,7 @@ export default function App() {
     setDriverProofs((proofResult.data ?? []) as DriverProof[]);
     setDriverVehicles((vehiclesResult.data ?? []) as DriverVehicle[]);
     setDriverKycDocs((kycResult.data ?? []) as DriverKycDocument[]);
+    setDriverTripSession((current) => current?.id === tripSessionResult.data?.id ? current : (tripSessionResult.data as DriverTripSession | null));
     setLoadsLoading(false);
   }
 
@@ -1874,6 +1882,57 @@ export default function App() {
     }
   }
 
+  function createGpsEventId() {
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (char) => {
+      const random = Math.floor(Math.random() * 16);
+      return (char === "x" ? random : (random & 0x3) | 0x8).toString(16);
+    });
+  }
+
+  async function syncTripLocationBatch(tripId: string, location: Location.LocationObject) {
+    const { error } = await supabase.rpc("sync_trip_location_batch", {
+      p_trip_id: tripId,
+      p_locations: [{
+        event_id: createGpsEventId(),
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
+        accuracy_m: location.coords.accuracy ?? 1000,
+        speed_mps: location.coords.speed,
+        heading_degrees: location.coords.heading,
+        altitude_m: location.coords.altitude,
+        captured_at: new Date(location.timestamp).toISOString(),
+      }],
+    });
+    if (error) setMessage("Trip is active, but a GPS update could not be synced. Keep location enabled and retry.");
+  }
+
+  async function startTripLocationWatch(tripId: string) {
+    if (tripWatchRef.current) return;
+    const permission = await Location.getForegroundPermissionsAsync();
+    if (permission.status !== "granted") {
+      setMessage("Location permission is required to continue sharing your active trip.");
+      return;
+    }
+    tripWatchRef.current = await Location.watchPositionAsync({
+      accuracy: Location.Accuracy.Balanced,
+      timeInterval: 30000,
+      distanceInterval: 100,
+    }, (location) => {
+      void syncTripLocationBatch(tripId, location);
+    });
+  }
+
+  function confirmStartDriverTrip(loadId: string) {
+    Alert.alert(
+      "Share live trip location?",
+      "When you start this trip, your live location will be shared only with HK LOADX Admin and the Company linked to this order until delivery proof is verified. Location access is used only during the active trip.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Agree & Start", onPress: () => { void startDriverTrip(loadId); } },
+      ],
+    );
+  }
+
   async function startDriverTrip(loadId: string) {
     setLoadActionId(loadId);
     setMessage("");
@@ -1884,17 +1943,16 @@ export default function App() {
         return;
       }
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const { error } = await supabase.rpc("driver_start_trip_with_location", {
+      const { data: tripId, error } = await supabase.rpc("driver_start_trip_with_location_consent", {
         p_load_id: loadId,
-        p_latitude: position.coords.latitude,
-        p_longitude: position.coords.longitude,
-        p_accuracy_m: position.coords.accuracy ?? 1000,
-        p_heading_deg: position.coords.heading,
-        p_speed_mps: position.coords.speed,
+        p_location_permission_confirmed: true,
+        p_consent_version: "hk-loadx-gps-v1",
       });
-      if (error) setMessage(error.message || "Trip could not be started.");
-      else {
-        setMessage("Trip started. Your start location is shared with authorised HK LOADX operations and the relevant Company.");
+      if (error || !tripId) {
+        setMessage(error?.message || "Trip could not be started.");
+      } else {
+        await syncTripLocationBatch(tripId as string, position);
+        setMessage("Trip started. Live location sharing is active for HK LOADX Admin and the relevant Company only.");
         await loadDriverLoads();
       }
     } catch {
@@ -1906,8 +1964,36 @@ export default function App() {
 
   useEffect(() => {
     if (role === "driver") void loadDriverLoads();
-    else { setDriverLoads([]); setDriverProofs([]); setSelectedPodLoadId(null); setDriverProfile(null); setDriverVehicles([]); setDriverKycDocs([]); }
+    else {
+      tripWatchRef.current?.remove();
+      tripWatchRef.current = null;
+      setDriverLoads([]);
+      setDriverProofs([]);
+      setSelectedPodLoadId(null);
+      setDriverProfile(null);
+      setDriverVehicles([]);
+      setDriverKycDocs([]);
+      setDriverTripSession(null);
+    }
   }, [role]);
+
+  useEffect(() => {
+    if (role !== "driver" || !driverTripSession?.id) {
+      tripWatchRef.current?.remove();
+      tripWatchRef.current = null;
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const permission = await Location.getForegroundPermissionsAsync();
+      if (!cancelled && permission.status === "granted") await startTripLocationWatch(driverTripSession.id);
+    })();
+    return () => {
+      cancelled = true;
+      tripWatchRef.current?.remove();
+      tripWatchRef.current = null;
+    };
+  }, [role, driverTripSession?.id]);
 
   useEffect(() => {
     if (role === "executive") void loadExecutiveWorkspace();
@@ -2853,7 +2939,7 @@ export default function App() {
                         </View>
                       ) : null}
                       {load.status === "accepted" && load.driver_response === "accepted" ? (
-                        <TouchableOpacity style={[styles.acceptButton, { marginTop: 12 }]} disabled={loadActionId === load.id} onPress={() => startDriverTrip(load.id)}>
+                        <TouchableOpacity style={[styles.acceptButton, { marginTop: 12 }]} disabled={loadActionId === load.id} onPress={() => confirmStartDriverTrip(load.id)}>
                           <Text style={styles.acceptText}>{loadActionId === load.id ? "Getting GPS..." : "Start Trip with GPS"}</Text>
                         </TouchableOpacity>
                       ) : null}
