@@ -2109,8 +2109,13 @@ export default function App() {
     }
     let cancelled = false;
     void (async () => {
-      const permission = await Location.getForegroundPermissionsAsync();
-      if (!cancelled && permission.status === "granted") await startTripLocationWatch(driverTripSession.id);
+      try {
+        const permission = await Location.getForegroundPermissionsAsync();
+        if (!cancelled && permission.status === "granted") await startTripLocationWatch(driverTripSession.id);
+        else if (!cancelled) setMessage("Location permission is needed to continue sharing this active trip.");
+      } catch {
+        if (!cancelled) setMessage("Could not restore GPS tracking. Check Android location permission.");
+      }
     })();
     return () => {
       cancelled = true;
