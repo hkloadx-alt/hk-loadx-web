@@ -29,9 +29,10 @@ type AdminInsurance = { load_id: string; insurer_name: string; policy_number: st
 type AdminProof = { load_id: string; delivery_photo_path: string; receipt_document_path: string | null; receiver_name: string; receiver_mobile: string; submitted_at: string; verification_status: string; admin_note: string | null };
 type AdminPayment = { id: string; load_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; receipt_document_path: string | null; payment_stage: string | null; created_at: string };
 type CompanyProfile = { id: string; company_name: string; verification_status: string; account_status: string };
-type CompanyLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; final_company_rate: number | null; rate_negotiation_status: string | null; negotiation_rounds: number; created_at: string };
+type CompanyLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; final_company_rate: number | null; company_advance_percent: number; rate_negotiation_status: string | null; negotiation_rounds: number; created_at: string };
 type CompanyInsurance = { load_id: string; insurer_name: string; policy_number: string; invoice_value: number; insured_value: number; policy_start_date: string; policy_expiry_date: string; theft_cover: boolean; policy_document_path: string; verification_status: string; admin_note: string | null };
-type CompanyPayment = { payment_id: string; load_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; status: string; paid_at: string | null; created_at: string };
+type CompanyPayment = { id: string; load_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; status: string; payment_stage: string | null; admin_note: string | null; paid_at: string | null; created_at: string };
+type CompanyDeliveryProof = { load_id: string; verification_status: string };
 type CompanyInvoice = { invoice_id: string; load_id: string; invoice_number: string; invoice_type: string; taxable_amount: number; gst_amount: number; total_amount: number; status: string; created_at: string };
 type TransporterProfile = { id: string; business_name: string; verification_status: string; account_status: string };
 type FleetDriver = { id: string; user_id: string; licence_number: string; availability: boolean; verification_status: string; account_status: string };
@@ -202,6 +203,14 @@ export default function App() {
   const [insuranceFile, setInsuranceFile] = useState<{ uri: string; name: string; mimeType: string | null; size?: number | null } | null>(null);
   const [insuranceSubmitting, setInsuranceSubmitting] = useState(false);
   const [companyPayments, setCompanyPayments] = useState<CompanyPayment[]>([]);
+  const [companyDeliveryProofs, setCompanyDeliveryProofs] = useState<CompanyDeliveryProof[]>([]);
+  const [selectedPaymentLoadId, setSelectedPaymentLoadId] = useState<string | null>(null);
+  const [companyPaymentStage, setCompanyPaymentStage] = useState<"advance" | "balance" | "full">("advance");
+  const [companyPaymentAmount, setCompanyPaymentAmount] = useState("");
+  const [companyPaymentMethod, setCompanyPaymentMethod] = useState<"upi" | "bank_transfer">("upi");
+  const [companyPaymentReference, setCompanyPaymentReference] = useState("");
+  const [companyPaymentReceipt, setCompanyPaymentReceipt] = useState<{ uri: string; name: string; mimeType: string | null; size?: number | null } | null>(null);
+  const [companyPaymentSubmitting, setCompanyPaymentSubmitting] = useState(false);
   const [companyInvoices, setCompanyInvoices] = useState<CompanyInvoice[]>([]);
   const [companyLoading, setCompanyLoading] = useState(false);
   const [companySubmitting, setCompanySubmitting] = useState(false);
@@ -418,6 +427,7 @@ export default function App() {
       setCompanyLoads([]);
       setCompanyInsuranceDocs([]);
       setCompanyPayments([]);
+      setCompanyDeliveryProofs([]);
       setCompanyInvoices([]);
       if (profileError) setMessage("Unable to load your Company account. Please refresh or contact Admin.");
       setCompanyLoading(false);
@@ -426,23 +436,127 @@ export default function App() {
     setCompanyProfile(profile as CompanyProfile);
     const [loadsResult, insuranceResult, paymentsResult, invoicesResult] = await Promise.all([
       supabase.from("loads")
-        .select("id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,final_company_rate,rate_negotiation_status,negotiation_rounds,created_at")
+        .select("id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,final_company_rate,company_advance_percent,rate_negotiation_status,negotiation_rounds,created_at")
         .eq("company_id", profile.id)
         .order("created_at", { ascending: false }),
       supabase.from("load_insurance_documents")
         .select("load_id,insurer_name,policy_number,invoice_value,insured_value,policy_start_date,policy_expiry_date,theft_cover,policy_document_path,verification_status,admin_note")
         .eq("company_id", profile.id)
         .order("created_at", { ascending: false }),
-      supabase.rpc("get_my_company_payments"),
+      supabase.from("payments")
+        .select("id,load_id,amount,payment_method,transaction_reference,status,payment_stage,admin_note,paid_at,created_at")
+        .eq("company_id", profile.id)
+        .eq("payment_type", "company_payment")
+        .order("created_at", { ascending: false }),
+      supabase.from("load_delivery_proofs")
+        .select("load_id,verification_status")
+        .eq("verification_status", "verified"),
       supabase.rpc("get_my_company_invoices"),
     ]);
     if (loadsResult.error) setMessage("Your transport requests could not be loaded. Please refresh.");
-    if (insuranceResult.error || paymentsResult.error || invoicesResult.error) setMessage("Some insurance, payment or invoice records could not be loaded. Please refresh.");
+    if (insuranceResult.error || paymentsResult.error || proofsResult.error || invoicesResult.error) setMessage("Some insurance, payment or invoice records could not be loaded. Please refresh.");
     setCompanyLoads((loadsResult.data ?? []) as CompanyLoad[]);
     setCompanyInsuranceDocs((insuranceResult.data ?? []) as CompanyInsurance[]);
     setCompanyPayments((paymentsResult.data ?? []) as CompanyPayment[]);
+    setCompanyDeliveryProofs((proofsResult.data ?? []) as CompanyDeliveryProof[]);
     setCompanyInvoices((invoicesResult.data ?? []) as CompanyInvoice[]);
     setCompanyLoading(false);
+  }
+
+  function openCompanyPaymentForm(load: CompanyLoad) {
+    const paid = companyPayments.filter((payment) => payment.load_id === load.id && payment.status === "paid")
+      .reduce((total, payment) => total + Number(payment.amount), 0);
+    const advanceRemaining = Math.max(0, Number(load.final_company_rate || 0) * Number(load.company_advance_percent || 30) / 100 - paid);
+    const remaining = Math.max(0, Number(load.final_company_rate || 0) - paid);
+    setSelectedPaymentLoadId(load.id);
+    setCompanyPaymentStage(paid > 0 ? "balance" : "advance");
+    setCompanyPaymentAmount((paid > 0 ? remaining : advanceRemaining).toFixed(2));
+    setCompanyPaymentReference("");
+    setCompanyPaymentReceipt(null);
+    setMessage("");
+  }
+
+  function chooseCompanyPaymentStage(stage: "advance" | "balance" | "full") {
+    const load = companyLoads.find((item) => item.id === selectedPaymentLoadId);
+    if (!load) return;
+    const paid = companyPayments.filter((payment) => payment.load_id === load.id && payment.status === "paid")
+      .reduce((total, payment) => total + Number(payment.amount), 0);
+    const rate = Number(load.final_company_rate || 0);
+    const amount = stage === "advance"
+      ? Math.max(0, rate * Number(load.company_advance_percent || 30) / 100 - paid)
+      : stage === "balance" ? Math.max(0, rate - paid) : rate;
+    setCompanyPaymentStage(stage);
+    setCompanyPaymentAmount(amount.toFixed(2));
+  }
+
+  async function pickCompanyPaymentReceipt() {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ["application/pdf", "image/jpeg", "image/png"],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const asset = result.assets[0];
+    if (!asset.size || asset.size <= 0 || asset.size > 10 * 1024 * 1024 ||
+        !["application/pdf", "image/jpeg", "image/png"].includes(asset.mimeType || "")) {
+      setMessage("Choose a non-empty PDF, JPG or PNG receipt up to 10 MB.");
+      return;
+    }
+    setCompanyPaymentReceipt({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType, size: asset.size });
+    setMessage("");
+  }
+
+  async function submitCompanyPayment() {
+    if (!session?.user.id || !selectedPaymentLoadId || !companyPaymentReceipt) {
+      setMessage("Select a load, enter payment details and attach the receipt.");
+      return;
+    }
+    const amount = Number(companyPaymentAmount.trim());
+    if (!Number.isFinite(amount) || amount <= 0 || companyPaymentReference.trim().length < 2) {
+      setMessage("Enter a valid amount and transaction reference.");
+      return;
+    }
+    setCompanyPaymentSubmitting(true);
+    setMessage("");
+    const safeName = companyPaymentReceipt.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
+    const path = session.user.id + "/payments/" + Date.now() + "-" + safeName;
+    try {
+      const response = await fetch(companyPaymentReceipt.uri);
+      const blob = await response.blob();
+      const { error: uploadError } = await supabase.storage
+        .from("hkloadx-private-documents")
+        .upload(path, blob, { contentType: companyPaymentReceipt.mimeType || "application/pdf", upsert: false });
+      if (uploadError) {
+        setMessage("Payment receipt upload failed. Please try again.");
+        setCompanyPaymentSubmitting(false);
+        return;
+      }
+      const { data, error } = await supabase.rpc("company_submit_payment", {
+        p_load_id: selectedPaymentLoadId,
+        p_amount: amount,
+        p_payment_method: companyPaymentMethod,
+        p_transaction_reference: companyPaymentReference.trim(),
+        p_receipt_document_path: path,
+        p_payment_stage: companyPaymentStage,
+      });
+      const payload = data as { success?: boolean; message?: string } | null;
+      if (error || !payload?.success) {
+        await supabase.storage.from("hkloadx-private-documents").remove([path]);
+        setMessage(payload?.message || error?.message || "Payment could not be submitted.");
+      } else {
+        setMessage(payload.message || "Payment submitted for Admin verification.");
+        setSelectedPaymentLoadId(null);
+        setCompanyPaymentAmount("");
+        setCompanyPaymentReference("");
+        setCompanyPaymentReceipt(null);
+        await loadCompanyWorkspace();
+      }
+    } catch {
+      await supabase.storage.from("hkloadx-private-documents").remove([path]);
+      setMessage("Payment submission failed. Check your connection and try again.");
+    } finally {
+      setCompanyPaymentSubmitting(false);
+    }
   }
 
   async function pickCompanyInsuranceFile() {
@@ -764,7 +878,7 @@ export default function App() {
 
   useEffect(() => {
     if (role === "company") void loadCompanyWorkspace();
-    else { setCompanyProfile(null); setCompanyLoads([]); setCompanyInsuranceDocs([]); setCompanyPayments([]); setCompanyInvoices([]); setSelectedInsuranceLoadId(null); }
+    else { setCompanyProfile(null); setCompanyLoads([]); setCompanyInsuranceDocs([]); setCompanyPayments([]); setCompanyDeliveryProofs([]); setCompanyInvoices([]); setSelectedInsuranceLoadId(null); setSelectedPaymentLoadId(null); }
   }, [role, session?.user.id]);
 
   useEffect(() => {
@@ -1002,6 +1116,15 @@ export default function App() {
                       ) : null}
                       <Text style={styles.loadMeta}>{load.rate_negotiation_status === "agreed" ? "Quote accepted" : load.rate_negotiation_status === "company_offered" ? "Counter-offer sent to HK LOADX" : "Quote / review pending"}</Text>
                       <Text style={styles.loadMeta}>Insurance: {(companyInsuranceDocs.find((doc) => doc.load_id === load.id)?.verification_status || "not submitted").replaceAll("_", " ").toUpperCase()}</Text>
+                      {Number(load.final_company_rate) > 0 ? (
+                        companyPayments.some((payment) => payment.load_id === load.id && payment.status === "pending") ? (
+                          <Text style={styles.loadMeta}>Payment receipt submitted • Awaiting Admin verification</Text>
+                        ) : companyPayments.filter((payment) => payment.load_id === load.id && payment.status === "paid").reduce((sum, payment) => sum + Number(payment.amount), 0) < Number(load.final_company_rate) ? (
+                          <TouchableOpacity style={styles.secondaryButton} onPress={() => openCompanyPaymentForm(load)}>
+                            <Text style={styles.secondaryText}>Submit Payment / Receipt</Text>
+                          </TouchableOpacity>
+                        ) : <Text style={styles.loadMeta}>Company payment completed</Text>
+                      ) : null}
                       {companyInsuranceDocs.find((doc) => doc.load_id === load.id)?.admin_note ? <Text style={styles.kycRejected}>Admin note: {companyInsuranceDocs.find((doc) => doc.load_id === load.id)?.admin_note}</Text> : null}
                       {!["pending", "verified"].includes(companyInsuranceDocs.find((doc) => doc.load_id === load.id)?.verification_status || "") ? (
                         <TouchableOpacity style={styles.secondaryButton} onPress={() => setSelectedInsuranceLoadId(load.id)}>
@@ -1038,13 +1161,46 @@ export default function App() {
                       <TouchableOpacity style={styles.rejectButton} onPress={() => setSelectedInsuranceLoadId(null)}><Text style={styles.rejectText}>Cancel</Text></TouchableOpacity>
                     </View>
                   ) : null}
+                  {selectedPaymentLoadId ? (
+                    <View style={styles.loadCard}>
+                      <Text style={styles.sectionHeading}>Submit Company Payment</Text>
+                      <Text style={styles.loadMeta}>Order: {selectedPaymentLoadId.slice(0, 8).toUpperCase()} • Only HK LOADX official bank / UPI payment is accepted.</Text>
+                      <Text style={styles.label}>PAYMENT STAGE</Text>
+                      <View style={styles.loadActions}>
+                        <TouchableOpacity style={styles.acceptButton} onPress={() => chooseCompanyPaymentStage("advance")}><Text style={styles.acceptText}>Advance</Text></TouchableOpacity>
+                        {companyPayments.every((payment) => payment.load_id !== selectedPaymentLoadId || payment.status !== "paid") ? (
+                          <TouchableOpacity style={styles.acceptButton} onPress={() => chooseCompanyPaymentStage("full")}><Text style={styles.acceptText}>Full</Text></TouchableOpacity>
+                        ) : null}
+                        {companyDeliveryProofs.some((proof) => proof.load_id === selectedPaymentLoadId) ? (
+                          <TouchableOpacity style={styles.acceptButton} onPress={() => chooseCompanyPaymentStage("balance")}><Text style={styles.acceptText}>Balance</Text></TouchableOpacity>
+                        ) : null}
+                      </View>
+                      <Text style={styles.label}>AMOUNT (₹)</Text>
+                      <TextInput style={styles.input} value={companyPaymentAmount} onChangeText={setCompanyPaymentAmount} keyboardType="decimal-pad" placeholder="Payment amount" placeholderTextColor="#8290A3" />
+                      <Text style={styles.label}>PAYMENT METHOD</Text>
+                      <View style={styles.loadActions}>
+                        <TouchableOpacity style={styles.acceptButton} onPress={() => setCompanyPaymentMethod("upi")}><Text style={styles.acceptText}>{companyPaymentMethod === "upi" ? "✓ UPI" : "UPI"}</Text></TouchableOpacity>
+                        <TouchableOpacity style={styles.acceptButton} onPress={() => setCompanyPaymentMethod("bank_transfer")}><Text style={styles.acceptText}>{companyPaymentMethod === "bank_transfer" ? "✓ Bank Transfer" : "Bank Transfer"}</Text></TouchableOpacity>
+                      </View>
+                      <Text style={styles.label}>TRANSACTION REFERENCE</Text>
+                      <TextInput style={styles.input} value={companyPaymentReference} onChangeText={setCompanyPaymentReference} placeholder="UTR / UPI reference" placeholderTextColor="#8290A3" />
+                      <TouchableOpacity style={styles.secondaryButton} onPress={pickCompanyPaymentReceipt} disabled={companyPaymentSubmitting}>
+                        <Text style={styles.secondaryText}>{companyPaymentReceipt ? companyPaymentReceipt.name : "Attach Payment Receipt PDF / JPG / PNG (max 10 MB)"}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity style={[styles.primaryButton, companyPaymentSubmitting && styles.disabled]} onPress={submitCompanyPayment} disabled={companyPaymentSubmitting}>
+                        {companyPaymentSubmitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SUBMIT PAYMENT FOR VERIFICATION</Text>}
+                      </TouchableOpacity>
+                      <TouchableOpacity style={styles.rejectButton} onPress={() => setSelectedPaymentLoadId(null)}><Text style={styles.rejectText}>Cancel</Text></TouchableOpacity>
+                    </View>
+                  ) : null}
                   <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Payment History ({companyPayments.length})</Text>
                   {companyPayments.length === 0 ? <Text style={styles.emptyState}>No company payments recorded yet.</Text> : companyPayments.map((payment) => (
                     <View key={payment.payment_id} style={styles.loadCard}>
-                      <Text style={styles.loadRoute}>₹{Number(payment.amount).toLocaleString("en-IN")}</Text>
+                      <Text style={styles.loadRoute}>₹{Number(payment.amount).toLocaleString("en-IN")} • {(payment.payment_stage || "payment").toUpperCase()}</Text>
                       <Text style={styles.loadMeta}>Status: {payment.status.toUpperCase()} • {payment.payment_method || "Method not recorded"}</Text>
                       <Text style={styles.loadMeta}>Reference: {payment.transaction_reference || "—"}</Text>
                       <Text style={styles.loadMeta}>Submitted: {new Date(payment.created_at).toLocaleDateString("en-IN")}</Text>
+                      {payment.admin_note ? <Text style={styles.kycRejected}>Admin note: {payment.admin_note}</Text> : null}
                     </View>
                   ))}
                   <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Invoices ({companyInvoices.length})</Text>
