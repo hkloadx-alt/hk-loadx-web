@@ -100,7 +100,7 @@ type CompanyPayment = { id: string; load_id: string; amount: number; payment_met
 type CompanyDeliveryProof = { load_id: string; verification_status: string };
 type CompanyInvoice = { invoice_id: string; load_id: string; invoice_number: string; invoice_type: string; taxable_amount: number; gst_amount: number; total_amount: number; status: string; created_at: string };
 type TransporterDriverInvite = { id: string; full_name: string; email: string; phone: string; licence_number: string; invite_status: string; invite_token: string; expires_at: string; created_at: string };
-type TransporterProfile = { id: string; business_name: string; verification_status: string; account_status: string };
+type TransporterProfile = { id: string; business_name: string; gstin: string | null; verification_status: string; account_status: string };
 type FleetDriver = { id: string; user_id: string; licence_number: string; availability: boolean; verification_status: string; account_status: string };
 type FleetVehicle = { id: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; assigned_driver_id: string | null; verification_status: string; availability: boolean };
 type TransporterPayout = { payment_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; payment_status: string; payment_stage: string | null; paid_at: string | null; created_at: string; pickup_city: string; drop_city: string };
@@ -1519,7 +1519,7 @@ export default function App() {
     setMessage("");
     const { data: profile, error: profileError } = await supabase
       .from("transporters")
-      .select("id,business_name,verification_status,account_status")
+      .select("id,business_name,gstin,verification_status,account_status")
       .eq("user_id", session?.user.id ?? "")
       .maybeSingle();
     if (profileError || !profile) {
@@ -2795,7 +2795,7 @@ export default function App() {
                       ["business_registration", "Business Registration / Udyam"],
                       ["address_proof", "Business Address Proof"],
                       ["owner_identity", "Owner Identity Proof"],
-                    ] as const).map(([kind, label]) => {
+                    ] as const).filter(([kind]) => kind !== "gst_certificate" || !!transporterProfile?.gstin).map(([kind, label]) => {
                       const latest = transporterKycDocuments.find((doc) => doc.vehicle_id === null && doc.document_type === kind);
                       return (
                         <View key={kind} style={styles.kycRow}>
@@ -2823,7 +2823,7 @@ export default function App() {
                         ["business_registration", "Business Registration / Udyam"],
                         ["address_proof", "Business Address Proof"],
                         ["owner_identity", "Owner Identity Proof"],
-                      ] as const).map(([kind, label]) => {
+                      ] as const).filter(([kind]) => kind !== "gst_certificate" || !!transporterProfile?.gstin).map(([kind, label]) => {
                         const latest = transporterKycDocuments.find((doc) => doc.vehicle_id === null && doc.document_type === kind);
                         return (
                           <View key={kind} style={styles.kycRow}>
