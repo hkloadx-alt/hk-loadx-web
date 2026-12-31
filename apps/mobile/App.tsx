@@ -1989,8 +1989,12 @@ export default function App() {
       return;
     }
     await AsyncStorage.setItem(ACTIVE_TRIP_STORAGE_KEY, tripId);
-    const backgroundPermission = await Location.getBackgroundPermissionsAsync();
-    if (backgroundPermission.status === "granted") {
+    let backgroundGranted = false;
+    try {
+      const backgroundPermission = await Location.getBackgroundPermissionsAsync();
+      backgroundGranted = backgroundPermission.status === "granted";
+    } catch {}
+    if (backgroundGranted) {
       try {
         const alreadyStarted = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME);
         if (!alreadyStarted) {
@@ -2054,7 +2058,7 @@ export default function App() {
         setMessage("Location permission is required to start and share the trip.");
         return;
       }
-      await Location.requestBackgroundPermissionsAsync();
+      try { await Location.requestBackgroundPermissionsAsync(); } catch {}
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const { data: tripId, error } = await supabase.rpc("driver_start_trip_with_location_consent", {
         p_load_id: loadId,
