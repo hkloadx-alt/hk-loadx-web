@@ -31,6 +31,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Prepare local HK LOADX brand asset
+        run: |
+          mkdir -p apps/mobile/assets
+          cp public/hk-loadx-final-logo.png apps/mobile/assets/hk-loadx-final-logo.png
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Generate Android project
