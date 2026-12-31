@@ -136,7 +136,7 @@ const PANEL = "#10233B";
 const LOGO_URI = "https://www.hkloadx.com/hk-loadx-final-logo.png";
 
 const roleCopy: Record<Role, { title: string; subtitle: string; features: string[] }> = {
-  company: { title: "Company Portal", subtitle: "Manage your transport requests and payments.", features: ["Request a Load", "Track Orders", "Insurance & Documents", "Payments & Receipts"] },
+  company: { title: "Shipper Portal", subtitle: "Manage your goods movement requests and payments.", features: ["Request a Load", "Track Orders", "Insurance & Documents", "Payments & Receipts"] },
   transporter: { title: "Transporter Portal", subtitle: "Manage your own fleet and assigned orders.", features: ["Assigned Orders", "My Drivers", "My Vehicles", "Payout History"] },
   driver: { title: "Driver Portal", subtitle: "View assigned trips and delivery tasks.", features: ["Assigned Loads", "Accept / Reject Trip", "Update Trip Status", "Upload Delivery Proof"] },
   admin: { title: "Admin Operations", subtitle: "Manage orders, verification and settlements.", features: ["Load Review & Assignment", "Company / Fleet Verification", "Insurance & POD Review", "Payments & Payouts"] },
@@ -3261,7 +3261,7 @@ export default function App() {
                 </View>
                 <TouchableOpacity activeOpacity={0.86} style={styles.roleCard} onPress={() => openWebsiteRegistration("/request-quote")}>
                   <View style={[styles.roleIconWrap, styles.companyIconWrap]}><Text style={styles.roleEmoji}>🏭</Text></View>
-                  <View style={styles.roleCopy}><Text style={styles.roleTitle}>Company</Text><Text style={styles.roleSubtitle}>I need to move goods</Text></View>
+                  <View style={styles.roleCopy}><Text style={styles.roleTitle}>Shipper</Text><Text style={styles.roleSubtitle}>I need to send goods</Text></View>
                   <Text style={styles.roleArrow}>›</Text>
                 </TouchableOpacity>
                 <TouchableOpacity activeOpacity={0.86} style={styles.roleCard} onPress={() => openWebsiteRegistration("/register/driver")}>
