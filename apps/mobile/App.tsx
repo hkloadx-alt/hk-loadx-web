@@ -249,6 +249,7 @@ export default function App() {
   const [message, setMessage] = useState("");
   const [driverProfile, setDriverProfile] = useState<DriverProfile | null>(null);
   const [driverTripSession, setDriverTripSession] = useState<DriverTripSession | null>(null);
+  const [driverTripSessionChecked, setDriverTripSessionChecked] = useState(false);
   const tripWatchRef = useRef<Location.LocationSubscription | null>(null);
   const [driverVehicles, setDriverVehicles] = useState<DriverVehicle[]>([]);
   const [driverKycDocs, setDriverKycDocs] = useState<DriverKycDocument[]>([]);
@@ -1640,6 +1641,7 @@ export default function App() {
 
   async function loadDriverLoads() {
     setLoadsLoading(true);
+    setDriverTripSessionChecked(false);
     const { data: profile, error: profileError } = await supabase.from("drivers")
       .select("id,licence_number,verification_status,account_status,transporter_id")
       .eq("user_id", session?.user.id ?? "")
@@ -1673,6 +1675,7 @@ export default function App() {
     setDriverVehicles((vehiclesResult.data ?? []) as DriverVehicle[]);
     setDriverKycDocs((kycResult.data ?? []) as DriverKycDocument[]);
     setDriverTripSession((current) => current?.id === tripSessionResult.data?.id ? current : (tripSessionResult.data as DriverTripSession | null));
+    setDriverTripSessionChecked(true);
     setLoadsLoading(false);
   }
 
@@ -2069,11 +2072,13 @@ export default function App() {
       setDriverVehicles([]);
       setDriverKycDocs([]);
       setDriverTripSession(null);
+      setDriverTripSessionChecked(false);
     }
   }, [role]);
 
   useEffect(() => {
-    if (role !== "driver" || !driverTripSession?.id) {
+    if (role !== "driver" || !driverProfile?.id || !driverTripSessionChecked) return;
+    if (!driverTripSession?.id) {
       void stopActiveTripTracking();
       return;
     }
@@ -2086,7 +2091,7 @@ export default function App() {
       cancelled = true;
       void stopActiveTripTracking();
     };
-  }, [role, driverTripSession?.id]);
+  }, [role, driverProfile?.id, driverTripSession?.id, driverTripSessionChecked]);
 
   useEffect(() => {
     if (role !== "driver" || !driverProfile?.id || !driverTripSession?.id) return;
