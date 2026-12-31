@@ -141,7 +141,7 @@ begin
     raise exception 'Load weight, truck type or vehicle capacity requires Admin review';
   end if;
 
-  if not p_manual_compatible_override
+  if not coalesce(p_manual_compatible_override, false)
      and (
        lower(trim(v_vehicle.vehicle_type)) <> lower(trim(v_load.truck_type))
        or v_vehicle.capacity_tonnes < v_required_weight
