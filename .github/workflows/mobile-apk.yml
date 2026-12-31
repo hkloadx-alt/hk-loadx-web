@@ -1,5 +1,9 @@
 name: HK LOADX Android APK Preview
 
+concurrency:
+  group: hk-loadx-android-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
