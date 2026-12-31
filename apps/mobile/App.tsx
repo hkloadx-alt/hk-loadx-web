@@ -16,6 +16,7 @@ import {
   View,
 } from "react-native";
 import type { Session } from "@supabase/supabase-js";
+import * as Location from "expo-location";
 import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 
 type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pending";
@@ -309,16 +310,51 @@ export default function App() {
   async function updateDriverLoad(loadId: string, action: "accept" | "reject") {
     setLoadActionId(loadId);
     setMessage("");
-    const { error } = await supabase.rpc("driver_update_load_status", {
-      p_load_id: loadId,
-      p_action: action,
-    });
-    if (error) setMessage(error.message || "Unable to update this trip.");
-    else {
-      setMessage(action === "accept" ? "Trip accepted successfully." : "Trip rejected and returned to Admin.");
-      await loadDriverLoads();
+    try {
+      const { error } = await supabase.rpc("driver_update_load_status", {
+        p_load_id: loadId,
+        p_action: action,
+      });
+      if (error) setMessage(error.message || "Unable to update this trip.");
+      else {
+        setMessage(action === "accept" ? "Trip accepted successfully. Start the trip when you are ready." : "Trip rejected and returned to Admin.");
+        await loadDriverLoads();
+      }
+    } catch {
+      setMessage("Unable to update this trip. Please try again.");
+    } finally {
+      setLoadActionId(null);
     }
-    setLoadActionId(null);
+  }
+
+  async function startDriverTrip(loadId: string) {
+    setLoadActionId(loadId);
+    setMessage("");
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== "granted") {
+        setMessage("Location permission is needed once to record the trip start. Enable location access and try again.");
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const { error } = await supabase.rpc("driver_start_trip_with_location", {
+        p_load_id: loadId,
+        p_latitude: position.coords.latitude,
+        p_longitude: position.coords.longitude,
+        p_accuracy_m: position.coords.accuracy ?? 1000,
+        p_heading_deg: position.coords.heading,
+        p_speed_mps: position.coords.speed,
+      });
+      if (error) setMessage(error.message || "Trip could not be started.");
+      else {
+        setMessage("Trip started. Your start location is shared with authorised HK LOADX operations and the relevant Company.");
+        await loadDriverLoads();
+      }
+    } catch {
+      setMessage("Could not get your current location. Check GPS and try again.");
+    } finally {
+      setLoadActionId(null);
+    }
   }
 
   useEffect(() => {
@@ -513,6 +549,14 @@ export default function App() {
                             <Text style={styles.rejectText}>Reject</Text>
                           </TouchableOpacity>
                         </View>
+                      ) : null}
+                      {load.status === "accepted" && load.driver_response === "accepted" ? (
+                        <TouchableOpacity style={[styles.acceptButton, { marginTop: 12 }]} disabled={loadActionId === load.id} onPress={() => startDriverTrip(load.id)}>
+                          <Text style={styles.acceptText}>{loadActionId === load.id ? "Getting GPS..." : "Start Trip with GPS"}</Text>
+                        </TouchableOpacity>
+                      ) : null}
+                      {load.status === "in_transit" ? (
+                        <Text style={styles.loadMeta}>Trip is in progress. Delivery proof submission will be available in the next app phase.</Text>
                       ) : null}
                     </View>
                   ))}
