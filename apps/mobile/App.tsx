@@ -41,11 +41,9 @@ TaskManager.defineTask(LOCATION_TASK_NAME, async ({ data, error }) => {
   if (locations.length === 0) return;
   const tripId = await AsyncStorage.getItem(ACTIVE_TRIP_STORAGE_KEY);
   if (!tripId) return;
-  const { data: trip, error: tripError } = await supabase.from("trip_sessions")
-    .select("id,status")
-    .eq("id", tripId)
-    .maybeSingle();
+  const { data: activeSessions, error: tripError } = await supabase.rpc("get_my_active_trip_session");
   if (tripError) return;
+  const trip = (activeSessions ?? []).find((item: { id: string; status: string }) => item.id === tripId);
   if (!trip || trip.status !== "active") {
     await AsyncStorage.removeItem(ACTIVE_TRIP_STORAGE_KEY);
     if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME)) {
@@ -1674,7 +1672,7 @@ export default function App() {
         .select("id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason")
         .eq("driver_id", profile.id)
         .order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
-      profile ? supabase.from("trip_sessions").select("id,load_id,status").eq("driver_id", profile.id).eq("status", "active").maybeSingle() : Promise.resolve({ data: null, error: null }),
+      profile ? supabase.rpc("get_my_active_trip_session") : Promise.resolve({ data: [], error: null }),
     ]);
     if (loadsResult.error) setMessage("Unable to load assigned trips. Pull to refresh or try again.");
     else setDriverLoads((loadsResult.data ?? []) as DriverLoad[]);
@@ -1686,7 +1684,8 @@ export default function App() {
     if (tripSessionResult.error) {
       setMessage("Active trip session could not be checked. GPS sharing will remain unchanged until refreshed.");
     } else {
-      setDriverTripSession((current) => current?.id === tripSessionResult.data?.id ? current : (tripSessionResult.data as DriverTripSession | null));
+      const activeTrip = (tripSessionResult.data ?? [])[0] as DriverTripSession | undefined;
+      setDriverTripSession((current) => current?.id === activeTrip?.id ? current : (activeTrip ?? null));
       setDriverTripSessionChecked(true);
     }
     setLoadsLoading(false);
@@ -2113,12 +2112,9 @@ export default function App() {
   useEffect(() => {
     if (role !== "driver" || !driverProfile?.id || !driverTripSession?.id) return;
     const timer = setInterval(async () => {
-      const { data, error } = await supabase.from("trip_sessions")
-        .select("id,load_id,status")
-        .eq("driver_id", driverProfile.id)
-        .eq("status", "active")
-        .maybeSingle();
-      if (!error) setDriverTripSession((current) => current?.id === data?.id ? current : (data as DriverTripSession | null));
+      const { data, error } = await supabase.rpc("get_my_active_trip_session");
+      const activeTrip = (data ?? [])[0] as DriverTripSession | undefined;
+      if (!error) setDriverTripSession((current) => current?.id === activeTrip?.id ? current : (activeTrip ?? null));
     }, 30000);
     return () => clearInterval(timer);
   }, [role, driverProfile?.id, driverTripSession?.id]);
