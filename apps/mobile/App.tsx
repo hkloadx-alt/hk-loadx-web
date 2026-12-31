@@ -145,63 +145,51 @@ const roleCopy: Record<Role, { title: string; subtitle: string; features: string
 };
 
 function BrandLaunchScreen() {
-  const logoScale = useRef(new Animated.Value(0.48)).current;
+  const logoScale = useRef(new Animated.Value(0.72)).current;
   const logoOpacity = useRef(new Animated.Value(0)).current;
-  const haloScale = useRef(new Animated.Value(0.72)).current;
-  const haloOpacity = useRef(new Animated.Value(0.12)).current;
   const orbit = useRef(new Animated.Value(0)).current;
-  const counterOrbit = useRef(new Animated.Value(0)).current;
+  const globeSpin = useRef(new Animated.Value(0)).current;
+  const longitude = useRef(new Animated.Value(0.12)).current;
+  const pulse = useRef(new Animated.Value(0.72)).current;
   const taglineOpacity = useRef(new Animated.Value(0)).current;
-  const taglineY = useRef(new Animated.Value(18)).current;
+  const truckOpacity = useRef(new Animated.Value(0)).current;
   const progress = useRef(new Animated.Value(0)).current;
-  const flashOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    const intro = Animated.sequence([
-      Animated.delay(120),
-      Animated.parallel([
-        Animated.spring(logoScale, { toValue: 1, friction: 4, tension: 52, useNativeDriver: true }),
-        Animated.timing(logoOpacity, { toValue: 1, duration: 850, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        Animated.sequence([
-          Animated.timing(flashOpacity, { toValue: 0.7, duration: 240, useNativeDriver: true }),
-          Animated.timing(flashOpacity, { toValue: 0, duration: 620, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        ]),
-      ]),
+    const intro = Animated.parallel([
+      Animated.spring(logoScale, { toValue: 1, friction: 5, tension: 48, useNativeDriver: true }),
+      Animated.timing(logoOpacity, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(taglineOpacity, { toValue: 1, duration: 900, delay: 500, useNativeDriver: true }),
+      Animated.timing(truckOpacity, { toValue: 1, duration: 700, delay: 650, useNativeDriver: true }),
     ]);
-    intro.start();
-    const halo = Animated.loop(Animated.sequence([
-      Animated.parallel([
-        Animated.timing(haloScale, { toValue: 1.18, duration: 1650, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(haloOpacity, { toValue: 0.36, duration: 1650, useNativeDriver: true }),
-      ]),
-      Animated.parallel([
-        Animated.timing(haloScale, { toValue: 0.88, duration: 1650, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(haloOpacity, { toValue: 0.1, duration: 1650, useNativeDriver: true }),
-      ]),
+    const spin = Animated.loop(Animated.timing(orbit, { toValue: 1, duration: 9000, easing: Easing.linear, useNativeDriver: true }));
+    const earth = Animated.loop(Animated.timing(globeSpin, { toValue: 1, duration: 14000, easing: Easing.linear, useNativeDriver: true }));
+    const longitudeLoop = Animated.loop(Animated.sequence([
+      Animated.timing(longitude, { toValue: 1, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(longitude, { toValue: 0.12, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
     ]));
-    const spin = Animated.loop(Animated.timing(orbit, { toValue: 1, duration: 6200, easing: Easing.linear, useNativeDriver: true }));
-    const reverseSpin = Animated.loop(Animated.timing(counterOrbit, { toValue: 1, duration: 8800, easing: Easing.linear, useNativeDriver: true }));
-    halo.start();
+    const pulseLoop = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1.12, duration: 1800, useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 0.72, duration: 1800, useNativeDriver: true }),
+    ]));
+    intro.start();
     spin.start();
-    reverseSpin.start();
-    Animated.sequence([
-      Animated.delay(560),
-      Animated.parallel([
-        Animated.timing(taglineOpacity, { toValue: 1, duration: 760, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        Animated.timing(taglineY, { toValue: 0, duration: 760, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      ]),
-    ]).start();
-    Animated.timing(progress, { toValue: 1, duration: 3000, easing: Easing.inOut(Easing.quad), useNativeDriver: false }).start();
+    earth.start();
+    longitudeLoop.start();
+    pulseLoop.start();
+    Animated.timing(progress, { toValue: 1, duration: 3200, easing: Easing.inOut(Easing.quad), useNativeDriver: false }).start();
     return () => {
       intro.stop();
-      halo.stop();
       spin.stop();
-      reverseSpin.stop();
+      earth.stop();
+      longitudeLoop.stop();
+      pulseLoop.stop();
     };
-  }, [counterOrbit, flashOpacity, haloOpacity, haloScale, logoOpacity, logoScale, orbit, progress, taglineOpacity, taglineY]);
+  }, [globeSpin, longitude, logoOpacity, logoScale, orbit, progress, pulse, taglineOpacity, truckOpacity]);
 
-  const rotation = orbit.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
-  const reverseRotation = counterOrbit.interpolate({ inputRange: [0, 1], outputRange: ["360deg", "0deg"] });
+  const orbitRotation = orbit.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+  const globeRotation = globeSpin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+  const longitudeWidth = longitude.interpolate({ inputRange: [0.12, 1], outputRange: ["12%", "92%"] });
   const progressWidth = progress.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
 
   return (
@@ -210,32 +198,42 @@ function BrandLaunchScreen() {
       <View style={styles.launchBackdrop}>
         <View style={styles.backdropRingOne} />
         <View style={styles.backdropRingTwo} />
+        <View style={styles.launchGridLine} />
+        <View style={styles.launchGridLineVertical} />
       </View>
       <View style={styles.launchCenter}>
-        <View style={styles.logoStage}>
-          <Animated.View style={[styles.halo, { opacity: haloOpacity, transform: [{ scale: haloScale }] }]} />
-          <Animated.View style={[styles.orbitOuter, { transform: [{ rotate: rotation }] }]}>
-            <View style={styles.orbitDot} />
-            <View style={styles.orbitDotFar} />
+        <View style={styles.earthStage}>
+          <Animated.View style={[styles.earthGlow, { transform: [{ scale: pulse }] }]} />
+          <Animated.View style={[styles.earthOrbit, { transform: [{ rotate: orbitRotation }] }]}>
+            <View style={styles.earthOrbitDot} />
+            <View style={styles.earthOrbitDotTwo} />
+            <Animated.View style={[styles.orbitTruck, { opacity: truckOpacity }]}>
+              <Text style={styles.orbitTruckText}>🚛</Text>
+            </Animated.View>
           </Animated.View>
-          <Animated.View style={[styles.orbitInner, { transform: [{ rotate: reverseRotation }] }]}>
-            <View style={styles.orbitDotSmall} />
-            <View style={styles.orbitDotSmallFar} />
-          </Animated.View>
-          <Animated.View style={[styles.logoPlate, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
-            <Image source={{ uri: LOGO_URI }} style={styles.launchLogo} resizeMode="contain" />
-          </Animated.View>
-          <Animated.View pointerEvents="none" style={[styles.logoFlash, { opacity: flashOpacity }]} />
-          <View style={styles.stageCornerTop} />
-          <View style={styles.stageCornerBottom} />
+          <View style={styles.earthSphere}>
+            <View style={styles.earthLandOne} />
+            <View style={styles.earthLandTwo} />
+            <View style={styles.earthLandThree} />
+            <View style={styles.earthEquator} />
+            <Animated.View style={[styles.earthLongitude, { width: longitudeWidth, transform: [{ rotate: globeRotation }] }]} />
+            <View style={styles.earthLatitudeOne} />
+            <View style={styles.earthLatitudeTwo} />
+            <View style={styles.earthShine} />
+          </View>
+          <View style={styles.earthHudTop}><Text style={styles.earthHudText}>INDIA • CONNECTED</Text></View>
+          <View style={styles.earthHudBottom}><View style={styles.hudLiveDot} /><Text style={styles.earthHudText}>NATIONAL LOGISTICS NETWORK</Text></View>
         </View>
-        <Animated.View style={{ opacity: taglineOpacity, transform: [{ translateY: taglineY }], alignItems: "center" }}>
+        <Animated.View style={[styles.logoPlate, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
+          <Image source={{ uri: LOGO_URI }} style={styles.launchLogo} resizeMode="contain" />
+        </Animated.View>
+        <Animated.View style={{ opacity: taglineOpacity, alignItems: "center", marginTop: 18 }}>
           <Text style={styles.launchBrand}>HK <Text style={styles.gold}>LOADX</Text></Text>
           <Text style={styles.launchTagline}>CONNECTING INDIA. DELIVERING TRUST.</Text>
           <View style={styles.launchProgressTrack}>
             <Animated.View style={[styles.launchProgressFill, { width: progressWidth }]} />
           </View>
-          <Text style={styles.launchStatus}>PREPARING YOUR SECURE EXPERIENCE</Text>
+          <Text style={styles.launchStatus}>POWERING INDIA'S MOVEMENT</Text>
         </Animated.View>
       </View>
       <Text style={styles.launchFooter}>A SMARTER WAY TO MOVE INDIA</Text>
@@ -3197,23 +3195,32 @@ export default function App() {
                 <Text style={styles.note}>Secure access based on your verified account. Admin access is private and is not available through public registration.</Text>
               </View>
             ) : authScreen === "signup" ? (
-              <View style={styles.panel}>
-                <Text style={styles.eyebrow}>WELCOME TO HK LOADX</Text>
-                <Text style={styles.heading}>Who are you?</Text>
-                <Text style={styles.muted}>Choose your role to continue to the right HK LOADX profile.</Text>
-                <TouchableOpacity style={styles.secondaryButton} onPress={() => openWebsiteRegistration("/request-quote")}>
-                  <Text style={styles.secondaryText}>COMPANY</Text>
+              <View style={styles.rolePanel}>
+                <View style={styles.roleHeadingBlock}>
+                  <Text style={styles.eyebrow}>YOUR JOURNEY STARTS HERE</Text>
+                  <Text style={styles.heading}>Who are you?</Text>
+                  <Text style={styles.muted}>Choose your profile. We'll take you to the right HK LOADX experience.</Text>
+                </View>
+                <TouchableOpacity activeOpacity={0.86} style={styles.roleCard} onPress={() => openWebsiteRegistration("/request-quote")}>
+                  <View style={[styles.roleIconWrap, styles.companyIconWrap]}><Text style={styles.roleEmoji}>🏭</Text></View>
+                  <View style={styles.roleCopy}><Text style={styles.roleTitle}>Company</Text><Text style={styles.roleSubtitle}>I need to move goods</Text></View>
+                  <Text style={styles.roleArrow}>›</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.secondaryButton} onPress={() => openWebsiteRegistration("/register/driver")}>
-                  <Text style={styles.secondaryText}>INDIVIDUAL DRIVER</Text>
+                <TouchableOpacity activeOpacity={0.86} style={styles.roleCard} onPress={() => openWebsiteRegistration("/register/driver")}>
+                  <View style={[styles.roleIconWrap, styles.driverIconWrap]}><Text style={styles.roleEmoji}>🚛</Text></View>
+                  <View style={styles.roleCopy}><Text style={styles.roleTitle}>Individual Driver</Text><Text style={styles.roleSubtitle}>I drive my own vehicle</Text></View>
+                  <Text style={styles.roleArrow}>›</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.secondaryButton} onPress={() => openWebsiteRegistration("/register/transporter")}>
-                  <Text style={styles.secondaryText}>TRANSPORTER</Text>
+                <TouchableOpacity activeOpacity={0.86} style={styles.roleCard} onPress={() => openWebsiteRegistration("/register/transporter")}>
+                  <View style={[styles.roleIconWrap, styles.transporterIconWrap]}><Text style={styles.roleEmoji}>🚚</Text></View>
+                  <View style={styles.roleCopy}><Text style={styles.roleTitle}>Transporter</Text><Text style={styles.roleSubtitle}>I manage a fleet and drivers</Text></View>
+                  <Text style={styles.roleArrow}>›</Text>
                 </TouchableOpacity>
-                <Text style={styles.note}>Already have an account? Sign in below. Transporter Drivers must use their secure invitation link. Admin and Executive access remains private.</Text>
-                <TouchableOpacity onPress={() => { setMessage(""); setAuthScreen("signin"); }} style={styles.secondaryButton}>
-                  <Text style={styles.secondaryText}>I ALREADY HAVE AN ACCOUNT — SIGN IN</Text>
+                <View style={styles.roleDivider}><View style={styles.roleDividerLine} /><Text style={styles.roleDividerText}>ALREADY REGISTERED?</Text><View style={styles.roleDividerLine} /></View>
+                <TouchableOpacity style={styles.roleSignIn} onPress={() => { setMessage(""); setAuthScreen("signin"); }}>
+                  <Text style={styles.roleSignInText}>SIGN IN TO YOUR ACCOUNT  →</Text>
                 </TouchableOpacity>
+                <Text style={styles.roleFootnote}>Secure, role-based access. Admin and Executive access is private. Transporter Drivers join by secure invitation only.</Text>
               </View>
             ) : (
               <View style={styles.panel}>
@@ -3247,6 +3254,30 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   safe: { flex: 1, backgroundColor: NAVY },
   launch: { flex: 1, backgroundColor: NAVY, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  launchGridLine: { position: "absolute", width: "140%", height: 1, backgroundColor: "#D4AF570C", transform: [{ rotate: "-28deg" }] },
+  launchGridLineVertical: { position: "absolute", width: 1, height: "140%", backgroundColor: "#D4AF5708", transform: [{ rotate: "28deg" }] },
+  earthStage: { width: 310, height: 300, alignItems: "center", justifyContent: "center", marginBottom: 6 },
+  earthGlow: { position: "absolute", width: 238, height: 238, borderRadius: 119, backgroundColor: "#1686B8", opacity: 0.2, shadowColor: "#24A8E0", shadowOpacity: 0.9, shadowRadius: 48, elevation: 18 },
+  earthSphere: { width: 188, height: 188, borderRadius: 94, overflow: "hidden", backgroundColor: "#0A4771", borderWidth: 1.5, borderColor: "#58BDEB", shadowColor: "#1A9BD0", shadowOpacity: 0.75, shadowRadius: 26, elevation: 15, alignItems: "center", justifyContent: "center" },
+  earthLandOne: { position: "absolute", width: 54, height: 75, borderRadius: 25, backgroundColor: "#4C997A", top: 25, left: 42, transform: [{ rotate: "-28deg" }] },
+  earthLandTwo: { position: "absolute", width: 40, height: 62, borderRadius: 20, backgroundColor: "#65A77C", top: 73, right: 36, transform: [{ rotate: "32deg" }] },
+  earthLandThree: { position: "absolute", width: 28, height: 44, borderRadius: 16, backgroundColor: "#398B70", bottom: 13, left: 77, transform: [{ rotate: "18deg" }] },
+  earthEquator: { position: "absolute", width: 190, height: 58, borderRadius: 95, borderWidth: 1, borderColor: "#A5E7FF55" },
+  earthLongitude: { position: "absolute", height: 178, borderRadius: 90, borderWidth: 1.5, borderColor: "#A5E7FF88" },
+  earthLatitudeOne: { position: "absolute", width: 176, height: 100, borderRadius: 90, borderWidth: 1, borderColor: "#A5E7FF40" },
+  earthLatitudeTwo: { position: "absolute", width: 176, height: 145, borderRadius: 90, borderWidth: 1, borderColor: "#A5E7FF30" },
+  earthShine: { position: "absolute", top: 7, left: 18, width: 78, height: 160, borderRadius: 80, backgroundColor: "#FFFFFF0C", transform: [{ rotate: "18deg" }] },
+  earthOrbit: { position: "absolute", width: 278, height: 278, borderRadius: 139, borderWidth: 1.2, borderColor: "#D4AF5770", borderStyle: "dashed", alignItems: "center", justifyContent: "flex-start" },
+  earthOrbitDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: GOLD, marginTop: -4, shadowColor: GOLD, shadowOpacity: 1, shadowRadius: 9, elevation: 8 },
+  earthOrbitDotTwo: { position: "absolute", width: 5, height: 5, borderRadius: 3, backgroundColor: "#FFFFFF", right: 30, bottom: 34 },
+  orbitTruck: { position: "absolute", top: 22, right: 12, backgroundColor: "#142A40", borderWidth: 1, borderColor: GOLD, borderRadius: 14, paddingHorizontal: 7, paddingVertical: 4 },
+  orbitTruckText: { fontSize: 21 },
+  earthHudTop: { position: "absolute", top: 6, left: 12, borderWidth: 1, borderColor: "#D4AF5740", backgroundColor: "#071426CC", borderRadius: 5, paddingHorizontal: 8, paddingVertical: 5 },
+  earthHudBottom: { position: "absolute", bottom: 5, right: 8, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: "#D4AF5740", backgroundColor: "#071426CC", borderRadius: 5, paddingHorizontal: 8, paddingVertical: 5 },
+  earthHudText: { color: "#D6E5F0", fontSize: 7, fontWeight: "800", letterSpacing: 1.1 },
+  hudLiveDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: "#5BE0A0" },
+  logoPlate: { width: 92, height: 92, borderRadius: 46, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", padding: 9, borderWidth: 1.5, borderColor: GOLD, shadowColor: GOLD, shadowOpacity: 0.35, shadowRadius: 16, elevation: 12 },
+
   launchBackdrop: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   backdropRingOne: { position: "absolute", width: 390, height: 390, borderRadius: 195, borderWidth: 1, borderColor: "#D4AF5710" },
   backdropRingTwo: { position: "absolute", width: 330, height: 330, borderRadius: 165, borderWidth: 1, borderColor: "#D4AF5718" },
@@ -3275,6 +3306,24 @@ const styles = StyleSheet.create({
   brandLogo: { width: 180, height: 92 },
   gold: { color: GOLD },
   tagline: { color: "#B6C0CD", fontSize: 10, letterSpacing: 2, marginTop: 7 },
+  rolePanel: { backgroundColor: "#0D2035", borderWidth: 1, borderColor: "#D4AF5745", borderRadius: 26, padding: 18, shadowColor: "#000000", shadowOpacity: 0.28, shadowRadius: 22, elevation: 12 },
+  roleHeadingBlock: { marginBottom: 8 },
+  roleCard: { minHeight: 78, flexDirection: "row", alignItems: "center", backgroundColor: "#142B43", borderWidth: 1, borderColor: "#D4AF5738", borderRadius: 17, paddingHorizontal: 13, paddingVertical: 12, marginTop: 11 },
+  roleIconWrap: { width: 52, height: 52, borderRadius: 15, alignItems: "center", justifyContent: "center", borderWidth: 1 },
+  companyIconWrap: { backgroundColor: "#D4AF571A", borderColor: "#D4AF5760" },
+  driverIconWrap: { backgroundColor: "#299FD51A", borderColor: "#299FD560" },
+  transporterIconWrap: { backgroundColor: "#59B88A1A", borderColor: "#59B88A60" },
+  roleEmoji: { fontSize: 27 },
+  roleCopy: { flex: 1, marginLeft: 13 },
+  roleTitle: { color: "#FFFFFF", fontSize: 15, fontWeight: "900" },
+  roleSubtitle: { color: "#AAB9C9", fontSize: 11, marginTop: 5 },
+  roleArrow: { color: GOLD, fontSize: 30, fontWeight: "300", marginLeft: 8 },
+  roleDivider: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 22 },
+  roleDividerLine: { flex: 1, height: 1, backgroundColor: "#FFFFFF20" },
+  roleDividerText: { color: "#8496AA", fontSize: 9, fontWeight: "800", letterSpacing: 1.3 },
+  roleSignIn: { alignItems: "center", backgroundColor: "#D4AF5715", borderWidth: 1, borderColor: "#D4AF5760", borderRadius: 12, paddingVertical: 14, marginTop: 14 },
+  roleSignInText: { color: GOLD, fontSize: 12, fontWeight: "900", letterSpacing: 0.8 },
+  roleFootnote: { color: "#8091A5", fontSize: 10, lineHeight: 15, textAlign: "center", marginTop: 15 },
   panel: { backgroundColor: PANEL, borderWidth: 1, borderColor: "#D4AF5740", borderRadius: 22, padding: 22 },
   eyebrow: { color: GOLD, fontSize: 11, fontWeight: "800", letterSpacing: 2, marginBottom: 10 },
   heading: { color: "#FFFFFF", fontSize: 25, fontWeight: "800", marginBottom: 8 },
