@@ -3,14 +3,14 @@ import Link from "next/link";
 import GuestQuoteForm from "./GuestQuoteForm";
 
 export const metadata: Metadata = {
-  title: "Start Your Transport Request | HK LOADX",
+  title: "Quick Load Connect | HK LOADX",
   description:
-    "Start your transport request with HK LOADX. Share your pickup, destination and vehicle requirements and let our team coordinate the right transport solution.",
+    "Request a transport quote with one short form. Share your route and essential load details with HK LOADX.",
   alternates: { canonical: "https://www.hkloadx.com/request-quote" },
   openGraph: {
-    title: "Start Your Transport Request | HK LOADX",
+    title: "Quick Load Connect | HK LOADX",
     description:
-      "Connect your shipment with HK LOADX. Share your transport requirements for coordinated goods movement across India.",
+      "Request a transport quote with one short form. Share your route and essential load details with HK LOADX.",
     url: "https://www.hkloadx.com/request-quote",
     siteName: "HK LOADX",
     type: "website",
@@ -26,9 +26,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Start Your Transport Request | HK LOADX",
+    title: "Quick Load Connect | HK LOADX",
     description:
-      "Connect your shipment with HK LOADX. Share your transport requirements for coordinated goods movement across India.",
+      "Request a transport quote with one short form. Share your route and essential load details with HK LOADX.",
     images: ["/hk-loadx-banner.webp"],
   },
 };
@@ -42,9 +42,9 @@ export default function RequestQuotePage() {
         </Link>
         <header className="mb-8 mt-6">
           <p className="text-xs font-bold tracking-[.25em] text-amber-300">HK LOADX LOAD CONNECT</p>
-          <h1 className="mt-3 text-3xl font-black sm:text-4xl">Start Your Transport Request</h1>
+          <h1 className="mt-3 text-3xl font-black sm:text-4xl">Quick Load Connect</h1>
           <p className="mt-3 max-w-2xl leading-7 text-slate-300">
-            Share your business and shipment details. HK LOADX will review your requirement and coordinate the right transport solution.
+            Enter only your route, goods and contact details. Weight, vehicle and pickup date are optional. HK LOADX will review your request and share a quote.
           </p>
         </header>
         <GuestQuoteForm />
