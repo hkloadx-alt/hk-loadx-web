@@ -35,64 +35,97 @@ const roleCopy: Record<Role, { title: string; subtitle: string; features: string
 };
 
 function BrandLaunchScreen() {
-  const logoScale = useRef(new Animated.Value(0.62)).current;
+  const logoScale = useRef(new Animated.Value(0.48)).current;
   const logoOpacity = useRef(new Animated.Value(0)).current;
   const haloScale = useRef(new Animated.Value(0.72)).current;
-  const haloOpacity = useRef(new Animated.Value(0.15)).current;
+  const haloOpacity = useRef(new Animated.Value(0.12)).current;
   const orbit = useRef(new Animated.Value(0)).current;
+  const counterOrbit = useRef(new Animated.Value(0)).current;
   const taglineOpacity = useRef(new Animated.Value(0)).current;
-  const taglineY = useRef(new Animated.Value(12)).current;
+  const taglineY = useRef(new Animated.Value(18)).current;
+  const progress = useRef(new Animated.Value(0)).current;
+  const flashOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.sequence([
-        Animated.delay(160),
-        Animated.spring(logoScale, { toValue: 1, friction: 5, tension: 58, useNativeDriver: true }),
+    const intro = Animated.sequence([
+      Animated.delay(120),
+      Animated.parallel([
+        Animated.spring(logoScale, { toValue: 1, friction: 4, tension: 52, useNativeDriver: true }),
+        Animated.timing(logoOpacity, { toValue: 1, duration: 850, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        Animated.sequence([
+          Animated.timing(flashOpacity, { toValue: 0.7, duration: 240, useNativeDriver: true }),
+          Animated.timing(flashOpacity, { toValue: 0, duration: 620, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        ]),
       ]),
-      Animated.timing(logoOpacity, { toValue: 1, duration: 780, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.loop(Animated.sequence([
-        Animated.parallel([
-          Animated.timing(haloScale, { toValue: 1.2, duration: 1500, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-          Animated.timing(haloOpacity, { toValue: 0.42, duration: 1500, useNativeDriver: true }),
-        ]),
-        Animated.parallel([
-          Animated.timing(haloScale, { toValue: 0.86, duration: 1500, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-          Animated.timing(haloOpacity, { toValue: 0.12, duration: 1500, useNativeDriver: true }),
-        ]),
-      ])),
-      Animated.loop(Animated.timing(orbit, { toValue: 1, duration: 5200, easing: Easing.linear, useNativeDriver: true })),
-      Animated.sequence([
-        Animated.delay(650),
-        Animated.parallel([
-          Animated.timing(taglineOpacity, { toValue: 1, duration: 700, useNativeDriver: true }),
-          Animated.timing(taglineY, { toValue: 0, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        ]),
+    ]);
+    intro.start();
+    const halo = Animated.loop(Animated.sequence([
+      Animated.parallel([
+        Animated.timing(haloScale, { toValue: 1.18, duration: 1650, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(haloOpacity, { toValue: 0.36, duration: 1650, useNativeDriver: true }),
+      ]),
+      Animated.parallel([
+        Animated.timing(haloScale, { toValue: 0.88, duration: 1650, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(haloOpacity, { toValue: 0.1, duration: 1650, useNativeDriver: true }),
+      ]),
+    ]));
+    const spin = Animated.loop(Animated.timing(orbit, { toValue: 1, duration: 6200, easing: Easing.linear, useNativeDriver: true }));
+    const reverseSpin = Animated.loop(Animated.timing(counterOrbit, { toValue: 1, duration: 8800, easing: Easing.linear, useNativeDriver: true }));
+    halo.start();
+    spin.start();
+    reverseSpin.start();
+    Animated.sequence([
+      Animated.delay(560),
+      Animated.parallel([
+        Animated.timing(taglineOpacity, { toValue: 1, duration: 760, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(taglineY, { toValue: 0, duration: 760, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
       ]),
     ]).start();
-  }, [haloOpacity, haloScale, logoOpacity, logoScale, orbit, taglineOpacity, taglineY]);
+    Animated.timing(progress, { toValue: 1, duration: 3000, easing: Easing.inOut(Easing.quad), useNativeDriver: false }).start();
+    return () => {
+      intro.stop();
+      halo.stop();
+      spin.stop();
+      reverseSpin.stop();
+    };
+  }, [counterOrbit, flashOpacity, haloOpacity, haloScale, logoOpacity, logoScale, orbit, progress, taglineOpacity, taglineY]);
 
   const rotation = orbit.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+  const reverseRotation = counterOrbit.interpolate({ inputRange: [0, 1], outputRange: ["360deg", "0deg"] });
+  const progressWidth = progress.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
 
   return (
     <SafeAreaView style={styles.launch}>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle="light-content" backgroundColor={NAVY} />
+      <View style={styles.launchBackdrop}>
+        <View style={styles.backdropRingOne} />
+        <View style={styles.backdropRingTwo} />
+      </View>
       <View style={styles.launchCenter}>
         <View style={styles.logoStage}>
           <Animated.View style={[styles.halo, { opacity: haloOpacity, transform: [{ scale: haloScale }] }]} />
           <Animated.View style={[styles.orbitOuter, { transform: [{ rotate: rotation }] }]}>
             <View style={styles.orbitDot} />
+            <View style={styles.orbitDotFar} />
           </Animated.View>
-          <Animated.View style={[styles.orbitInner, { transform: [{ rotate: rotation }] }]}>
+          <Animated.View style={[styles.orbitInner, { transform: [{ rotate: reverseRotation }] }]}>
             <View style={styles.orbitDotSmall} />
+            <View style={styles.orbitDotSmallFar} />
           </Animated.View>
           <Animated.View style={[styles.logoPlate, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
             <Image source={{ uri: LOGO_URI }} style={styles.launchLogo} resizeMode="contain" />
           </Animated.View>
+          <Animated.View pointerEvents="none" style={[styles.logoFlash, { opacity: flashOpacity }]} />
+          <View style={styles.stageCornerTop} />
+          <View style={styles.stageCornerBottom} />
         </View>
         <Animated.View style={{ opacity: taglineOpacity, transform: [{ translateY: taglineY }], alignItems: "center" }}>
           <Text style={styles.launchBrand}>HK <Text style={styles.gold}>LOADX</Text></Text>
           <Text style={styles.launchTagline}>CONNECTING INDIA. DELIVERING TRUST.</Text>
-          <View style={styles.launchProgressTrack}><View style={styles.launchProgressFill} /></View>
+          <View style={styles.launchProgressTrack}>
+            <Animated.View style={[styles.launchProgressFill, { width: progressWidth }]} />
+          </View>
+          <Text style={styles.launchStatus}>PREPARING YOUR SECURE EXPERIENCE</Text>
         </Animated.View>
       </View>
       <Text style={styles.launchFooter}>A SMARTER WAY TO MOVE INDIA</Text>
@@ -216,20 +249,29 @@ export default function App() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   safe: { flex: 1, backgroundColor: NAVY },
-  launch: { flex: 1, backgroundColor: NAVY, alignItems: "center", justifyContent: "center" },
+  launch: { flex: 1, backgroundColor: NAVY, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  launchBackdrop: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
+  backdropRingOne: { position: "absolute", width: 390, height: 390, borderRadius: 195, borderWidth: 1, borderColor: "#D4AF5710" },
+  backdropRingTwo: { position: "absolute", width: 330, height: 330, borderRadius: 165, borderWidth: 1, borderColor: "#D4AF5718" },
   launchCenter: { flex: 1, width: "100%", alignItems: "center", justifyContent: "center" },
-  logoStage: { width: 280, height: 280, alignItems: "center", justifyContent: "center", marginBottom: 24 },
+  logoStage: { width: 300, height: 300, alignItems: "center", justifyContent: "center", marginBottom: 18 },
   halo: { position: "absolute", width: 190, height: 190, borderRadius: 100, backgroundColor: "#D4AF57", shadowColor: GOLD, shadowOpacity: 0.9, shadowRadius: 42, elevation: 18 },
-  orbitOuter: { position: "absolute", width: 254, height: 254, borderRadius: 127, borderWidth: 1.5, borderColor: "#D4AF5770", borderStyle: "dashed", alignItems: "center" },
-  orbitInner: { position: "absolute", width: 218, height: 218, borderRadius: 109, borderWidth: 1, borderColor: "#D4AF5738", alignItems: "center" },
+  orbitOuter: { position: "absolute", width: 270, height: 270, borderRadius: 135, borderWidth: 1.5, borderColor: "#D4AF5770", borderStyle: "dashed", alignItems: "center" },
+  orbitInner: { position: "absolute", width: 232, height: 232, borderRadius: 116, borderWidth: 1, borderColor: "#D4AF5738", alignItems: "center" },
   orbitDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: GOLD, marginTop: -5, shadowColor: GOLD, shadowOpacity: 1, shadowRadius: 8, elevation: 8 },
+  orbitDotFar: { position: "absolute", width: 5, height: 5, borderRadius: 3, backgroundColor: "#FFFFFF", bottom: 18, right: 28 },
   orbitDotSmall: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#FFFFFF", marginTop: -3 },
+  orbitDotSmallFar: { position: "absolute", width: 4, height: 4, borderRadius: 2, backgroundColor: GOLD, bottom: 26, left: 24 },
   logoPlate: { width: 184, height: 184, borderRadius: 92, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", padding: 16, borderWidth: 2, borderColor: GOLD, shadowColor: GOLD, shadowOpacity: 0.45, shadowRadius: 24, elevation: 16 },
   launchLogo: { width: "100%", height: "100%" },
+  logoFlash: { position: "absolute", width: 198, height: 198, borderRadius: 99, borderWidth: 3, borderColor: "#FFFFFF", shadowColor: GOLD, shadowOpacity: 1, shadowRadius: 20 },
+  stageCornerTop: { position: "absolute", top: 10, left: 34, width: 18, height: 18, borderTopWidth: 1, borderLeftWidth: 1, borderColor: "#D4AF5780" },
+  stageCornerBottom: { position: "absolute", bottom: 10, right: 34, width: 18, height: 18, borderBottomWidth: 1, borderRightWidth: 1, borderColor: "#D4AF5780" },
   launchBrand: { color: "#FFFFFF", fontSize: 30, fontWeight: "900", letterSpacing: 2 },
   launchTagline: { color: "#C7D0DC", fontSize: 10, letterSpacing: 2, marginTop: 8 },
   launchProgressTrack: { width: 116, height: 2, backgroundColor: "#FFFFFF22", borderRadius: 2, overflow: "hidden", marginTop: 22 },
-  launchProgressFill: { width: "65%", height: 2, backgroundColor: GOLD, borderRadius: 2, alignSelf: "center" },
+  launchProgressFill: { height: 2, backgroundColor: GOLD, borderRadius: 2 },
+  launchStatus: { color: "#6F8299", fontSize: 8, letterSpacing: 1.5, marginTop: 12 },
   launchFooter: { position: "absolute", bottom: 28, color: "#6F8299", fontSize: 9, letterSpacing: 2 },
   content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 22, paddingVertical: 30 },
   brand: { alignItems: "center", marginBottom: 28 },
