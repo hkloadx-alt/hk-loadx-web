@@ -19,7 +19,7 @@ begin
     raise exception 'Permission denied';
   end if;
 
-  if new_status not in ('pending', 'verified', 'rejected') then
+  if new_status not in ('pending', 'approved', 'rejected') then
     raise exception 'Invalid verification status';
   end if;
 
