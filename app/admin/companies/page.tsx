@@ -58,7 +58,7 @@ export default async function CompaniesPage() {
 
         {companiesError ? (
           <div className="rounded-lg border border-red-500 bg-red-950 p-4 text-red-300">
-            Companies load failed: {companiesError.message}
+            Shippers could not be loaded: {companiesError.message}
           </div>
         ) : (
           <>
