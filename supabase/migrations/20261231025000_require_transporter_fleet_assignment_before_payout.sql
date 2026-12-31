@@ -17,6 +17,7 @@ DECLARE
   v_user_id uuid;
   v_load public.loads%ROWTYPE;
   v_driver_id uuid;
+  v_assigned_driver_id uuid;
   v_company_paid numeric;
   v_company_advance_required numeric;
   v_total_outgoing numeric;
@@ -123,7 +124,7 @@ BEGIN
       RAISE EXCEPTION 'The assigned Transporter must remain approved and active before payout.';
     END IF;
 
-    SELECT d.id INTO v_driver_id
+    SELECT d.id INTO v_assigned_driver_id
     FROM public.drivers d
     JOIN public.transporter_driver_links tdl
       ON tdl.driver_id = d.id
@@ -134,7 +135,7 @@ BEGIN
       AND d.verification_status = 'approved'
       AND d.account_status = 'active';
 
-    IF v_driver_id IS NULL THEN
+    IF v_assigned_driver_id IS NULL THEN
       RAISE EXCEPTION 'Assigned Driver must be approved, active, and linked to the assigned Transporter.';
     END IF;
 
@@ -144,7 +145,7 @@ BEGIN
       WHERE tv.id = v_load.assigned_transporter_vehicle_id
         AND tv.transporter_id = v_load.assigned_transporter_id
         AND tv.verification_status = 'approved'
-        AND tv.assigned_driver_id = v_driver_id
+        AND tv.assigned_driver_id = v_assigned_driver_id
     ) THEN
       RAISE EXCEPTION 'Assigned vehicle must be approved, belong to the assigned Transporter, and match its selected Driver.';
     END IF;
