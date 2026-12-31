@@ -1084,7 +1084,7 @@ export default function App() {
   async function uploadDriverKycDocument(documentType: string, vehicleId: string | null = null) {
     if (!driverProfile || !session?.user.id) return;
     const vehicleDocument = documentType.startsWith("vehicle_");
-    if (vehicleDocument && documentType !== "vehicle_rc" &&
+    if (((vehicleDocument && documentType !== "vehicle_rc") || documentType === "driver_license") &&
         !/^\d{4}-\d{2}-\d{2}$/.test(driverKycExpiry)) {
       setMessage("Enter the document expiry date in YYYY-MM-DD format first.");
       return;
@@ -1119,7 +1119,7 @@ export default function App() {
         storage_path: path,
         document_number: null,
         issued_on: null,
-        expires_on: vehicleDocument && documentType !== "vehicle_rc" ? driverKycExpiry : null,
+        expires_on: ((vehicleDocument && documentType !== "vehicle_rc") || documentType === "driver_license") ? driverKycExpiry : null,
         verification_status: "pending",
         rejection_reason: null,
         reviewed_by: null,
@@ -1890,11 +1890,104 @@ export default function App() {
               ) : role === "driver" ? (
                 <View style={styles.driverSection}>
                   <View style={styles.sectionHeadingRow}>
-                    <Text style={styles.sectionHeading}>My Assigned Trips</Text>
+                    <Text style={styles.sectionHeading}>My Driver Workspace</Text>
                     <TouchableOpacity onPress={loadDriverLoads} disabled={loadsLoading}>
                       <Text style={styles.refreshText}>{loadsLoading ? "Loading..." : "Refresh"}</Text>
                     </TouchableOpacity>
                   </View>
+                  {driverProfile ? (
+                    <View style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>Driver Verification: {driverProfile.verification_status.toUpperCase()}</Text>
+                      <Text style={styles.loadMeta}>Account: {driverProfile.account_status.toUpperCase()} • Licence: {driverProfile.licence_number || "Not on profile"}</Text>
+                    </View>
+                  ) : null}
+                  <Text style={styles.sectionHeading}>My KYC Documents</Text>
+                  <Text style={styles.loadMeta}>Upload clear, valid documents. Private files are visible only to you and authorised HK LOADX Admins.</Text>
+                  <Text style={styles.label}>DRIVING LICENCE EXPIRY (YYYY-MM-DD)</Text>
+                  <TextInput style={styles.input} value={driverKycExpiry} onChangeText={setDriverKycExpiry} placeholder="2028-12-31" placeholderTextColor="#8290A3" />
+                  {([
+                    ["driver_license", "Driving Licence"],
+                    ["driver_identity", "Identity Proof"],
+                    ["driver_address", "Address Proof"],
+                  ] as const).map(([kind, label]) => {
+                    const latest = driverKycDocs.find((doc) => doc.vehicle_id === null && doc.document_type === kind);
+                    return (
+                      <View key={kind} style={styles.kycRow}>
+                        <View style={styles.kycCopy}>
+                          <Text style={styles.kycTitle}>{label}</Text>
+                          <Text style={styles.loadMeta}>{latest?.verification_status.toUpperCase() || "NOT SUBMITTED"}</Text>
+                          {latest?.rejection_reason ? <Text style={styles.kycRejected}>Reason: {latest.rejection_reason}</Text> : null}
+                          {!latest || latest.verification_status === "rejected" ? (
+                            <TouchableOpacity style={styles.secondaryButton} onPress={() => uploadDriverKycDocument(kind)} disabled={driverKycUploading === kind + ":driver"}>
+                              <Text style={styles.secondaryText}>{driverKycUploading === kind + ":driver" ? "Uploading..." : latest ? "Re-upload" : "Upload Document"}</Text>
+                            </TouchableOpacity>
+                          ) : null}
+                        </View>
+                        <View style={[styles.kycStatus, latest?.verification_status === "approved" ? styles.kycApproved : latest?.verification_status === "rejected" ? styles.kycRejectedPill : styles.kycPending]}>
+                          <Text style={styles.kycStatusText}>{latest?.verification_status === "approved" ? "Verified" : latest?.verification_status === "rejected" ? "Re-upload" : latest ? "In review" : "Required"}</Text>
+                        </View>
+                      </View>
+                    );
+                  })}
+                  {driverProfile && !driverProfile.transporter_id ? (
+                    <>
+                      <View style={styles.loadCard}>
+                        <Text style={styles.sectionHeading}>Register My Vehicle</Text>
+                        <Text style={styles.label}>VEHICLE TYPE</Text>
+                        <TextInput style={styles.input} value={driverVehicleType} onChangeText={setDriverVehicleType} placeholder="e.g. 17 ft pickup" placeholderTextColor="#8290A3" />
+                        <Text style={styles.label}>REGISTRATION NUMBER</Text>
+                        <TextInput style={styles.input} value={driverVehicleRegistration} onChangeText={setDriverVehicleRegistration} placeholder="MH12AB1234" placeholderTextColor="#8290A3" autoCapitalize="characters" />
+                        <Text style={styles.label}>CAPACITY (TONNES)</Text>
+                        <TextInput style={styles.input} value={driverVehicleCapacity} onChangeText={setDriverVehicleCapacity} placeholder="e.g. 5" placeholderTextColor="#8290A3" keyboardType="decimal-pad" />
+                        <TouchableOpacity style={styles.secondaryButton} onPress={() => pickDriverVehicleFile("rc")} disabled={driverVehicleSubmitting}>
+                          <Text style={styles.secondaryText}>{driverVehicleRc ? driverVehicleRc.name : "Choose RC Document (PDF / JPG / PNG)"}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={styles.secondaryButton} onPress={() => pickDriverVehicleFile("photo")} disabled={driverVehicleSubmitting}>
+                          <Text style={styles.secondaryText}>{driverVehiclePhoto ? driverVehiclePhoto.name : "Choose Vehicle Photo (JPG / PNG / WEBP)"}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={[styles.primaryButton, driverVehicleSubmitting && styles.disabled]} onPress={submitDriverVehicle} disabled={driverVehicleSubmitting}>
+                          {driverVehicleSubmitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SUBMIT VEHICLE FOR VERIFICATION</Text>}
+                        </TouchableOpacity>
+                      </View>
+                      <Text style={styles.sectionHeading}>My Vehicles ({driverVehicles.length})</Text>
+                      <Text style={styles.label}>INSURANCE / PERMIT / FITNESS EXPIRY (YYYY-MM-DD)</Text>
+                      <TextInput style={styles.input} value={driverKycExpiry} onChangeText={setDriverKycExpiry} placeholder="2027-12-31" placeholderTextColor="#8290A3" />
+                      {driverVehicles.length === 0 ? <Text style={styles.emptyState}>No personal vehicles registered yet.</Text> : driverVehicles.map((vehicle) => (
+                        <View key={vehicle.id} style={styles.loadCard}>
+                          <Text style={styles.loadRoute}>{vehicle.registration_number}</Text>
+                          <Text style={styles.loadMeta}>{vehicle.vehicle_type} • {vehicle.capacity_tonnes ?? "—"} tonnes • {vehicle.verification_status.toUpperCase()}</Text>
+                          {([
+                            ["vehicle_rc", "RC"],
+                            ["vehicle_insurance", "Insurance"],
+                            ["vehicle_permit", "Permit"],
+                            ["vehicle_fitness", "Fitness Certificate"],
+                          ] as const).map(([kind, label]) => {
+                            const latest = driverKycDocs.find((doc) => doc.vehicle_id === vehicle.id && doc.document_type === kind);
+                            const expired = !!latest?.expires_on && new Date(latest.expires_on) < new Date();
+                            return (
+                              <View key={kind} style={styles.kycRow}>
+                                <View style={styles.kycCopy}>
+                                  <Text style={styles.kycTitle}>{label}</Text>
+                                  <Text style={styles.loadMeta}>{latest?.expires_on ? "Valid until " + latest.expires_on : latest ? latest.verification_status.toUpperCase() : kind === "vehicle_rc" && vehicle.rc_document_path ? "Uploaded with registration" : "Not submitted"}</Text>
+                                  {kind !== "vehicle_rc" && (!latest || latest.verification_status === "rejected" || expired) ? (
+                                    <TouchableOpacity style={styles.secondaryButton} onPress={() => uploadDriverKycDocument(kind, vehicle.id)} disabled={driverKycUploading === kind + ":" + vehicle.id}>
+                                      <Text style={styles.secondaryText}>{driverKycUploading === kind + ":" + vehicle.id ? "Uploading..." : latest ? "Re-upload" : "Upload Document"}</Text>
+                                    </TouchableOpacity>
+                                  ) : null}
+                                </View>
+                                <View style={[styles.kycStatus, latest?.verification_status === "approved" && !expired ? styles.kycApproved : expired || latest?.verification_status === "rejected" ? styles.kycRejectedPill : styles.kycPending]}>
+                                  <Text style={styles.kycStatusText}>{expired ? "Expired" : latest?.verification_status === "approved" ? "Verified" : latest?.verification_status === "rejected" ? "Re-upload" : latest ? "In review" : kind === "vehicle_rc" && vehicle.rc_document_path ? "Submitted" : "Required"}</Text>
+                                </View>
+                              </View>
+                            );
+                          })}
+                        </View>
+                      ))}
+                    </>
+                  ) : driverProfile?.transporter_id ? (
+                    <Text style={styles.emptyState}>Your Driver account belongs to a Transporter fleet. Vehicle registration and vehicle documents are managed by your Transporter.</Text>
+                  ) : null}
+                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>My Assigned Trips</Text>
                   {loadsLoading && driverLoads.length === 0 ? (
                     <ActivityIndicator color={GOLD} style={{ marginVertical: 22 }} />
                   ) : driverLoads.length === 0 ? (
