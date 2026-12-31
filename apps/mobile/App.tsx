@@ -96,7 +96,7 @@ function BrandLaunchScreen() {
 
   return (
     <SafeAreaView style={styles.launch}>
-      <StatusBar barStyle="light-content" backgroundColor={NAVY} />
+      <StatusBar barStyle="light-content" />
       <View style={styles.launchBackdrop}>
         <View style={styles.backdropRingOne} />
         <View style={styles.backdropRingTwo} />
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   safe: { flex: 1, backgroundColor: NAVY },
   launch: { flex: 1, backgroundColor: NAVY, alignItems: "center", justifyContent: "center", overflow: "hidden" },
-  launchBackdrop: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
+  launchBackdrop: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   backdropRingOne: { position: "absolute", width: 390, height: 390, borderRadius: 195, borderWidth: 1, borderColor: "#D4AF5710" },
   backdropRingTwo: { position: "absolute", width: 330, height: 330, borderRadius: 165, borderWidth: 1, borderColor: "#D4AF5718" },
   launchCenter: { flex: 1, width: "100%", alignItems: "center", justifyContent: "center" },
