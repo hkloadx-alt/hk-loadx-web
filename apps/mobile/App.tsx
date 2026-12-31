@@ -367,6 +367,7 @@ export default function App() {
                     </View>
                   ) : null}
                   {transporterProfile && (transporterProfile.verification_status !== "approved" || transporterProfile.account_status !== "active") ? (
+                    <>
                     <Text style={styles.emptyState}>Your Transporter account is awaiting Admin approval and activation. Complete and keep your business KYC documents ready below. Fleet and orders will appear after approval.</Text>
                     <Text style={[styles.sectionHeading, { marginTop: 14 }]}>Business KYC Checklist</Text>
                     {([
@@ -390,10 +391,9 @@ export default function App() {
                         </View>
                       );
                     })}
+                    </>
                   ) : null}
                   {transporterProfile?.verification_status === "approved" && transporterProfile.account_status === "active" ? (
-                    <>
-                  {transporterProfile?.verification_status === "approved" && transporterProfile?.account_status === "active" ? (
                     <>
                       <Text style={styles.sectionHeading}>KYC & Document Centre</Text>
                       <Text style={styles.emptyState}>Track business and fleet document verification. Documents are private and visible only to your account and authorised HK LOADX Admins.</Text>
@@ -444,8 +444,6 @@ export default function App() {
                           })}
                         </View>
                       ))}
-                    </>
-                  ) : null}
                       <Text style={styles.sectionHeading}>My Drivers ({fleetDrivers.length})</Text>
                       {fleetDrivers.length === 0 ? <Text style={styles.emptyState}>No Drivers are linked to your fleet yet. Driver invitations are managed through the approved onboarding flow.</Text> : fleetDrivers.map((driver) => (
                         <TouchableOpacity key={driver.id} style={[styles.loadCard, selectedFleetDriver === driver.id && styles.selectedFleetCard]} disabled={driver.verification_status !== "approved" || driver.account_status !== "active" || !driver.availability}
