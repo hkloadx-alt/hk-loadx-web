@@ -4,6 +4,7 @@ import {
   Animated,
   Easing,
   Image,
+  Linking,
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
@@ -22,6 +23,9 @@ import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pending";
 
 type AdminLoad = { id: string; company_id: string | null; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; rate_negotiation_status: string; negotiation_rounds: number };
+type AdminInsurance = { load_id: string; insurer_name: string; policy_number: string; invoice_value: number; insured_value: number; policy_start_date: string; policy_expiry_date: string; theft_cover: boolean; policy_document_path: string; verification_status: string; admin_note: string | null };
+type AdminProof = { load_id: string; delivery_photo_path: string; receipt_document_path: string | null; receiver_name: string; receiver_mobile: string; submitted_at: string; verification_status: string; admin_note: string | null };
+type AdminPayment = { id: string; load_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; receipt_document_path: string | null; payment_stage: string | null; created_at: string };
 type CompanyProfile = { id: string; company_name: string; verification_status: string; account_status: string };
 type CompanyLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; final_company_rate: number | null; rate_negotiation_status: string | null; negotiation_rounds: number; created_at: string };
 type CompanyPayment = { payment_id: string; load_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; status: string; paid_at: string | null; created_at: string };
@@ -171,6 +175,10 @@ export default function App() {
   const [loadsLoading, setLoadsLoading] = useState(false);
   const [loadActionId, setLoadActionId] = useState<string | null>(null);
   const [adminLoads, setAdminLoads] = useState<AdminLoad[]>([]);
+  const [adminInsurances, setAdminInsurances] = useState<AdminInsurance[]>([]);
+  const [adminProofs, setAdminProofs] = useState<AdminProof[]>([]);
+  const [adminPayments, setAdminPayments] = useState<AdminPayment[]>([]);
+  const [adminReviewNote, setAdminReviewNote] = useState("");
   const [adminLoading, setAdminLoading] = useState(false);
   const [adminActionId, setAdminActionId] = useState<string | null>(null);
   const [adminRateInput, setAdminRateInput] = useState("");
@@ -258,14 +266,62 @@ export default function App() {
   async function loadAdminWorkspace() {
     setAdminLoading(true);
     setMessage("");
-    const { data, error } = await supabase
-      .from("loads")
-      .select("id,company_id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,rate_negotiation_status,negotiation_rounds")
-      .eq("status", "pending")
-      .order("created_at", { ascending: false });
-    if (error) setMessage("Admin load queue could not be loaded. Please refresh.");
-    setAdminLoads((data ?? []) as AdminLoad[]);
+    const [loadsResult, insuranceResult, proofResult, paymentResult] = await Promise.all([
+      supabase.from("loads")
+        .select("id,company_id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,rate_negotiation_status,negotiation_rounds")
+        .eq("status", "pending")
+        .order("created_at", { ascending: false }),
+      supabase.from("load_insurance_documents")
+        .select("load_id,insurer_name,policy_number,invoice_value,insured_value,policy_start_date,policy_expiry_date,theft_cover,policy_document_path,verification_status,admin_note")
+        .eq("verification_status", "pending")
+        .order("created_at", { ascending: false }),
+      supabase.from("load_delivery_proofs")
+        .select("load_id,delivery_photo_path,receipt_document_path,receiver_name,receiver_mobile,submitted_at,verification_status,admin_note")
+        .eq("verification_status", "pending")
+        .order("submitted_at", { ascending: false }),
+      supabase.from("payments")
+        .select("id,load_id,amount,payment_method,transaction_reference,receipt_document_path,payment_stage,created_at")
+        .eq("payment_type", "company_payment")
+        .eq("status", "pending")
+        .order("created_at", { ascending: false }),
+    ]);
+    if (loadsResult.error || insuranceResult.error || proofResult.error || paymentResult.error) setMessage("Some Admin queues could not be loaded. Please refresh.");
+    setAdminLoads((loadsResult.data ?? []) as AdminLoad[]);
+    setAdminInsurances((insuranceResult.data ?? []) as AdminInsurance[]);
+    setAdminProofs((proofResult.data ?? []) as AdminProof[]);
+    setAdminPayments((paymentResult.data ?? []) as AdminPayment[]);
     setAdminLoading(false);
+  }
+
+  async function openPrivateDocument(path: string | null) {
+    if (!path) { setMessage("Document is not available."); return; }
+    const { data, error } = await supabase.storage.from("hkloadx-private-documents").createSignedUrl(path, 120);
+    if (error || !data?.signedUrl) { setMessage("Private document could not be opened. Check Admin access."); return; }
+    try { await Linking.openURL(data.signedUrl); }
+    catch { setMessage("No compatible app is available to open this document."); }
+  }
+
+  async function reviewAdminItem(kind: "insurance" | "proof" | "payment", id: string, action: "verify" | "reject") {
+    if (action === "reject" && adminReviewNote.trim().length < 2) {
+      setMessage("Enter a short rejection reason before rejecting a document or payment.");
+      return;
+    }
+    setAdminActionId(id);
+    setMessage("");
+    const result = kind === "insurance"
+      ? await supabase.rpc("admin_review_load_insurance", { p_load_id: id, p_action: action, p_admin_note: adminReviewNote.trim() || null })
+      : kind === "proof"
+        ? await supabase.rpc("admin_review_delivery_proof", { p_load_id: id, p_action: action, p_admin_note: adminReviewNote.trim() || null })
+        : await supabase.rpc("admin_review_company_payment", { p_payment_id: id, p_action: action, p_admin_note: adminReviewNote.trim() || null });
+    const payload = result.data as { success?: boolean; message?: string } | null;
+    if (result.error || (payload && payload.success === false)) {
+      setMessage(payload?.message || "Review action could not be completed.");
+    } else {
+      setAdminReviewNote("");
+      setMessage(payload?.message || "Review completed.");
+      await loadAdminWorkspace();
+    }
+    setAdminActionId(null);
   }
 
   async function runAdminRateAction(loadId: string, action: "initial" | "accept" | "counter" | "reject") {
@@ -611,6 +667,53 @@ export default function App() {
                       {load.rate_negotiation_status === "agreed" ? <Text style={styles.loadMeta}>Company rate agreed. Insurance verification and eligible fleet assignment are next.</Text> : null}
                     </View>
                   ))}
+                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Insurance Verification ({adminInsurances.length})</Text>
+                  {adminInsurances.map((doc) => (
+                    <View key={doc.load_id} style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>Policy • Order {doc.load_id.slice(0, 8).toUpperCase()}</Text>
+                      <Text style={styles.loadMeta}>{doc.insurer_name} • {doc.policy_number}</Text>
+                      <Text style={styles.loadMeta}>Invoice ₹{Number(doc.invoice_value).toLocaleString("en-IN")} • Insured ₹{Number(doc.insured_value).toLocaleString("en-IN")}</Text>
+                      <Text style={styles.loadMeta}>Valid: {doc.policy_start_date} to {doc.policy_expiry_date} • Theft cover: {doc.theft_cover ? "Yes" : "No"}</Text>
+                      <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(doc.policy_document_path)}><Text style={styles.secondaryText}>Open Policy Document</Text></TouchableOpacity>
+                      <View style={styles.loadActions}>
+                        <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === doc.load_id} onPress={() => reviewAdminItem("insurance", doc.load_id, "verify")}><Text style={styles.acceptText}>Verify</Text></TouchableOpacity>
+                        <TouchableOpacity style={styles.rejectButton} disabled={adminActionId === doc.load_id} onPress={() => reviewAdminItem("insurance", doc.load_id, "reject")}><Text style={styles.rejectText}>Reject</Text></TouchableOpacity>
+                      </View>
+                    </View>
+                  ))}
+                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Delivery Proof Review ({adminProofs.length})</Text>
+                  {adminProofs.map((proof) => (
+                    <View key={proof.load_id} style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>POD • Order {proof.load_id.slice(0, 8).toUpperCase()}</Text>
+                      <Text style={styles.loadMeta}>Receiver: {proof.receiver_name} • {proof.receiver_mobile}</Text>
+                      <Text style={styles.loadMeta}>Submitted: {new Date(proof.submitted_at).toLocaleString("en-IN")}</Text>
+                      <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(proof.delivery_photo_path)}><Text style={styles.secondaryText}>Open Delivery Photo</Text></TouchableOpacity>
+                      {proof.receipt_document_path ? <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(proof.receipt_document_path)}><Text style={styles.secondaryText}>Open Receipt</Text></TouchableOpacity> : null}
+                      <View style={styles.loadActions}>
+                        <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === proof.load_id} onPress={() => reviewAdminItem("proof", proof.load_id, "verify")}><Text style={styles.acceptText}>Verify POD</Text></TouchableOpacity>
+                        <TouchableOpacity style={styles.rejectButton} disabled={adminActionId === proof.load_id} onPress={() => reviewAdminItem("proof", proof.load_id, "reject")}><Text style={styles.rejectText}>Reject</Text></TouchableOpacity>
+                      </View>
+                    </View>
+                  ))}
+                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Company Payment Review ({adminPayments.length})</Text>
+                  {adminPayments.map((payment) => (
+                    <View key={payment.id} style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>₹{Number(payment.amount).toLocaleString("en-IN")} • {payment.payment_stage || "Payment"}</Text>
+                      <Text style={styles.loadMeta}>Order: {payment.load_id.slice(0, 8).toUpperCase()} • {payment.payment_method || "Method not recorded"}</Text>
+                      <Text style={styles.loadMeta}>Reference: {payment.transaction_reference || "—"}</Text>
+                      {payment.receipt_document_path ? <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(payment.receipt_document_path)}><Text style={styles.secondaryText}>Open Payment Receipt</Text></TouchableOpacity> : null}
+                      <View style={styles.loadActions}>
+                        <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === payment.id} onPress={() => reviewAdminItem("payment", payment.id, "verify")}><Text style={styles.acceptText}>Verify Payment</Text></TouchableOpacity>
+                        <TouchableOpacity style={styles.rejectButton} disabled={adminActionId === payment.id} onPress={() => reviewAdminItem("payment", payment.id, "reject")}><Text style={styles.rejectText}>Reject</Text></TouchableOpacity>
+                      </View>
+                    </View>
+                  ))}
+                  {(adminInsurances.length + adminProofs.length + adminPayments.length) > 0 ? (
+                    <>
+                      <Text style={styles.label}>REJECTION REASON (REQUIRED WHEN REJECTING)</Text>
+                      <TextInput style={styles.input} value={adminReviewNote} onChangeText={setAdminReviewNote} placeholder="Enter review note" placeholderTextColor="#8290A3" />
+                    </>
+                  ) : null}
                   {!!message && <Text accessibilityRole="alert" style={styles.inlineMessage}>{message}</Text>}
                 </View>
               ) : role === "company" ? (
