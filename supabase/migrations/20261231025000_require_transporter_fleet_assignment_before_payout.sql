@@ -119,6 +119,14 @@ BEGIN
       WHERE tv.id = v_load.assigned_transporter_vehicle_id
         AND tv.transporter_id = v_load.assigned_transporter_id
         AND tv.verification_status = 'approved'
+        AND tv.assigned_driver_id = (
+          SELECT d.id
+          FROM public.drivers d
+          WHERE d.user_id = v_load.assigned_to
+            AND d.transporter_id = v_load.assigned_transporter_id
+            AND d.verification_status = 'approved'
+            AND d.account_status = 'active'
+        )
     ) THEN
       RAISE EXCEPTION 'Assigned vehicle must be an approved vehicle of the assigned Transporter.';
     END IF;
@@ -127,7 +135,8 @@ BEGIN
     FROM public.drivers d
     WHERE d.user_id = v_load.assigned_to
       AND d.transporter_id = v_load.assigned_transporter_id
-      AND d.verification_status = 'approved';
+      AND d.verification_status = 'approved'
+      AND d.account_status = 'active';
 
     IF v_driver_id IS NULL THEN
       RAISE EXCEPTION 'Assigned Driver must be an approved Driver belonging to the assigned Transporter.';
