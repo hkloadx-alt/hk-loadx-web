@@ -1695,7 +1695,7 @@ export default async function Home() {
           <div className="lx-section-head">
             <div className="lx-eyebrow">HOW THE NETWORK WORKS</div>
             <h2 className="lx-h2">From Load Request to Delivery.</h2>
-            <p className="lx-section-desc">Company orders are coordinated by HK LOADX. Driver selection, trip progress and settlement remain within the managed platform workflow.</p>
+            <p className="lx-section-desc">Shipper orders are coordinated by HK LOADX. Driver selection, trip progress and settlement remain within the managed platform workflow.</p>
           </div>
           <div className="lx-workflow">
             {workflow.map((step) => (
@@ -1710,7 +1710,7 @@ export default async function Home() {
       <section className="lx-section" id="drivers">
         <div className="lx-shell">
           <div className="lx-portal-panel" id="portal">
-            <div className="lx-eyebrow">COMPANIES • DRIVERS • TRANSPORT PARTNERS</div>
+            <div className="lx-eyebrow">SHIPPERS • DRIVERS • TRANSPORT PARTNERS</div>
             <h2>One Connected Network. Built Around Trust.</h2>
             <p>HK LOADX brings Shipper enquiries, driver registration and transporter coordination together. Secure role-based login, order booking and live tracking will be connected to the shared platform backend as the next implementation stage.</p>
             <a className="lx-btn lx-btn-gold" href="mailto:info@hkloadx.com?subject=HK%20LOADX%20Enquiry">Connect with HK LOADX →</a>
@@ -1732,7 +1732,7 @@ export default async function Home() {
     <div className="lx-contact-panel">
       <div className="lx-contact-info">
         <h3>Connecting Loads.<br />Empowering Transport.</h3>
-        <p>Reliable logistics coordination for companies, drivers and transport partners.</p>
+        <p>Reliable logistics coordination for shippers, drivers and transport partners.</p>
         <a className="lx-contact-detail" href="mailto:info@hkloadx.com">
           <span className="lx-mail-icon">✉</span>info@hkloadx.com
         </a>
