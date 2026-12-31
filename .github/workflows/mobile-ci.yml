@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - main
+      - feat/android-app-foundation
     paths:
       - "apps/mobile/**"
       - ".github/workflows/mobile-ci.yml"
