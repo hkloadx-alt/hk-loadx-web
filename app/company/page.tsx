@@ -61,9 +61,9 @@ export default async function CompanyDashboard() {
     return (
       <main className="min-h-screen bg-[#071426] px-4 py-10 text-white">
         <div className="mx-auto max-w-3xl rounded-2xl border border-red-500/30 bg-[#10233b] p-6">
-          <h1 className="text-xl font-bold">Company Record Not Found</h1>
+          <h1 className="text-xl font-bold">Shipper Record Not Found</h1>
           <p className="mt-3 text-sm text-gray-300">
-            Your company registration record could not be loaded.
+            Your Shipper registration record could not be loaded.
             Please contact HK LOADX Admin.
           </p>
           <form action={logout} className="mt-5">
@@ -98,7 +98,7 @@ export default async function CompanyDashboard() {
           </header>
 
           <section className="mt-10 rounded-2xl border border-[#d4af57]/30 bg-[#10233b] p-7">
-            <h2 className="text-2xl font-bold">Company Registration Status</h2>
+            <h2 className="text-2xl font-bold">Shipper Registration Status</h2>
 
             <p className="mt-5 text-lg font-semibold capitalize text-[#d4af57]">
               {verificationStatus.replaceAll("_", " ")}
@@ -106,16 +106,16 @@ export default async function CompanyDashboard() {
 
             {verificationStatus === "pending" ? (
               <p className="mt-3 text-sm text-gray-300">
-                Your company account is being reviewed. Please contact HK LOADX support if you need assistance.
+                Your Shipper account is being reviewed. Please contact HK LOADX support if you need assistance.
               </p>
             ) : verificationStatus === "rejected" ? (
               <p className="mt-3 text-sm text-red-300">
-                Your company registration has been rejected.
+                Your Shipper registration has been rejected.
                 Please contact HK LOADX Admin for assistance.
               </p>
             ) : (
               <p className="mt-3 text-sm text-yellow-300">
-                Your company account is currently inactive.
+                Your Shipper account is currently inactive.
                 Please contact HK LOADX Admin.
               </p>
             )}
@@ -228,7 +228,7 @@ export default async function CompanyDashboard() {
               HK <span className="text-[#d4af57]">LOADX</span>
             </h1>
             <p className="mt-1 text-sm text-gray-400">
-              Company Dashboard
+              Shipper Dashboard
             </p>
           </div>
 
@@ -243,7 +243,7 @@ export default async function CompanyDashboard() {
           <p className="text-sm text-gray-400">Welcome</p>
 
           <h2 className="mt-2 text-2xl font-bold">
-            {company.company_name || "HK LOADX Company"}
+            {company.company_name || "HK LOADX Shipper"}
           </h2>
 
           <p className="mt-2 text-sm text-gray-300">
@@ -268,7 +268,7 @@ export default async function CompanyDashboard() {
               {verificationStatus}
             </p>
             <p className="mt-2 text-sm text-gray-400">
-              Your email is verified and your company account is active.
+              Your email is verified and your Shipper account is active.
             </p>
           </div>
 
@@ -280,13 +280,13 @@ export default async function CompanyDashboard() {
               {accountStatus}
             </p>
             <p className="mt-2 text-sm text-gray-400">
-              Your company account is active.
+              Your Shipper account is active.
             </p>
           </div>
         </section>
 
         <section className="mt-6 rounded-2xl border border-[#d4af57]/20 bg-[#10233b] p-6">
-          <h3 className="text-xl font-bold">Company Information</h3>
+          <h3 className="text-xl font-bold">Shipper Information</h3>
 
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <div>
