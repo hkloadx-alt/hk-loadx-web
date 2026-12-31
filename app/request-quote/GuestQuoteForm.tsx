@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
+import WhatsAppChatLink from "../components/WhatsAppChatLink";
 
 const fieldClass =
   "mt-2 w-full rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 text-white outline-none transition focus:border-amber-400";
@@ -36,6 +37,7 @@ export default function GuestQuoteForm() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [submittedReference, setSubmittedReference] = useState("");
+  const [submittedWhatsappMessage, setSubmittedWhatsappMessage] = useState("");
 
   async function sendOtp() {
     setMessage("");
@@ -127,6 +129,7 @@ export default function GuestQuoteForm() {
 
     const result = data as { booking_reference?: string } | null;
     setSubmittedReference(result?.booking_reference || "");
+    setSubmittedWhatsappMessage(`Hello HK LOADX, I have submitted a load request. Reference: ${result?.booking_reference || "Pending"}. Pickup: ${payload.pickup_city}. Delivery: ${payload.destination_city}. Goods: ${payload.goods_type}. Contact person: ${payload.contact_person}. Please assist with my quote.`);
     form.reset();
     setEmail("");
     setOtp("");
@@ -235,6 +238,7 @@ export default function GuestQuoteForm() {
             <p className="text-xs text-emerald-200">Your Load Reference</p>
             <p className="mt-1 text-xl font-black tracking-wider text-emerald-300">{submittedReference}</p>
             <a href={`/request-quote/track?ref=${encodeURIComponent(submittedReference)}`} className="mt-3 inline-block rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-slate-950">Track / Respond to Quote</a>
+            <div className="mt-3"><WhatsAppChatLink message={submittedWhatsappMessage} /></div>
           </div>
         )}
       </form>
