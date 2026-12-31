@@ -36,6 +36,24 @@ begin
     raise exception 'This order is not assigned to the authenticated Driver.';
   end if;
 
+  if not exists (
+    select 1
+    from (
+      select insurance.*
+      from public.load_insurance_documents insurance
+      where insurance.load_id = v_load.id
+        and insurance.company_id = v_load.company_id
+      order by insurance.created_at desc
+      limit 1
+    ) insurance
+    where insurance.verification_status = 'verified'
+      and insurance.invoice_value = insurance.insured_value
+      and insurance.policy_start_date <= coalesce(v_load.pickup_date::date, current_date)
+      and insurance.policy_expiry_date >= coalesce(v_load.pickup_date::date, current_date)
+  ) then
+    raise exception 'Latest Admin-verified, value-matched and pickup-date-valid insurance is required.';
+  end if;
+
   select count(*) into v_driver_kyc_count
   from (
     select distinct on (document_type)
