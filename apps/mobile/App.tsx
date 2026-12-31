@@ -1810,9 +1810,10 @@ export default function App() {
                     const outgoingPaid = adminOutgoingPayments.filter((payment) => payment.load_id === load.id).reduce((sum, payment) => sum + Number(payment.amount), 0);
                     const advanceRequired = Number(load.final_company_rate) * Number(load.company_advance_percent) / 100;
                     const proofVerified = adminVerifiedProofs.includes(load.id) && load.status === "delivered";
-                    const canAdvance = outgoingPaid === 0 && companyPaid >= advanceRequired;
-                    const canFull = outgoingPaid === 0 && proofVerified;
-                    const canBalance = outgoingPaid > 0 && proofVerified && outgoingPaid < Number(load.final_transporter_rate);
+                    const payeeReady = !!load.assigned_to && !!load.payee_type && (load.payee_type !== "transporter" || !!load.assigned_transporter_vehicle_id);
+                    const canAdvance = payeeReady && outgoingPaid === 0 && companyPaid >= advanceRequired;
+                    const canFull = payeeReady && outgoingPaid === 0 && proofVerified;
+                    const canBalance = payeeReady && outgoingPaid > 0 && proofVerified && outgoingPaid < Number(load.final_transporter_rate);
                     return (
                       <View key={load.id} style={styles.loadCard}>
                         <Text style={styles.loadRoute}>{load.pickup_city} → {load.drop_city}</Text>
@@ -1839,9 +1840,9 @@ export default function App() {
                         {adminOutgoingPayments.every((payment) => payment.load_id !== selectedAdminPayoutLoadId) ? (
                           <>
                             <TouchableOpacity style={styles.acceptButton} onPress={() => chooseAdminPayoutStage("advance")}><Text style={styles.acceptText}>Advance</Text></TouchableOpacity>
-                            {adminVerifiedProofs.includes(selectedAdminPayoutLoadId) ? <TouchableOpacity style={styles.acceptButton} onPress={() => chooseAdminPayoutStage("full")}><Text style={styles.acceptText}>Full</Text></TouchableOpacity> : null}
+                            {adminVerifiedProofs.includes(selectedAdminPayoutLoadId) && adminPayoutLoads.find((load) => load.id === selectedAdminPayoutLoadId)?.status === "delivered" ? <TouchableOpacity style={styles.acceptButton} onPress={() => chooseAdminPayoutStage("full")}><Text style={styles.acceptText}>Full</Text></TouchableOpacity> : null}
                           </>
-                        ) : adminVerifiedProofs.includes(selectedAdminPayoutLoadId) ? (
+                        ) : adminVerifiedProofs.includes(selectedAdminPayoutLoadId) && adminPayoutLoads.find((load) => load.id === selectedAdminPayoutLoadId)?.status === "delivered" ? (
                           <TouchableOpacity style={styles.acceptButton} onPress={() => chooseAdminPayoutStage("balance")}><Text style={styles.acceptText}>Balance</Text></TouchableOpacity>
                         ) : null}
                       </View>
