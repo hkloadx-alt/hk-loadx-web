@@ -3301,6 +3301,14 @@ export default function App() {
               </View>
             )
           )}
+          <View style={{ alignItems: "center", marginTop: 12, gap: 12 }}>
+            <TouchableOpacity accessibilityRole="link" onPress={() => Linking.openURL("mailto:support@hkloadx.com?subject=HK%20LOADX%20Support").catch(() => Alert.alert("Unable to open email", "Please email support@hkloadx.com"))}>
+              <Text style={styles.refreshText}>HELP &amp; SUPPORT</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="link" onPress={() => Linking.openURL("https://www.icicilombard.com/business-insurance/marine-insurance/transit-insurance").catch(() => Alert.alert("Unable to open link", "Please try again later."))}>
+              <Text style={styles.refreshText}>GOODS TRANSIT INSURANCE ↗</Text>
+            </TouchableOpacity>
+          </View>
           <Text style={styles.footer}>HK LOADX • Secure Transport Network • India</Text>
         </ScrollView>
       </KeyboardAvoidingView>
