@@ -1514,6 +1514,7 @@ export default function App() {
                             <Text style={styles.kycTitle}>{label}</Text>
                             <Text style={styles.loadMeta}>{latest?.verification_status.toUpperCase() ?? "NOT SUBMITTED"}</Text>
                             {latest?.rejection_reason ? <Text style={styles.kycRejected}>Reason: {latest.rejection_reason}</Text> : null}
+                            {!latest || latest.verification_status === "rejected" ? <TouchableOpacity style={styles.secondaryButton} onPress={() => uploadTransporterKycDocument(kind)} disabled={transporterKycUploading === kind}><Text style={styles.secondaryText}>{transporterKycUploading === kind ? "Uploading..." : latest ? "Re-upload Document" : "Upload Document"}</Text></TouchableOpacity> : null}
                           </View>
                           <View style={[styles.kycStatus, latest?.verification_status === "approved" ? styles.kycApproved : latest?.verification_status === "rejected" ? styles.kycRejectedPill : styles.kycPending]}>
                             <Text style={styles.kycStatusText}>{latest?.verification_status === "approved" ? "Verified" : latest?.verification_status === "rejected" ? "Re-upload" : latest ? "In review" : "Required"}</Text>
@@ -1541,6 +1542,7 @@ export default function App() {
                               <Text style={styles.kycTitle}>{label}</Text>
                               <Text style={styles.loadMeta}>{latest ? latest.verification_status.toUpperCase() : "NOT SUBMITTED"}</Text>
                               {latest?.rejection_reason ? <Text style={styles.kycRejected}>Reason: {latest.rejection_reason}</Text> : null}
+                            {!latest || latest.verification_status === "rejected" ? <TouchableOpacity style={styles.secondaryButton} onPress={() => uploadTransporterKycDocument(kind)} disabled={transporterKycUploading === kind}><Text style={styles.secondaryText}>{transporterKycUploading === kind ? "Uploading..." : latest ? "Re-upload Document" : "Upload Document"}</Text></TouchableOpacity> : null}
                             </View>
                             <View style={[styles.kycStatus, latest?.verification_status === "approved" ? styles.kycApproved : latest?.verification_status === "rejected" ? styles.kycRejectedPill : styles.kycPending]}>
                               <Text style={styles.kycStatusText}>{latest?.verification_status === "approved" ? "Verified" : latest?.verification_status === "rejected" ? "Re-upload" : latest ? "In review" : "Required"}</Text>
@@ -1549,6 +1551,8 @@ export default function App() {
                         );
                       })}
                       <Text style={[styles.sectionHeading, { marginTop: 14 }]}>Vehicle Documents</Text>
+                      <Text style={styles.label}>VEHICLE INSURANCE / PERMIT / FITNESS EXPIRY (YYYY-MM-DD)</Text>
+                      <TextInput style={styles.input} value={transporterKycExpiry} onChangeText={setTransporterKycExpiry} placeholder="2027-12-31" placeholderTextColor="#8290A3" />
                       {fleetVehicles.length === 0 ? <Text style={styles.emptyState}>Add a vehicle first to see its RC, Insurance, Permit and Fitness checklist.</Text> : fleetVehicles.map((vehicle) => (
                         <View key={vehicle.id} style={styles.loadCard}>
                           <Text style={styles.loadRoute}>{vehicle.registration_number}</Text>
@@ -1565,6 +1569,11 @@ export default function App() {
                                 <View style={styles.kycCopy}>
                                   <Text style={styles.kycTitle}>{label}</Text>
                                   <Text style={styles.loadMeta}>{latest?.expires_on ? "Valid until " + latest.expires_on : latest ? latest.verification_status.toUpperCase() : "Not submitted"}</Text>
+                                  {!latest || latest.verification_status === "rejected" || expired ? (
+                                    <TouchableOpacity style={styles.secondaryButton} onPress={() => uploadTransporterKycDocument(kind, vehicle.id)} disabled={transporterKycUploading === kind + ":" + vehicle.id}>
+                                      <Text style={styles.secondaryText}>{transporterKycUploading === kind + ":" + vehicle.id ? "Uploading..." : latest ? "Re-upload" : "Upload Document"}</Text>
+                                    </TouchableOpacity>
+                                  ) : null}
                                 </View>
                                 <View style={[styles.kycStatus, latest?.verification_status === "approved" && !expired ? styles.kycApproved : expired || latest?.verification_status === "rejected" ? styles.kycRejectedPill : styles.kycPending]}>
                                   <Text style={styles.kycStatusText}>{expired ? "Expired" : latest?.verification_status === "approved" ? "Verified" : latest?.verification_status === "rejected" ? "Re-upload" : latest ? "In review" : "Required"}</Text>
@@ -1574,6 +1583,24 @@ export default function App() {
                           })}
                         </View>
                       ))}
+                      <View style={styles.loadCard}>
+                        <Text style={styles.sectionHeading}>Register a Vehicle</Text>
+                        <Text style={styles.label}>VEHICLE TYPE</Text>
+                        <TextInput style={styles.input} value={vehicleTypeInput} onChangeText={setVehicleTypeInput} placeholder="e.g. 32 ft container" placeholderTextColor="#8290A3" />
+                        <Text style={styles.label}>REGISTRATION NUMBER</Text>
+                        <TextInput style={styles.input} value={vehicleRegistrationInput} onChangeText={setVehicleRegistrationInput} placeholder="MH12AB1234" placeholderTextColor="#8290A3" autoCapitalize="characters" />
+                        <Text style={styles.label}>CAPACITY (TONNES)</Text>
+                        <TextInput style={styles.input} value={vehicleCapacityInput} onChangeText={setVehicleCapacityInput} placeholder="e.g. 15" placeholderTextColor="#8290A3" keyboardType="decimal-pad" />
+                        <TouchableOpacity style={styles.secondaryButton} onPress={() => pickVehicleFile("rc")} disabled={vehicleSubmitting}>
+                          <Text style={styles.secondaryText}>{vehicleRcFile ? vehicleRcFile.name : "Choose RC Document (PDF / JPG / PNG)"}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={styles.secondaryButton} onPress={() => pickVehicleFile("photo")} disabled={vehicleSubmitting}>
+                          <Text style={styles.secondaryText}>{vehiclePhotoFile ? vehiclePhotoFile.name : "Choose Vehicle Photo (JPG / PNG / WEBP)"}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity style={[styles.primaryButton, vehicleSubmitting && styles.disabled]} onPress={submitTransporterVehicle} disabled={vehicleSubmitting}>
+                          {vehicleSubmitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SUBMIT VEHICLE FOR VERIFICATION</Text>}
+                        </TouchableOpacity>
+                      </View>
                       <Text style={styles.sectionHeading}>My Drivers ({fleetDrivers.length})</Text>
                       {fleetDrivers.length === 0 ? <Text style={styles.emptyState}>No Drivers are linked to your fleet yet. Driver invitations are managed through the approved onboarding flow.</Text> : fleetDrivers.map((driver) => (
                         <TouchableOpacity key={driver.id} style={[styles.loadCard, selectedFleetDriver === driver.id && styles.selectedFleetCard]} disabled={driver.verification_status !== "approved" || driver.account_status !== "active" || !driver.availability}
