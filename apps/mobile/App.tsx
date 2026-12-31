@@ -2321,10 +2321,10 @@ export default function App() {
                       <Text style={styles.loadMeta}>Order: {load.id.slice(0, 8).toUpperCase()} • {load.rate_negotiation_status.replaceAll("_", " ").toUpperCase()}</Text>
                       {load.rate_negotiation_status === "not_started" ? (
                         <>
-                          <Text style={styles.label}>SET INITIAL COMPANY QUOTE (₹)</Text>
+                          <Text style={styles.label}>SET INITIAL SHIPPER QUOTE (₹)</Text>
                           <TextInput style={styles.input} value={adminRateInput} onChangeText={setAdminRateInput} placeholder="Enter quote amount" placeholderTextColor="#8290A3" keyboardType="decimal-pad" />
                           <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === load.id} onPress={() => runAdminRateAction(load.id, "initial")}>
-                            <Text style={styles.acceptText}>{adminActionId === load.id ? "Please wait..." : "SEND QUOTE TO COMPANY"}</Text>
+                            <Text style={styles.acceptText}>{adminActionId === load.id ? "Please wait..." : "SEND QUOTE TO SHIPPER"}</Text>
                           </TouchableOpacity>
                         </>
                       ) : null}
@@ -2552,7 +2552,7 @@ export default function App() {
                       ["can_manage_drivers", "Manage Drivers"],
                       ["can_verify_drivers", "Verify Drivers"],
                       ["can_manage_routes", "Manage Routes"],
-                      ["can_manage_companies", "Manage Companies"],
+                      ["can_manage_companies", "Manage Shippers"],
                       ["can_manage_rates", "Manage Rates"],
                       ["can_manage_payments", "Manage Payments"],
                       ["can_manage_invoices", "Manage Invoices"],
@@ -2663,7 +2663,7 @@ export default function App() {
                   ) : null}
                   <Text style={styles.sectionHeading}>Shipper KYC Documents</Text>
                   {([
-                    ["company_pan", "Company PAN"],
+                    ["company_pan", "Business PAN"],
                     ["gst_certificate", "GST Certificate"],
                     ["business_registration", "Business Registration / Udyam"],
                     ["address_proof", "Business Address Proof"],
