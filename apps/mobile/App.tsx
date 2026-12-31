@@ -23,7 +23,7 @@ type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pend
 const GOLD = "#D4AF57";
 const NAVY = "#071426";
 const PANEL = "#10233B";
-const LOGO_URI = "https://www.hkloadx.com/hk-loadx-logo.webp";
+const LOGO_URI = "https://www.hkloadx.com/hk-loadx-final-logo.png";
 
 const roleCopy: Record<Role, { title: string; subtitle: string; features: string[] }> = {
   company: { title: "Company Portal", subtitle: "Manage your transport requests and payments.", features: ["Request a Load", "Track Orders", "Insurance & Documents", "Payments & Receipts"] },
