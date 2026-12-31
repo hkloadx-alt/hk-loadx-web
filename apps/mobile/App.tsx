@@ -590,6 +590,9 @@ export default function App() {
     setAdminPendingCompanies((companiesResult.data ?? []) as AdminCompanyAccount[]);
     setAdminPendingTransporters((pendingTransportersResult.data ?? []) as AdminTransporterAccount[]);
     setAdminPendingDrivers((pendingDriversResult.data ?? []) as AdminDriverAccount[]);
+    if (companyKycPendingResult.error?.code === "42P01" || transporterKycResult.error?.code === "42P01" || driverKycResult.error?.code === "42P01") {
+      setMessage("KYC document registers are not active in Live Supabase yet. Account approval remains blocked until the prepared migrations are applied.");
+    }
     setAdminPayoutLoads((payoutLoadsResult.data ?? []) as AdminPayoutLoad[]);
     setAdminOutgoingPayments((outgoingPaymentsResult.data ?? []) as AdminMoneyMovement[]);
     setAdminIncomingPayments((incomingPaymentsResult.data ?? []) as AdminMoneyMovement[]);
@@ -1019,7 +1022,8 @@ export default function App() {
       supabase.rpc("get_my_company_invoices"),
     ]);
     if (loadsResult.error) setMessage("Your transport requests could not be loaded. Please refresh.");
-    if (insuranceResult.error || kycResult.error || paymentsResult.error || proofsResult.error || invoicesResult.error) setMessage("Some KYC, insurance, payment or invoice records could not be loaded. Please refresh.");
+    if (kycResult.error?.code === "42P01") setMessage("Company KYC register is awaiting Admin database activation. Other Company functions remain available.");
+    else if (insuranceResult.error || kycResult.error || paymentsResult.error || proofsResult.error || invoicesResult.error) setMessage("Some KYC, insurance, payment or invoice records could not be loaded. Please refresh.");
     setCompanyLoads((loadsResult.data ?? []) as CompanyLoad[]);
     setCompanyInsuranceDocs((insuranceResult.data ?? []) as CompanyInsurance[]);
     setCompanyKycDocs((kycResult.data ?? []) as CompanyKycDocument[]);
@@ -1532,7 +1536,8 @@ export default function App() {
       .select("id,vehicle_id,document_type,document_number,expires_on,verification_status,rejection_reason,created_at")
       .eq("transporter_id", profile.id)
       .order("created_at", { ascending: false });
-    if (kycError) setMessage("KYC documents could not be loaded. Please refresh or contact Admin.");
+    if (kycError?.code === "42P01") setMessage("Transporter KYC register is awaiting Admin database activation. Document upload will work after the approved migration.");
+    else if (kycError) setMessage("KYC documents could not be loaded. Please refresh or contact Admin.");
     setTransporterKycDocuments((kycData ?? []) as TransporterKycDocument[]);
     if (profile.verification_status !== "approved" || profile.account_status !== "active") {
       setFleetDrivers([]);
@@ -1662,6 +1667,7 @@ export default function App() {
     setDriverProofs((proofResult.data ?? []) as DriverProof[]);
     setDriverVehicles((vehiclesResult.data ?? []) as DriverVehicle[]);
     setDriverKycDocs((kycResult.data ?? []) as DriverKycDocument[]);
+    if (kycResult.error?.code === "42P01") setMessage("Driver KYC register is awaiting Admin database activation. Document upload will work after the approved migration.");
     if (tripSessionResult.error) {
       setMessage("Active trip session could not be checked. GPS sharing will remain unchanged until refreshed.");
     } else {
