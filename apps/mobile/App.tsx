@@ -245,7 +245,7 @@ function BrandLaunchScreen() {
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
-  const [authScreen, setAuthScreen] = useState<"welcome" | "signin" | "signup">("welcome");
+  const [authScreen, setAuthScreen] = useState<"welcome" | "signin" | "signup">("signup");
   const [role, setRole] = useState<Role | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -3198,9 +3198,9 @@ export default function App() {
               </View>
             ) : authScreen === "signup" ? (
               <View style={styles.panel}>
-                <Text style={styles.eyebrow}>CREATE YOUR ACCOUNT</Text>
-                <Text style={styles.heading}>Choose account type</Text>
-                <Text style={styles.muted}>Select the account that matches how you want to use HK LOADX.</Text>
+                <Text style={styles.eyebrow}>WELCOME TO HK LOADX</Text>
+                <Text style={styles.heading}>Who are you?</Text>
+                <Text style={styles.muted}>Choose your role to continue to the right HK LOADX profile.</Text>
                 <TouchableOpacity style={styles.secondaryButton} onPress={() => openWebsiteRegistration("/request-quote")}>
                   <Text style={styles.secondaryText}>COMPANY</Text>
                 </TouchableOpacity>
@@ -3210,9 +3210,9 @@ export default function App() {
                 <TouchableOpacity style={styles.secondaryButton} onPress={() => openWebsiteRegistration("/register/transporter")}>
                   <Text style={styles.secondaryText}>TRANSPORTER</Text>
                 </TouchableOpacity>
-                <Text style={styles.note}>Transporter Drivers must register only through their secure invitation link. Admin and Executive accounts are created privately by HK LOADX Admin.</Text>
-                <TouchableOpacity onPress={() => { setMessage(""); setAuthScreen("welcome"); }} style={{ alignSelf: "center", marginTop: 22 }}>
-                  <Text style={styles.refreshText}>← BACK</Text>
+                <Text style={styles.note}>Already have an account? Sign in below. Transporter Drivers must use their secure invitation link. Admin and Executive access remains private.</Text>
+                <TouchableOpacity onPress={() => { setMessage(""); setAuthScreen("signin"); }} style={styles.secondaryButton}>
+                  <Text style={styles.secondaryText}>I ALREADY HAVE AN ACCOUNT — SIGN IN</Text>
                 </TouchableOpacity>
               </View>
             ) : (
