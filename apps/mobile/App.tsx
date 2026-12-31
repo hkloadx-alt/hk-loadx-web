@@ -273,6 +273,8 @@ function BrandLaunchScreen() {
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authScreen, setAuthScreen] = useState<"welcome" | "signin" | "signup">("signup");
+  const [registrationLocationChoice, setRegistrationLocationChoice] = useState<"pending" | "allowed" | "skipped">("pending");
+  const [registrationLocationBusy, setRegistrationLocationBusy] = useState(false);
   const [role, setRole] = useState<Role | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -284,6 +286,45 @@ export default function App() {
   const [driverTripSession, setDriverTripSession] = useState<DriverTripSession | null>(null);
   const [driverTripSessionChecked, setDriverTripSessionChecked] = useState(false);
   const tripWatchRef = useRef<Location.LocationSubscription | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void AsyncStorage.getItem("hkloadx.registration-location-choice").then((choice) => {
+      if (!cancelled && (choice === "allowed" || choice === "skipped")) {
+        setRegistrationLocationChoice(choice);
+      }
+    }).catch(() => {
+      // If local preference storage is unavailable, keep the optional prompt visible.
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  async function chooseRegistrationLocation(allow: boolean) {
+    if (registrationLocationBusy) return;
+    setRegistrationLocationBusy(true);
+    try {
+      let choice: "allowed" | "skipped" = "skipped";
+      if (allow) {
+        const permission = await Location.requestForegroundPermissionsAsync();
+        choice = permission.status === "granted" ? "allowed" : "skipped";
+        if (choice === "allowed") {
+          // Confirm the foreground permission is usable; no location is collected or shared here.
+          await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null);
+        }
+      }
+      setRegistrationLocationChoice(choice);
+      await AsyncStorage.setItem("hkloadx.registration-location-choice", choice);
+      if (allow && choice === "skipped") {
+        setMessage("Location permission was not granted. You can still register and enter your details manually.");
+      }
+    } catch {
+      setRegistrationLocationChoice("skipped");
+      await AsyncStorage.setItem("hkloadx.registration-location-choice", "skipped").catch(() => {});
+      if (allow) setMessage("Location could not be accessed. You can still register and enter your details manually.");
+    } finally {
+      setRegistrationLocationBusy(false);
+    }
+  }
   const [driverVehicles, setDriverVehicles] = useState<DriverVehicle[]>([]);
   const [driverKycDocs, setDriverKycDocs] = useState<DriverKycDocument[]>([]);
   const [driverKycExpiry, setDriverKycExpiry] = useState("");
@@ -3254,6 +3295,22 @@ export default function App() {
               </View>
             ) : authScreen === "signup" ? (
               <View style={styles.rolePanel}>
+                {registrationLocationChoice === "pending" && (
+                  <View style={{ borderWidth: 1, borderColor: "#D4AF57", backgroundColor: "#0B1D33", borderRadius: 14, padding: 14, marginBottom: 16 }}>
+                    <Text style={{ color: "#F4D58A", fontSize: 15, fontWeight: "800" }}>Enable Location? (Optional)</Text>
+                    <Text style={{ color: "#C5CFDA", fontSize: 12, lineHeight: 18, marginTop: 6 }}>
+                      Allow location access now for convenient location-based features in HK LOADX. You can skip and complete registration manually. Your location is not collected or shared at this step.
+                    </Text>
+                    <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
+                      <TouchableOpacity accessibilityRole="button" disabled={registrationLocationBusy} onPress={() => void chooseRegistrationLocation(true)} style={{ flex: 1, borderRadius: 9, backgroundColor: "#D4AF57", paddingVertical: 11, alignItems: "center", opacity: registrationLocationBusy ? 0.6 : 1 }}>
+                        {registrationLocationBusy ? <ActivityIndicator color="#071426" /> : <Text style={{ color: "#071426", fontWeight: "800", fontSize: 12 }}>ALLOW LOCATION</Text>}
+                      </TouchableOpacity>
+                      <TouchableOpacity accessibilityRole="button" disabled={registrationLocationBusy} onPress={() => void chooseRegistrationLocation(false)} style={{ flex: 1, borderRadius: 9, borderWidth: 1, borderColor: "#718096", paddingVertical: 11, alignItems: "center", opacity: registrationLocationBusy ? 0.6 : 1 }}>
+                        <Text style={{ color: "#E2E8F0", fontWeight: "700", fontSize: 12 }}>SKIP FOR NOW</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                )}
                 <View style={styles.roleHeadingBlock}>
                   <Text style={styles.eyebrow}>YOUR JOURNEY STARTS HERE</Text>
                   <Text style={styles.heading}>Who are you?</Text>
