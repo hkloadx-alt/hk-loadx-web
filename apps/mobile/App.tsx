@@ -32,6 +32,8 @@ type AdminIndependentDriver = { id: string; user_id: string; licence_number: str
 type AdminDriverVehicle = { id: string; driver_id: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; verification_status: string };
 type AdminInsuranceStatus = { load_id: string; verification_status: string; invoice_value: number; insured_value: number; policy_start_date: string; policy_expiry_date: string };
 type AdminLoad = { id: string; company_id: string | null; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; final_company_rate: number | null; rate_negotiation_status: string; negotiation_rounds: number };
+type AdminFleetVehicle = { id: string; transporter_id?: string; driver_id?: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; verification_status: string; rc_document_path?: string | null; vehicle_photo_path?: string | null; availability?: boolean };
+type AdminVehicleKycDoc = { vehicle_id: string | null; document_type: string; storage_path: string; verification_status: string; expires_on: string | null };
 type AdminDriverKycDocument = { id: string; driver_id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
 type AdminTransporterKycDocument = { id: string; transporter_id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
 type AdminInsurance = { load_id: string; insurer_name: string; policy_number: string; invoice_value: number; insured_value: number; policy_start_date: string; policy_expiry_date: string; theft_cover: boolean; policy_document_path: string; verification_status: string; admin_note: string | null };
@@ -232,6 +234,10 @@ export default function App() {
   const [adminInsurances, setAdminInsurances] = useState<AdminInsurance[]>([]);
   const [adminTransporterKycDocs, setAdminTransporterKycDocs] = useState<AdminTransporterKycDocument[]>([]);
   const [adminDriverKycDocs, setAdminDriverKycDocs] = useState<AdminDriverKycDocument[]>([]);
+  const [adminTransporterKycAllDocs, setAdminTransporterKycAllDocs] = useState<AdminVehicleKycDoc[]>([]);
+  const [adminDriverKycAllDocs, setAdminDriverKycAllDocs] = useState<AdminVehicleKycDoc[]>([]);
+  const [adminPendingTransporterVehicles, setAdminPendingTransporterVehicles] = useState<AdminFleetVehicle[]>([]);
+  const [adminPendingDriverVehicles, setAdminPendingDriverVehicles] = useState<AdminFleetVehicle[]>([]);
   const [adminProofs, setAdminProofs] = useState<AdminProof[]>([]);
   const [adminPayments, setAdminPayments] = useState<AdminPayment[]>([]);
   const [adminPayoutLoads, setAdminPayoutLoads] = useState<AdminPayoutLoad[]>([]);
@@ -412,7 +418,7 @@ export default function App() {
   async function loadAdminWorkspace() {
     setAdminLoading(true);
     setMessage("");
-    const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult, driverKycResult, insuranceStatusResult, transportersResult, payeesResult, payoutLoadsResult, outgoingPaymentsResult, incomingPaymentsResult, verifiedProofsResult, independentDriversResult, driverVehiclesResult, executivesResult, executivePermissionsResult] = await Promise.all([
+    const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult, driverKycResult, insuranceStatusResult, transportersResult, payeesResult, payoutLoadsResult, outgoingPaymentsResult, incomingPaymentsResult, verifiedProofsResult, independentDriversResult, driverVehiclesResult, executivesResult, executivePermissionsResult, transporterKycAllResult, driverKycAllResult, pendingTransporterVehiclesResult, pendingDriverVehiclesResult] = await Promise.all([
       supabase.from("loads")
         .select("id,company_id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,final_company_rate,rate_negotiation_status,negotiation_rounds")
         .eq("status", "pending")
@@ -466,6 +472,10 @@ export default function App() {
         .eq("verification_status", "approved"),
       supabase.from("profiles").select("id,full_name").eq("role", "executive").order("created_at", { ascending: false }),
       supabase.from("executive_permissions").select("executive_id,can_manage_loads,can_manage_drivers,can_verify_drivers,can_manage_routes,can_manage_companies,can_manage_rates,can_manage_payments,can_manage_invoices,can_view_live_tracking"),
+      supabase.from("transporter_kyc_documents").select("vehicle_id,document_type,storage_path,verification_status,expires_on").not("vehicle_id", "is", null),
+      supabase.from("driver_kyc_documents").select("vehicle_id,document_type,storage_path,verification_status,expires_on").not("vehicle_id", "is", null),
+      supabase.from("transporter_vehicles").select("id,transporter_id,vehicle_type,registration_number,capacity_tonnes,verification_status,rc_document_path,vehicle_photo_path,availability").eq("verification_status", "pending"),
+      supabase.from("vehicles").select("id,driver_id,vehicle_type,registration_number,capacity_tonnes,verification_status,rc_document_path,vehicle_photo_path").eq("verification_status", "pending"),
     ]);
     if (loadsResult.error || insuranceResult.error || proofResult.error || paymentResult.error) setMessage("Some Admin queues could not be loaded. Please refresh.");
     setAdminLoads((loadsResult.data ?? []) as AdminLoad[]);
@@ -481,6 +491,10 @@ export default function App() {
     setAdminDriverVehicles((driverVehiclesResult.data ?? []) as AdminDriverVehicle[]);
     setAdminExecutives((executivesResult.data ?? []) as AdminExecutive[]);
     setAdminExecutivePermissions((executivePermissionsResult.data ?? []) as ExecutivePermissionRow[]);
+    setAdminTransporterKycAllDocs((transporterKycAllResult.data ?? []) as AdminVehicleKycDoc[]);
+    setAdminDriverKycAllDocs((driverKycAllResult.data ?? []) as AdminVehicleKycDoc[]);
+    setAdminPendingTransporterVehicles((pendingTransporterVehiclesResult.data ?? []) as AdminFleetVehicle[]);
+    setAdminPendingDriverVehicles((pendingDriverVehiclesResult.data ?? []) as AdminFleetVehicle[]);
     setAdminPayoutLoads((payoutLoadsResult.data ?? []) as AdminPayoutLoad[]);
     setAdminOutgoingPayments((outgoingPaymentsResult.data ?? []) as AdminMoneyMovement[]);
     setAdminIncomingPayments((incomingPaymentsResult.data ?? []) as AdminMoneyMovement[]);
@@ -524,6 +538,30 @@ export default function App() {
     if (error || !data?.signedUrl) { setMessage("Private document could not be opened. Check Admin access."); return; }
     try { await Linking.openURL(data.signedUrl); }
     catch { setMessage("No compatible app is available to open this document."); }
+  }
+
+  async function approveAdminFleetVehicle(kind: "transporter" | "driver", vehicleId: string) {
+    const documents = kind === "transporter" ? adminTransporterKycAllDocs : adminDriverKycAllDocs;
+    const required = ["vehicle_rc", "vehicle_insurance", "vehicle_permit", "vehicle_fitness"];
+    const vehicleDocs = documents.filter((doc) => doc.vehicle_id === vehicleId);
+    const missing = required.filter((type) => !vehicleDocs.some((doc) =>
+      doc.document_type === type && doc.verification_status === "approved" &&
+      (!doc.expires_on || new Date(doc.expires_on) >= new Date())
+    ));
+    if (missing.length > 0) {
+      setMessage("Vehicle cannot be approved yet. Required approved documents: " + missing.join(", ").replaceAll("_", " ") + ".");
+      return;
+    }
+    setAdminActionId(vehicleId);
+    const result = kind === "transporter"
+      ? await supabase.from("transporter_vehicles").update({ verification_status: "approved", availability: true }).eq("id", vehicleId).eq("verification_status", "pending")
+      : await supabase.from("vehicles").update({ verification_status: "approved" }).eq("id", vehicleId).eq("verification_status", "pending");
+    if (result.error) setMessage(result.error.message || "Vehicle approval failed.");
+    else {
+      setMessage("Vehicle approved. It can now be selected for eligible loads.");
+      await loadAdminWorkspace();
+    }
+    setAdminActionId(null);
   }
 
   async function reviewDriverKycDocument(documentId: string, action: "approve" | "reject") {
@@ -1904,6 +1942,40 @@ export default function App() {
                       ) : null}
                     </View>
                   ))}
+                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Pending Vehicle Approval ({adminPendingTransporterVehicles.length + adminPendingDriverVehicles.length})</Text>
+                  {adminPendingTransporterVehicles.map((vehicle) => {
+                    const docs = adminTransporterKycAllDocs.filter((doc) => doc.vehicle_id === vehicle.id);
+                    return (
+                      <View key={vehicle.id} style={styles.loadCard}>
+                        <Text style={styles.loadRoute}>{vehicle.registration_number} • Transporter Fleet</Text>
+                        <Text style={styles.loadMeta}>{vehicle.vehicle_type} • {vehicle.capacity_tonnes ?? "—"} tonnes</Text>
+                        <Text style={styles.loadMeta}>Transporter: {vehicle.transporter_id?.slice(0, 8).toUpperCase()}</Text>
+                        <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(vehicle.rc_document_path || null)}><Text style={styles.secondaryText}>Open RC Document</Text></TouchableOpacity>
+                        <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(vehicle.vehicle_photo_path || null)}><Text style={styles.secondaryText}>Open Vehicle Photo</Text></TouchableOpacity>
+                        {["vehicle_rc","vehicle_insurance","vehicle_permit","vehicle_fitness"].map((kind) => {
+                          const doc = docs.find((item) => item.document_type === kind);
+                          return <Text key={kind} style={styles.loadMeta}>{kind.replaceAll("_", " ").toUpperCase()}: {doc?.verification_status.toUpperCase() || "MISSING"}{doc?.expires_on ? " • Expires " + doc.expires_on : ""}</Text>;
+                        })}
+                        <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === vehicle.id} onPress={() => approveAdminFleetVehicle("transporter", vehicle.id)}><Text style={styles.acceptText}>Approve Transporter Vehicle</Text></TouchableOpacity>
+                      </View>
+                    );
+                  })}
+                  {adminPendingDriverVehicles.map((vehicle) => {
+                    const docs = adminDriverKycAllDocs.filter((doc) => doc.vehicle_id === vehicle.id);
+                    return (
+                      <View key={vehicle.id} style={styles.loadCard}>
+                        <Text style={styles.loadRoute}>{vehicle.registration_number} • Individual Driver</Text>
+                        <Text style={styles.loadMeta}>{vehicle.vehicle_type} • {vehicle.capacity_tonnes ?? "—"} tonnes • Driver: {vehicle.driver_id.slice(0, 8).toUpperCase()}</Text>
+                        <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(vehicle.rc_document_path || null)}><Text style={styles.secondaryText}>Open RC Document</Text></TouchableOpacity>
+                        <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(vehicle.vehicle_photo_path || null)}><Text style={styles.secondaryText}>Open Vehicle Photo</Text></TouchableOpacity>
+                        {["vehicle_rc","vehicle_insurance","vehicle_permit","vehicle_fitness"].map((kind) => {
+                          const doc = docs.find((item) => item.document_type === kind);
+                          return <Text key={kind} style={styles.loadMeta}>{kind.replaceAll("_", " ").toUpperCase()}: {doc?.verification_status.toUpperCase() || "MISSING"}{doc?.expires_on ? " • Expires " + doc.expires_on : ""}</Text>;
+                        })}
+                        <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === vehicle.id} onPress={() => approveAdminFleetVehicle("driver", vehicle.id)}><Text style={styles.acceptText}>Approve Driver Vehicle</Text></TouchableOpacity>
+                      </View>
+                    );
+                  })}
                   <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Individual Driver KYC Review ({adminDriverKycDocs.length})</Text>
                   {adminDriverKycDocs.map((doc) => (
                     <View key={doc.id} style={styles.loadCard}>
