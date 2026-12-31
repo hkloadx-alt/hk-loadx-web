@@ -34,10 +34,10 @@ export default function RegisterPage() {
           >
             <div className="text-4xl">🏢</div>
             <h2 className="mt-4 text-xl font-bold text-white">
-              Company Registration
+              Shipper Registration
             </h2>
             <p className="mt-2 text-sm text-gray-300">
-              Register your company and submit transport requirements.
+              Register as a Shipper and submit transport requirements.
             </p>
           </Link>
 
