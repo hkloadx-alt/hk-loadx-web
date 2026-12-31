@@ -246,27 +246,31 @@ export default function App() {
       return;
     }
     setTransporterProfile(profile as TransporterProfile);
+    const { data: kycData, error: kycError } = await supabase
+      .from("transporter_kyc_documents")
+      .select("id,vehicle_id,document_type,document_number,expires_on,verification_status,rejection_reason,created_at")
+      .eq("transporter_id", profile.id)
+      .order("created_at", { ascending: false });
+    if (kycError) setMessage("KYC documents could not be loaded. Please refresh or contact Admin.");
+    setTransporterKycDocuments((kycData ?? []) as TransporterKycDocument[]);
     if (profile.verification_status !== "approved" || profile.account_status !== "active") {
       setFleetDrivers([]);
       setFleetVehicles([]);
       setTransporterLoads([]);
-      setTransporterKycDocuments([]);
       setFleetLoading(false);
       return;
     }
-    const [driversResult, vehiclesResult, loadsResult, kycResult] = await Promise.all([
+    const [driversResult, vehiclesResult, loadsResult] = await Promise.all([
       supabase.from("drivers").select("id,user_id,licence_number,availability,verification_status,account_status").eq("transporter_id", profile.id),
       supabase.from("transporter_vehicles").select("id,vehicle_type,registration_number,capacity_tonnes,assigned_driver_id,verification_status,availability").eq("transporter_id", profile.id),
       supabase.from("loads").select("id,pickup_city,drop_city,truck_type,weight,pickup_date,status,final_transporter_rate,rate_negotiation_status").eq("assigned_transporter_id", profile.id).order("created_at", { ascending: false }),
-      supabase.from("transporter_kyc_documents").select("id,vehicle_id,document_type,document_number,expires_on,verification_status,rejection_reason,created_at").eq("transporter_id", profile.id).order("created_at", { ascending: false }),
     ]);
-    if (driversResult.error || vehiclesResult.error || loadsResult.error || kycResult.error) {
+    if (driversResult.error || vehiclesResult.error || loadsResult.error) {
       setMessage("Some fleet details could not be loaded. Check your account access and refresh.");
     }
     setFleetDrivers((driversResult.data ?? []) as FleetDriver[]);
     setFleetVehicles((vehiclesResult.data ?? []) as FleetVehicle[]);
     setTransporterLoads((loadsResult.data ?? []) as TransporterLoad[]);
-    setTransporterKycDocuments((kycResult.data ?? []) as TransporterKycDocument[]);
     setFleetLoading(false);
   }
 
@@ -363,7 +367,29 @@ export default function App() {
                     </View>
                   ) : null}
                   {transporterProfile && (transporterProfile.verification_status !== "approved" || transporterProfile.account_status !== "active") ? (
-                    <Text style={styles.emptyState}>Your Transporter account is awaiting Admin approval and activation. Fleet and orders will appear after approval.</Text>
+                    <Text style={styles.emptyState}>Your Transporter account is awaiting Admin approval and activation. Complete and keep your business KYC documents ready below. Fleet and orders will appear after approval.</Text>
+                    <Text style={[styles.sectionHeading, { marginTop: 14 }]}>Business KYC Checklist</Text>
+                    {([
+                      ["business_pan", "Business PAN"],
+                      ["gst_certificate", "GST Certificate (if registered)"],
+                      ["business_registration", "Business Registration / Udyam"],
+                      ["address_proof", "Business Address Proof"],
+                      ["owner_identity", "Owner Identity Proof"],
+                    ] as const).map(([kind, label]) => {
+                      const latest = transporterKycDocuments.find((doc) => doc.vehicle_id === null && doc.document_type === kind);
+                      return (
+                        <View key={kind} style={styles.kycRow}>
+                          <View style={styles.kycCopy}>
+                            <Text style={styles.kycTitle}>{label}</Text>
+                            <Text style={styles.loadMeta}>{latest?.verification_status.toUpperCase() ?? "NOT SUBMITTED"}</Text>
+                            {latest?.rejection_reason ? <Text style={styles.kycRejected}>Reason: {latest.rejection_reason}</Text> : null}
+                          </View>
+                          <View style={[styles.kycStatus, latest?.verification_status === "approved" ? styles.kycApproved : latest?.verification_status === "rejected" ? styles.kycRejectedPill : styles.kycPending]}>
+                            <Text style={styles.kycStatusText}>{latest?.verification_status === "approved" ? "Verified" : latest?.verification_status === "rejected" ? "Re-upload" : latest ? "In review" : "Required"}</Text>
+                          </View>
+                        </View>
+                      );
+                    })}
                   ) : null}
                   {transporterProfile?.verification_status === "approved" && transporterProfile.account_status === "active" ? (
                     <>
