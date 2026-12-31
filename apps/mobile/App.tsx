@@ -22,6 +22,7 @@ import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 
 type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pending";
 
+type ExecutiveLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; created_at: string };
 type AdminLoad = { id: string; company_id: string | null; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; rate_negotiation_status: string; negotiation_rounds: number };
 type AdminInsurance = { load_id: string; insurer_name: string; policy_number: string; invoice_value: number; insured_value: number; policy_start_date: string; policy_expiry_date: string; theft_cover: boolean; policy_document_path: string; verification_status: string; admin_note: string | null };
 type AdminProof = { load_id: string; delivery_photo_path: string; receipt_document_path: string | null; receiver_name: string; receiver_mobile: string; submitted_at: string; verification_status: string; admin_note: string | null };
@@ -174,6 +175,9 @@ export default function App() {
   const [driverLoads, setDriverLoads] = useState<DriverLoad[]>([]);
   const [loadsLoading, setLoadsLoading] = useState(false);
   const [loadActionId, setLoadActionId] = useState<string | null>(null);
+  const [executiveLoads, setExecutiveLoads] = useState<ExecutiveLoad[]>([]);
+  const [executiveLoading, setExecutiveLoading] = useState(false);
+  const [executivePermissions, setExecutivePermissions] = useState<Record<string, boolean>>({});
   const [adminLoads, setAdminLoads] = useState<AdminLoad[]>([]);
   const [adminInsurances, setAdminInsurances] = useState<AdminInsurance[]>([]);
   const [adminProofs, setAdminProofs] = useState<AdminProof[]>([]);
@@ -261,6 +265,24 @@ export default function App() {
     setSession(null);
     setPassword("");
     setSubmitting(false);
+  }
+
+  async function loadExecutiveWorkspace() {
+    setExecutiveLoading(true);
+    setMessage("");
+    const permissionNames = ["manage_loads", "manage_drivers", "verify_drivers", "manage_routes", "manage_companies", "manage_rates", "manage_payments", "manage_invoices", "can_view_live_tracking"];
+    const [loadsResult, ...permissionResults] = await Promise.all([
+      supabase.rpc("get_my_executive_loads"),
+      ...permissionNames.map((permission) => supabase.rpc("has_executive_permission", { permission_name: permission })),
+    ]);
+    if (loadsResult.error) setMessage("Your assigned operations could not be loaded. Please refresh or contact Admin.");
+    setExecutiveLoads((loadsResult.data ?? []) as ExecutiveLoad[]);
+    const nextPermissions: Record<string, boolean> = {};
+    permissionNames.forEach((permission, index) => {
+      nextPermissions[permission] = permissionResults[index]?.data === true;
+    });
+    setExecutivePermissions(nextPermissions);
+    setExecutiveLoading(false);
   }
 
   async function loadAdminWorkspace() {
@@ -582,6 +604,11 @@ export default function App() {
   }, [role]);
 
   useEffect(() => {
+    if (role === "executive") void loadExecutiveWorkspace();
+    else { setExecutiveLoads([]); setExecutivePermissions({}); }
+  }, [role]);
+
+  useEffect(() => {
     if (role === "admin") void loadAdminWorkspace();
     else setAdminLoads([]);
   }, [role]);
@@ -619,7 +646,40 @@ export default function App() {
               <Text style={styles.heading}>{roleCopy[role].title}</Text>
               <Text style={styles.muted}>{roleCopy[role].subtitle}</Text>
               <View style={styles.emailPill}><Text style={styles.emailText}>{session.user.email}</Text></View>
-              {role === "admin" ? (
+              {role === "executive" ? (
+                <View style={styles.driverSection}>
+                  <View style={styles.sectionHeadingRow}>
+                    <Text style={styles.sectionHeading}>Executive Operations</Text>
+                    <TouchableOpacity onPress={loadExecutiveWorkspace} disabled={executiveLoading}>
+                      <Text style={styles.refreshText}>{executiveLoading ? "Loading..." : "Refresh"}</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <Text style={styles.loadMeta}>Your available modules are controlled by permissions granted by HK LOADX Admin.</Text>
+                  {Object.entries(executivePermissions).filter(([, allowed]) => allowed).length === 0 ? (
+                    <Text style={styles.emptyState}>No operational permissions are currently assigned. Contact Admin to request access.</Text>
+                  ) : (
+                    <View style={styles.loadCard}>
+                      {Object.entries(executivePermissions).filter(([, allowed]) => allowed).map(([permission]) => (
+                        <Text key={permission} style={styles.featureText}>✓ {permission.replaceAll("_", " ").toUpperCase()}</Text>
+                      ))}
+                    </View>
+                  )}
+                  {executivePermissions.manage_loads ? (
+                    <>
+                      <Text style={[styles.sectionHeading, { marginTop: 16 }]}>My Assigned Orders ({executiveLoads.length})</Text>
+                      {executiveLoads.length === 0 ? <Text style={styles.emptyState}>No orders are assigned to you at the moment.</Text> : executiveLoads.map((load) => (
+                        <View key={load.id} style={styles.loadCard}>
+                          <Text style={styles.loadRoute}>{load.pickup_city} → {load.drop_city}</Text>
+                          <Text style={styles.loadMeta}>{[load.material_type, load.truck_type, load.weight].filter(Boolean).join(" • ") || "Load details"}</Text>
+                          <Text style={styles.loadMeta}>Pickup: {load.pickup_date || "To be confirmed"}</Text>
+                          <Text style={styles.loadStatus}>{load.status.replaceAll("_", " ").toUpperCase()}</Text>
+                        </View>
+                      ))}
+                    </>
+                  ) : null}
+                  {!!message && <Text accessibilityRole="alert" style={styles.inlineMessage}>{message}</Text>}
+                </View>
+              ) : role === "admin" ? (
                 <View style={styles.driverSection}>
                   <View style={styles.sectionHeadingRow}>
                     <Text style={styles.sectionHeading}>Admin Load & Quote Queue</Text>
