@@ -25,7 +25,9 @@ import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 type Role = "admin" | "executive" | "company" | "driver" | "transporter" | "pending";
 
 type ExecutiveLoad = { id: string; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; created_at: string };
-type AdminLoad = { id: string; company_id: string | null; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; rate_negotiation_status: string; negotiation_rounds: number };
+type AdminTransporter = { id: string; business_name: string };
+type AdminInsuranceStatus = { load_id: string; verification_status: string };
+type AdminLoad = { id: string; company_id: string | null; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; final_company_rate: number | null; rate_negotiation_status: string; negotiation_rounds: number };
 type AdminDriverKycDocument = { id: string; driver_id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
 type AdminTransporterKycDocument = { id: string; transporter_id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
 type AdminInsurance = { load_id: string; insurer_name: string; policy_number: string; invoice_value: number; insured_value: number; policy_start_date: string; policy_expiry_date: string; theft_cover: boolean; policy_document_path: string; verification_status: string; admin_note: string | null };
@@ -209,6 +211,10 @@ export default function App() {
   const [executiveLoading, setExecutiveLoading] = useState(false);
   const [executivePermissions, setExecutivePermissions] = useState<Record<string, boolean>>({});
   const [adminLoads, setAdminLoads] = useState<AdminLoad[]>([]);
+  const [adminInsuranceStatuses, setAdminInsuranceStatuses] = useState<AdminInsuranceStatus[]>([]);
+  const [adminTransporters, setAdminTransporters] = useState<AdminTransporter[]>([]);
+  const [adminSelectedTransporters, setAdminSelectedTransporters] = useState<Record<string, string>>({});
+  const [adminTransporterRates, setAdminTransporterRates] = useState<Record<string, string>>({});
   const [adminInsurances, setAdminInsurances] = useState<AdminInsurance[]>([]);
   const [adminTransporterKycDocs, setAdminTransporterKycDocs] = useState<AdminTransporterKycDocument[]>([]);
   const [adminDriverKycDocs, setAdminDriverKycDocs] = useState<AdminDriverKycDocument[]>([]);
@@ -374,10 +380,12 @@ export default function App() {
   async function loadAdminWorkspace() {
     setAdminLoading(true);
     setMessage("");
-    const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult, driverKycResult] = await Promise.all([
+    const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult, driverKycResult, insuranceStatusResult, transportersResult, payeesResult] = await Promise.all([
       supabase.from("loads")
-        .select("id,company_id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,rate_negotiation_status,negotiation_rounds")
+        .select("id,company_id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,final_company_rate,rate_negotiation_status,negotiation_rounds")
         .eq("status", "pending")
+        .is("assigned_transporter_id", null)
+        .is("assigned_to", null)
         .order("created_at", { ascending: false }),
       supabase.from("load_insurance_documents")
         .select("load_id,insurer_name,policy_number,invoice_value,insured_value,policy_start_date,policy_expiry_date,theft_cover,policy_document_path,verification_status,admin_note")
@@ -400,6 +408,9 @@ export default function App() {
         .select("id,driver_id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason")
         .eq("verification_status", "pending")
         .order("created_at", { ascending: false }),
+      supabase.from("load_insurance_documents").select("load_id,verification_status").eq("verification_status", "verified"),
+      supabase.from("transporters").select("id,business_name").eq("verification_status", "approved").eq("account_status", "active"),
+      supabase.from("transporter_payees").select("transporter_id").eq("is_active", true),
     ]);
     if (loadsResult.error || insuranceResult.error || proofResult.error || paymentResult.error) setMessage("Some Admin queues could not be loaded. Please refresh.");
     setAdminLoads((loadsResult.data ?? []) as AdminLoad[]);
@@ -408,6 +419,9 @@ export default function App() {
     setAdminPayments((paymentResult.data ?? []) as AdminPayment[]);
     setAdminTransporterKycDocs((transporterKycResult.data ?? []) as AdminTransporterKycDocument[]);
     setAdminDriverKycDocs((driverKycResult.data ?? []) as AdminDriverKycDocument[]);
+    setAdminInsuranceStatuses((insuranceStatusResult.data ?? []) as AdminInsuranceStatus[]);
+    const activePayeeIds = new Set((payeesResult.data ?? []).map((item) => item.transporter_id));
+    setAdminTransporters(((transportersResult.data ?? []) as AdminTransporter[]).filter((item) => activePayeeIds.has(item.id)));
     setAdminLoading(false);
   }
 
@@ -497,6 +511,32 @@ export default function App() {
     } else {
       setAdminReviewNote("");
       setMessage(payload?.message || "Review completed.");
+      await loadAdminWorkspace();
+    }
+    setAdminActionId(null);
+  }
+
+  async function assignAdminLoadToTransporter(loadId: string) {
+    const transporterId = adminSelectedTransporters[loadId];
+    const transporterRate = Number((adminTransporterRates[loadId] || "").trim());
+    if (!transporterId || !Number.isFinite(transporterRate) || transporterRate <= 0) {
+      setMessage("Select an approved Transporter and enter its payout rate.");
+      return;
+    }
+    setAdminActionId(loadId);
+    setMessage("");
+    const { data, error } = await supabase.rpc("admin_assign_load_to_transporter", {
+      p_load_id: loadId,
+      p_transporter_id: transporterId,
+      p_transporter_rate: transporterRate,
+    });
+    const payload = data as { success?: boolean; message?: string } | null;
+    if (error || !payload?.success) {
+      setMessage(payload?.message || error?.message || "Transporter assignment could not be completed.");
+    } else {
+      setAdminSelectedTransporters((current) => { const next = { ...current }; delete next[loadId]; return next; });
+      setAdminTransporterRates((current) => { const next = { ...current }; delete next[loadId]; return next; });
+      setMessage("Order assigned to the selected Transporter. Its own fleet can now allocate a suitable Driver and Vehicle.");
       await loadAdminWorkspace();
     }
     setAdminActionId(null);
@@ -1593,7 +1633,31 @@ export default function App() {
                       {["quoted", "admin_countered"].includes(load.rate_negotiation_status) ? (
                         <Text style={styles.loadMeta}>Company response pending • Current quote ₹{Number(load.company_rate || 0).toLocaleString("en-IN")}</Text>
                       ) : null}
-                      {load.rate_negotiation_status === "agreed" ? <Text style={styles.loadMeta}>Company rate agreed. Insurance verification and eligible fleet assignment are next.</Text> : null}
+                      {load.rate_negotiation_status === "agreed" ? (
+                        <>
+                          <Text style={styles.loadMeta}>Company rate agreed • Insurance: {adminInsuranceStatuses.some((doc) => doc.load_id === load.id) ? "VERIFIED" : "NOT VERIFIED"}</Text>
+                          {adminInsuranceStatuses.some((doc) => doc.load_id === load.id) ? (
+                            <>
+                              <Text style={styles.label}>ASSIGN TO APPROVED TRANSPORTER</Text>
+                              {adminTransporters.length === 0 ? <Text style={styles.emptyState}>No approved Transporter with an active payout account is available.</Text> : adminTransporters.map((transporter) => (
+                                <TouchableOpacity key={transporter.id} style={[styles.loadCard, adminSelectedTransporters[load.id] === transporter.id && styles.selectedFleetCard]} onPress={() => setAdminSelectedTransporters((current) => ({ ...current, [load.id]: transporter.id }))}>
+                                  <Text style={styles.loadMeta}>{transporter.business_name}</Text>
+                                  {adminSelectedTransporters[load.id] === transporter.id ? <Text style={styles.selectedText}>SELECTED</Text> : null}
+                                </TouchableOpacity>
+                              ))}
+                              {adminTransporters.length > 0 ? (
+                                <>
+                                  <Text style={styles.label}>TRANSPORTER PAYOUT RATE (₹)</Text>
+                                  <TextInput style={styles.input} value={adminTransporterRates[load.id] || ""} onChangeText={(value) => setAdminTransporterRates((current) => ({ ...current, [load.id]: value }))} placeholder="Must be below final company rate" placeholderTextColor="#8290A3" keyboardType="decimal-pad" />
+                                  <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === load.id} onPress={() => assignAdminLoadToTransporter(load.id)}>
+                                    <Text style={styles.acceptText}>{adminActionId === load.id ? "Assigning..." : "ASSIGN TO TRANSPORTER"}</Text>
+                                  </TouchableOpacity>
+                                </>
+                              ) : null}
+                            </>
+                          ) : <Text style={styles.emptyState}>Assignment is blocked until the Goods-in-Transit insurance is verified, value-matched and valid for the pickup date.</Text>}
+                        </>
+                      ) : null}
                     </View>
                   ))}
                   <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Individual Driver KYC Review ({adminDriverKycDocs.length})</Text>
