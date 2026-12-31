@@ -1100,7 +1100,7 @@ export default function App() {
       supabase.rpc("get_my_company_invoices"),
     ]);
     if (loadsResult.error) setMessage("Your transport requests could not be loaded. Please refresh.");
-    if (kycResult.error?.code === "42P01") setMessage("Shipper KYC register is awaiting Admin database activation. Other Company functions remain available.");
+    if (kycResult.error?.code === "42P01") setMessage("Shipper KYC register is awaiting Admin database activation. Other Shipper features remain available.");
     else if (insuranceResult.error || kycResult.error || paymentsResult.error || proofsResult.error || invoicesResult.error) setMessage("Some KYC, insurance, payment or invoice records could not be loaded. Please refresh.");
     setCompanyLoads((loadsResult.data ?? []) as CompanyLoad[]);
     setCompanyInsuranceDocs((insuranceResult.data ?? []) as CompanyInsurance[]);
