@@ -351,6 +351,14 @@ export default function App() {
     setSubmitting(false);
   }
 
+  async function openWebsiteRegistration(path: string) {
+    try {
+      await Linking.openURL("https://www.hkloadx.com" + path);
+    } catch {
+      setMessage("Unable to open the registration page. Visit hkloadx.com in your browser.");
+    }
+  }
+
   async function sendPasswordReset() {
     const normalizedEmail = email.trim().toLowerCase();
     if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
@@ -2556,7 +2564,13 @@ export default function App() {
                 {submitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SECURE LOGIN</Text>}
               </TouchableOpacity>
               <TouchableOpacity onPress={sendPasswordReset} disabled={submitting} style={{ alignSelf: "flex-end", marginTop: 14 }}><Text style={styles.refreshText}>Forgot password?</Text></TouchableOpacity>
-              <Text style={styles.note}>{isSupabaseConfigured ? "New customer? Use Quick Load Connect on hkloadx.com to submit a load request." : "Preview build: secure login is disabled until the Supabase build settings are configured."}</Text>
+              <Text style={styles.note}>{isSupabaseConfigured ? "Choose the correct registration route below. Your verified account role controls access." : "Preview build: secure login is disabled until the Supabase build settings are configured."}</Text>
+              <View style={{ gap: 10, marginTop: 14 }}>
+                <TouchableOpacity style={styles.secondaryButton} onPress={() => openWebsiteRegistration("/request-quote")}><Text style={styles.secondaryText}>Company • Quick Load / Registration</Text></TouchableOpacity>
+                <TouchableOpacity style={styles.secondaryButton} onPress={() => openWebsiteRegistration("/register/driver")}><Text style={styles.secondaryText}>Register as Individual Driver</Text></TouchableOpacity>
+                <TouchableOpacity style={styles.secondaryButton} onPress={() => openWebsiteRegistration("/register/transporter")}><Text style={styles.secondaryText}>Register as Transporter</Text></TouchableOpacity>
+              </View>
+              <Text style={styles.note}>Admin and Executive accounts are created and controlled by HK LOADX Admin. Transporter Drivers must use their secure invitation link.</Text>
             </View>
           )}
           <Text style={styles.footer}>HK LOADX • Secure Transport Network • India</Text>
