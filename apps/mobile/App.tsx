@@ -307,10 +307,6 @@ export default function App() {
       if (allow) {
         const permission = await Location.requestForegroundPermissionsAsync();
         choice = permission.status === "granted" ? "allowed" : "skipped";
-        if (choice === "allowed") {
-          // Confirm the foreground permission is usable; no location is collected or shared here.
-          await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null);
-        }
       }
       setRegistrationLocationChoice(choice);
       await AsyncStorage.setItem("hkloadx.registration-location-choice", choice);
