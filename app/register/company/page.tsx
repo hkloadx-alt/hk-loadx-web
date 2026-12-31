@@ -222,10 +222,10 @@ export default function CompanyRegistrationPage() {
           }}>
             {[
               {
-                label: "Company Name *",
+                label: "Shipper / Business Name *",
                 value: companyName,
                 set: setCompanyName,
-                placeholder: "Enter registered company name"
+                placeholder: "Enter your registered business name"
               },
               {
                 label: "Contact Person Name *",
