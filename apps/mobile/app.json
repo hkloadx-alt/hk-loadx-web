@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "HK LOADX",
+    "slug": "hk-loadx",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "hkloadx",
+    "android": {
+      "package": "com.hkloadx.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#071426"
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": ""
+      }
+    }
+  }
+}
