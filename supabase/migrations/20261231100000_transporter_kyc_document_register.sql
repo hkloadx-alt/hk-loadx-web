@@ -32,7 +32,7 @@ create index if not exists transporter_kyc_documents_owner_idx
 
 alter table public.transporter_kyc_documents enable row level security;
 revoke all on public.transporter_kyc_documents from anon, authenticated;
-grant select, insert on public.transporter_kyc_documents to authenticated;
+grant select, insert, update on public.transporter_kyc_documents to authenticated;
 
 drop policy if exists "Transporter reads own KYC documents" on public.transporter_kyc_documents;
 create policy "Transporter reads own KYC documents"
