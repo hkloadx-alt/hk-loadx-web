@@ -75,7 +75,7 @@ function BrandLaunchScreen() {
 
   return (
     <SafeAreaView style={styles.launch}>
-      <StatusBar barStyle="light-content" backgroundColor={NAVY} />
+      <StatusBar barStyle="light-content" />
       <View style={styles.launchCenter}>
         <View style={styles.logoStage}>
           <Animated.View style={[styles.halo, { opacity: haloOpacity, transform: [{ scale: haloScale }] }]} />
@@ -167,14 +167,13 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="light-content" backgroundColor={NAVY} />
+      <StatusBar barStyle="light-content" />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.brand}>
             <Image source={{ uri: LOGO_URI }} style={styles.brandLogo} resizeMode="contain" />
             <Text style={styles.tagline}>CONNECTING INDIA. DELIVERING TRUST.</Text>
           </View>
-
           {session && role ? (
             <View style={styles.panel}>
               <Text style={styles.eyebrow}>SECURE WORKSPACE</Text>
@@ -183,10 +182,7 @@ export default function App() {
               <View style={styles.emailPill}><Text style={styles.emailText}>{session.user.email}</Text></View>
               <View style={styles.featureList}>
                 {roleCopy[role].features.map((feature) => (
-                  <View key={feature} style={styles.featureRow}>
-                    <View style={styles.dot} />
-                    <Text style={styles.featureText}>{feature}</Text>
-                  </View>
+                  <View key={feature} style={styles.featureRow}><View style={styles.dot} /><Text style={styles.featureText}>{feature}</Text></View>
                 ))}
               </View>
               <Text style={styles.note}>Your account role is verified from the HK LOADX database. Operational screens are being built in the next app phase.</Text>
@@ -235,7 +231,6 @@ const styles = StyleSheet.create({
   launchProgressTrack: { width: 116, height: 2, backgroundColor: "#FFFFFF22", borderRadius: 2, overflow: "hidden", marginTop: 22 },
   launchProgressFill: { width: "65%", height: 2, backgroundColor: GOLD, borderRadius: 2, alignSelf: "center" },
   launchFooter: { position: "absolute", bottom: 28, color: "#6F8299", fontSize: 9, letterSpacing: 2 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: NAVY },
   content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 22, paddingVertical: 30 },
   brand: { alignItems: "center", marginBottom: 28 },
   brandLogo: { width: 180, height: 92 },
