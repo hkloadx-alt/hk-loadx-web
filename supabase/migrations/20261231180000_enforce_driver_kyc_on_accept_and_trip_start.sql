@@ -166,7 +166,7 @@ begin
     raise exception 'Authentication required';
   end if;
 
-  if p_action not in ('accept','reject') then
+  if p_action is null or p_action not in ('accept','reject') then
     raise exception 'Invalid action. Trip start requires a valid GPS location.';
   end if;
 
