@@ -28,6 +28,13 @@ import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 const LOCATION_TASK_NAME = "hk-loadx-active-trip-location";
 const ACTIVE_TRIP_STORAGE_KEY = "hkloadx.active-trip-id";
 
+function isExpiryDatePast(date: string | null | undefined) {
+  if (!date) return false;
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return date.slice(0, 10) < today;
+}
+
 function createGpsEventId() {
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (char) => {
     const random = Math.floor(Math.random() * 16);
@@ -643,7 +650,7 @@ export default function App() {
       const latest = vehicleDocs.find((doc) => doc.document_type === type);
       return !latest || latest.verification_status !== "approved" ||
         (type !== "vehicle_rc" && !latest.expires_on) ||
-        (!!latest.expires_on && new Date(latest.expires_on) < new Date());
+        (!!latest.expires_on && isExpiryDatePast(latest.expires_on));
     });
     if (missing.length > 0) {
       setMessage("Vehicle cannot be approved yet. Required approved documents: " + missing.join(", ").replaceAll("_", " ") + ".");
@@ -715,7 +722,7 @@ export default function App() {
         const latest = docs.find((doc) => doc.document_type === type);
         return !latest || latest.verification_status !== "approved" ||
           (type === "driver_license" && !latest.expires_on) ||
-          (!!latest.expires_on && new Date(latest.expires_on) < new Date());
+          (!!latest.expires_on && isExpiryDatePast(latest.expires_on));
       });
       if (missing.length) { setMessage("Driver approval blocked. Missing verified documents: " + missing.join(", ").replaceAll("_", " ")); return; }
       setAdminActionId(accountId);
@@ -743,7 +750,7 @@ export default function App() {
       setMessage("A valid expiry date is required for this document.");
       return;
     }
-    if (action === "approve" && document.expires_on && new Date(document.expires_on) < new Date()) {
+    if (action === "approve" && document.expires_on && isExpiryDatePast(document.expires_on)) {
       setMessage("This document is expired and cannot be approved.");
       return;
     }
@@ -778,7 +785,7 @@ export default function App() {
       setMessage("A valid expiry date is required for this document.");
       return;
     }
-    if (action === "approve" && document.expires_on && new Date(document.expires_on) < new Date()) {
+    if (action === "approve" && document.expires_on && isExpiryDatePast(document.expires_on)) {
       setMessage("This document is expired and cannot be approved.");
       return;
     }
@@ -2880,7 +2887,7 @@ export default function App() {
                             ["vehicle_fitness", "Fitness Certificate"],
                           ] as const).map(([kind, label]) => {
                             const latest = transporterKycDocuments.find((doc) => doc.vehicle_id === vehicle.id && doc.document_type === kind);
-                            const expired = !!latest?.expires_on && new Date(latest.expires_on) < new Date();
+                            const expired = !!latest?.expires_on && isExpiryDatePast(latest.expires_on);
                             return (
                               <View key={kind} style={styles.kycRow}>
                                 <View style={styles.kycCopy}>
@@ -3072,7 +3079,7 @@ export default function App() {
                             ["vehicle_fitness", "Fitness Certificate"],
                           ] as const).map(([kind, label]) => {
                             const latest = driverKycDocs.find((doc) => doc.vehicle_id === vehicle.id && doc.document_type === kind);
-                            const expired = !!latest?.expires_on && new Date(latest.expires_on) < new Date();
+                            const expired = !!latest?.expires_on && isExpiryDatePast(latest.expires_on);
                             return (
                               <View key={kind} style={styles.kycRow}>
                                 <View style={styles.kycCopy}>
