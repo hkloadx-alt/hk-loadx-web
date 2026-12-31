@@ -416,6 +416,7 @@ export default function App() {
   const [companyInvoices, setCompanyInvoices] = useState<CompanyInvoice[]>([]);
   const [companyLoading, setCompanyLoading] = useState(false);
   const [companySubmitting, setCompanySubmitting] = useState(false);
+  const [companyWhatsappMessage, setCompanyWhatsappMessage] = useState("");
   const [companyRateActionId, setCompanyRateActionId] = useState<string | null>(null);
   const [companyOfferRate, setCompanyOfferRate] = useState("");
   const [pickupCity, setPickupCity] = useState("");
@@ -1444,7 +1445,8 @@ export default function App() {
     }
     setCompanySubmitting(true);
     setMessage("");
-    const { error } = await supabase.from("loads").insert({
+    const loadDetails = { pickup: pickupCity.trim(), drop: dropCity.trim(), goods: materialType.trim() || "Not specified" };
+    const { data: createdLoad, error } = await supabase.from("loads").insert({
       company_id: companyProfile.id,
       created_by: session?.user.id,
       pickup_city: pickupCity.trim(),
@@ -1454,7 +1456,7 @@ export default function App() {
       weight: loadWeight.trim() || null,
       pickup_date: pickupDate.trim() || null,
       status: "pending",
-    });
+    }).select("id").single();
     if (error) {
       setMessage("Load request could not be submitted. Check your account approval and try again.");
     } else {
@@ -1465,6 +1467,7 @@ export default function App() {
       setLoadWeight("");
       setPickupDate("");
       setMessage("Load request submitted. HK LOADX Admin will review it and share a quote.");
+      setCompanyWhatsappMessage(`Hello HK LOADX, I have posted a new load. Load ID: ${createdLoad?.id || "Pending"}. Pickup: ${loadDetails.pickup}. Delivery: ${loadDetails.drop}. Goods: ${loadDetails.goods}. Please assist.`);
       await loadCompanyWorkspace();
     }
     setCompanySubmitting(false);
@@ -2754,6 +2757,7 @@ export default function App() {
                       <TouchableOpacity style={[styles.primaryButton, companySubmitting && styles.disabled]} onPress={submitCompanyLoad} disabled={companySubmitting}>
                         {companySubmitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SUBMIT LOAD REQUEST</Text>}
                       </TouchableOpacity>
+                      {companyWhatsappMessage ? <TouchableOpacity style={[styles.primaryButton, { backgroundColor: "#167C45", marginTop: 10 }]} onPress={() => Linking.openURL(`https://wa.me/918830599625?text=${encodeURIComponent(companyWhatsappMessage)}`)}><Text style={styles.primaryText}>CHAT WITH HK LOADX ON WHATSAPP</Text></TouchableOpacity> : null}
                       <Text style={styles.note}>No driver or transporter contact details are shown. HK LOADX Admin manages quotation and dispatch.</Text>
                     </View>
                   ) : null}
