@@ -49,10 +49,15 @@ begin
 
   if not exists (
     select 1
-    from public.load_insurance_documents insurance
-    where insurance.load_id = v_load.id
-      and insurance.company_id = v_load.company_id
-      and insurance.verification_status = 'verified'
+    from (
+      select insurance.*
+      from public.load_insurance_documents insurance
+      where insurance.load_id = v_load.id
+        and insurance.company_id = v_load.company_id
+      order by insurance.created_at desc
+      limit 1
+    ) insurance
+    where insurance.verification_status = 'verified'
       and insurance.invoice_value = insurance.insured_value
       and insurance.policy_start_date <= v_pickup_date
       and insurance.policy_expiry_date >= v_pickup_date
