@@ -3242,7 +3242,7 @@ export default function App() {
                 </TouchableOpacity>
               </View>
             )
-          )}}
+          )}
           <Text style={styles.footer}>HK LOADX • Secure Transport Network • India</Text>
         </ScrollView>
       </KeyboardAvoidingView>
