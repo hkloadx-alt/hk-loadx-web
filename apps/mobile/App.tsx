@@ -1674,8 +1674,12 @@ export default function App() {
     setDriverProofs((proofResult.data ?? []) as DriverProof[]);
     setDriverVehicles((vehiclesResult.data ?? []) as DriverVehicle[]);
     setDriverKycDocs((kycResult.data ?? []) as DriverKycDocument[]);
-    setDriverTripSession((current) => current?.id === tripSessionResult.data?.id ? current : (tripSessionResult.data as DriverTripSession | null));
-    setDriverTripSessionChecked(true);
+    if (tripSessionResult.error) {
+      setMessage("Active trip session could not be checked. GPS sharing will remain unchanged until refreshed.");
+    } else {
+      setDriverTripSession((current) => current?.id === tripSessionResult.data?.id ? current : (tripSessionResult.data as DriverTripSession | null));
+      setDriverTripSessionChecked(true);
+    }
     setLoadsLoading(false);
   }
 
