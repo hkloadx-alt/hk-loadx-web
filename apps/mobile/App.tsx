@@ -865,7 +865,7 @@ export default function App() {
         setMessage("Vehicle photo upload failed.");
         return;
       }
-      const { error } = await supabase.from("transporter_vehicles").insert({
+      const { data: vehicle, error } = await supabase.from("transporter_vehicles").insert({
         transporter_id: transporterProfile.id,
         vehicle_type: vehicleTypeInput.trim(),
         registration_number: vehicleRegistrationInput.trim().toUpperCase(),
@@ -874,12 +874,24 @@ export default function App() {
         vehicle_photo_path: photoPath,
         verification_status: "pending",
         availability: true,
-      });
-      if (error) {
+      }).select("id").single();
+      if (error || !vehicle) {
         await supabase.storage.from("hkloadx-private-documents").remove([rcPath, photoPath]);
-        setMessage(error.message || "Vehicle registration could not be submitted.");
+        setMessage(error?.message || "Vehicle registration could not be submitted.");
       } else {
-        setMessage("Vehicle submitted for Admin verification. Add Insurance, Permit and Fitness documents from the checklist.");
+        const { error: kycError } = await supabase.from("transporter_kyc_documents").insert({
+          transporter_id: transporterProfile.id,
+          vehicle_id: vehicle.id,
+          document_type: "vehicle_rc",
+          storage_path: rcPath,
+          verification_status: "pending",
+          rejection_reason: null,
+          reviewed_by: null,
+          reviewed_at: null,
+        });
+        setMessage(kycError
+          ? "Vehicle registered for Admin verification. The vehicle KYC register still needs its approved database migration."
+          : "Vehicle and RC submitted for Admin verification. Add Insurance, Permit and Fitness documents from the checklist.");
         setVehicleTypeInput("");
         setVehicleRegistrationInput("");
         setVehicleCapacityInput("");
