@@ -434,7 +434,7 @@ export default function App() {
       return;
     }
     setCompanyProfile(profile as CompanyProfile);
-    const [loadsResult, insuranceResult, paymentsResult, invoicesResult] = await Promise.all([
+    const [loadsResult, insuranceResult, paymentsResult, proofsResult, invoicesResult] = await Promise.all([
       supabase.from("loads")
         .select("id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,final_company_rate,company_advance_percent,rate_negotiation_status,negotiation_rounds,created_at")
         .eq("company_id", profile.id)
@@ -1119,11 +1119,15 @@ export default function App() {
                       {Number(load.final_company_rate) > 0 ? (
                         companyPayments.some((payment) => payment.load_id === load.id && payment.status === "pending") ? (
                           <Text style={styles.loadMeta}>Payment receipt submitted • Awaiting Admin verification</Text>
-                        ) : companyPayments.filter((payment) => payment.load_id === load.id && payment.status === "paid").reduce((sum, payment) => sum + Number(payment.amount), 0) < Number(load.final_company_rate) ? (
+                        ) : companyPayments.filter((payment) => payment.load_id === load.id && payment.status === "paid").reduce((sum, payment) => sum + Number(payment.amount), 0) >= Number(load.final_company_rate) ? (
+                          <Text style={styles.loadMeta}>Company payment completed</Text>
+                        ) : companyPayments.filter((payment) => payment.load_id === load.id && payment.status === "paid").reduce((sum, payment) => sum + Number(payment.amount), 0) > 0 && !companyDeliveryProofs.some((proof) => proof.load_id === load.id) ? (
+                          <Text style={styles.loadMeta}>Advance recorded • Balance becomes available after verified delivery proof</Text>
+                        ) : (
                           <TouchableOpacity style={styles.secondaryButton} onPress={() => openCompanyPaymentForm(load)}>
                             <Text style={styles.secondaryText}>Submit Payment / Receipt</Text>
                           </TouchableOpacity>
-                        ) : <Text style={styles.loadMeta}>Company payment completed</Text>
+                        )
                       ) : null}
                       {companyInsuranceDocs.find((doc) => doc.load_id === load.id)?.admin_note ? <Text style={styles.kycRejected}>Admin note: {companyInsuranceDocs.find((doc) => doc.load_id === load.id)?.admin_note}</Text> : null}
                       {!["pending", "verified"].includes(companyInsuranceDocs.find((doc) => doc.load_id === load.id)?.verification_status || "") ? (
@@ -1195,7 +1199,7 @@ export default function App() {
                   ) : null}
                   <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Payment History ({companyPayments.length})</Text>
                   {companyPayments.length === 0 ? <Text style={styles.emptyState}>No company payments recorded yet.</Text> : companyPayments.map((payment) => (
-                    <View key={payment.payment_id} style={styles.loadCard}>
+                    <View key={payment.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>₹{Number(payment.amount).toLocaleString("en-IN")} • {(payment.payment_stage || "payment").toUpperCase()}</Text>
                       <Text style={styles.loadMeta}>Status: {payment.status.toUpperCase()} • {payment.payment_method || "Method not recorded"}</Text>
                       <Text style={styles.loadMeta}>Reference: {payment.transaction_reference || "—"}</Text>
