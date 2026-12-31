@@ -61,7 +61,7 @@ export async function registerVehicle(formData: FormData) {
 
   const { data: driver, error: driverError } = await supabase
     .from("drivers")
-    .select("id")
+    .select("id, transporter_id")
     .eq("user_id", user.id)
     .maybeSingle();
 
@@ -69,6 +69,13 @@ export async function registerVehicle(formData: FormData) {
     return {
       success: false,
       message: "Driver registration record not found.",
+    };
+  }
+
+  if (driver.transporter_id) {
+    return {
+      success: false,
+      message: "This is a Transporter fleet Driver account. Your Transporter must assign a vehicle from its approved fleet.",
     };
   }
 

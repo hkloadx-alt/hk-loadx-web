@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { assignDriverToLoad, adminRespondToCompanyOffer } from "./actions";
 import RateEditor from "./RateEditor";
+import TransporterFleetLoadAssignment from "./TransporterFleetLoadAssignment";
 
 type Company = {
   company_name: string | null;
@@ -41,6 +42,8 @@ type Load = {
   driver_response_at: string | null;
   assigned_to: string | null;
   assigned_vehicle_id: string | null;
+  assigned_transporter_vehicle_id?: string | null;
+  assigned_transporter_id?: string | null;
   payee_type: string | null;
   transporter_payee_id: string | null;
   assignedDriver: {
@@ -48,6 +51,12 @@ type Load = {
     phone: string | null;
   } | null;
   assignedVehicle: {
+    id: string;
+    vehicle_type: string;
+    registration_number: string;
+    capacity_tonnes: number | null;
+  } | null;
+  assignedTransporterVehicle?: {
     id: string;
     vehicle_type: string;
     registration_number: string;
@@ -79,15 +88,21 @@ type EligibleDriver = {
 };
 
 type TransporterPayee = { id: string; transporter_name: string; is_active: boolean };
+type TransporterFleetVehicle = { id: string; transporter_id: string; driver_user_id: string; registration_number: string; vehicle_type: string; capacity_tonnes: number | null; transporter_name: string; driver_name: string };
+type ApprovedTransporter = { id: string; business_name: string; has_active_payee: boolean };
 
 export default function LoadFilters({
   loads,
   drivers,
   transporterPayees,
+  transporterFleetVehicles,
+  transporters,
 }: {
   loads: Load[];
   drivers: EligibleDriver[];
   transporterPayees: TransporterPayee[];
+  transporterFleetVehicles: TransporterFleetVehicle[];
+  transporters: ApprovedTransporter[];
 }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
@@ -95,9 +110,8 @@ export default function LoadFilters({
   const [selectedVehicles, setSelectedVehicles] = useState<Record<string, string>>({});
   const [manualAssignment, setManualAssignment] = useState<Record<string, boolean>>({});
   const [assigningLoadId, setAssigningLoadId] = useState<string | null>(null);
+  const [directPayoutRates, setDirectPayoutRates] = useState<Record<string, string>>({});
   const [counterRates, setCounterRates] = useState<Record<string, string>>({});
-  const [selectedPayeeTypes, setSelectedPayeeTypes] = useState<Record<string, "driver" | "transporter">>({});
-  const [selectedTransporterPayees, setSelectedTransporterPayees] = useState<Record<string, string>>({});
   const router = useRouter();
 
   // Build the approved, active driver/vehicle pool once instead of rebuilding it
@@ -288,7 +302,7 @@ export default function LoadFilters({
                       <RateEditor
                         loadId={load.id}
                         currentRate={load.company_rate}
-                        assigned={Boolean(load.assigned_to)}
+                        assigned={Boolean(load.assigned_to || load.assigned_transporter_id)}
                         negotiationStatus={load.rate_negotiation_status}
                       />
 
@@ -374,13 +388,19 @@ export default function LoadFilters({
       {load.assignedDriver?.full_name || "Driver Assigned"}
     </p>
     <p className="text-xs text-slate-300">
-      {load.assignedVehicle?.registration_number || "Vehicle details unavailable"}
+      {load.assignedVehicle?.registration_number || load.assignedTransporterVehicle?.registration_number || "Vehicle details unavailable"}
     </p>
-    {load.assignedVehicle && (
+    {(load.assignedVehicle || load.assignedTransporterVehicle) && (
       <p className="text-xs text-slate-500">
-        {load.assignedVehicle.vehicle_type} · {load.assignedVehicle.capacity_tonnes ?? "N/A"} T
+        {load.assignedVehicle?.vehicle_type || load.assignedTransporterVehicle?.vehicle_type} · {load.assignedVehicle?.capacity_tonnes ?? load.assignedTransporterVehicle?.capacity_tonnes ?? "N/A"} T
+        {load.assignedTransporterVehicle ? " · Transporter Fleet" : ""}
       </p>
     )}
+  </div>
+) : load.assigned_transporter_id ? (
+  <div className="min-w-[170px] space-y-1">
+    <p className="text-sm font-semibold text-sky-300">Sent to Transporter</p>
+    <p className="text-xs text-slate-400">Waiting for Transporter to select its fleet vehicle and Driver.</p>
   </div>
 ) : load.status !== "pending" ? (
   <span className="text-sm text-slate-400">{load.status}</span>
@@ -423,26 +443,10 @@ export default function LoadFilters({
       </p>
     )}
 
-    <label className="block text-[11px] text-slate-400">Payout recipient
-      <select
-        value={selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver")}
-        onChange={(event) => setSelectedPayeeTypes((current) => ({ ...current, [load.id]: event.target.value as "driver" | "transporter" }))}
-        className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white"
-      >
-        <option value="driver">Driver</option>
-        <option value="transporter">Transporter</option>
-      </select>
+    <p className="text-[11px] text-slate-500">Direct assignment: Individual Driver. To use a Transporter, send the order to their account below.</p>
+    <label className="block text-[11px] text-slate-400">Final Individual Driver payout (₹)
+      <input type="number" min="0.01" max={load.final_company_rate ? load.final_company_rate - 0.01 : undefined} step="0.01" value={directPayoutRates[load.id] || ""} onChange={event => setDirectPayoutRates(current => ({ ...current, [load.id]: event.target.value }))} disabled={load.rate_negotiation_status !== "agreed" || !load.final_company_rate || assigningLoadId === load.id} placeholder="Set Driver payout rate" className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white" />
     </label>
-    {(selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver")) === "transporter" && (
-      <select
-        value={selectedTransporterPayees[load.id] || load.transporter_payee_id || ""}
-        onChange={(event) => setSelectedTransporterPayees((current) => ({ ...current, [load.id]: event.target.value }))}
-        className="w-full rounded-md border border-slate-700 bg-slate-900 px-2 py-2 text-xs text-white"
-      >
-        <option value="">Select active transporter payee</option>
-        {transporterPayees.map((payee) => <option key={payee.id} value={payee.id}>{payee.transporter_name}</option>)}
-      </select>
-    )}
 
     <select
       value={selectedVehicles[load.id] || ""}
@@ -473,7 +477,7 @@ export default function LoadFilters({
 
     <button
       type="button"
-      disabled={assigningLoadId === load.id}
+      disabled={assigningLoadId === load.id || !directPayoutRates[load.id]}
       onClick={async () => {
         if (load.rate_negotiation_status !== "agreed" || !load.final_company_rate || load.final_company_rate <= 0) {
           alert("Final company rate agreement is required before assignment.");
@@ -486,9 +490,9 @@ export default function LoadFilters({
             : "Please select a driver and vehicle first.");
           return;
         }
-        const currentPayeeType = selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver");
-        if (currentPayeeType === "transporter" && !(selectedTransporterPayees[load.id] || load.transporter_payee_id)) {
-          alert("Please select an active transporter payee.");
+        const payoutRate = Number(directPayoutRates[load.id]);
+        if (!Number.isFinite(payoutRate) || payoutRate <= 0 || !load.final_company_rate || payoutRate >= load.final_company_rate) {
+          alert("Enter a positive Individual Driver payout rate below the final company rate.");
           return;
         }
         const selectedVehicle = assignmentOptions.find(({ driver, vehicle }) => driver.user_id === driverUserId && vehicle.id === vehicleId)?.vehicle;
@@ -499,16 +503,15 @@ export default function LoadFilters({
         }
         setAssigningLoadId(load.id);
         try {
-          const payeeType = selectedPayeeTypes[load.id] || (load.payee_type === "transporter" ? "transporter" : "driver");
-          const transporterPayeeId = selectedTransporterPayees[load.id] || load.transporter_payee_id || undefined;
           const result = await assignDriverToLoad(
             load.id,
             driverUserId,
             vehicleId,
             manualAssignment[load.id] === true,
-            payeeType,
-            transporterPayeeId,
-            capacityOverride
+            "driver",
+            undefined,
+            capacityOverride,
+            payoutRate
           );
           alert(result.message);
           if (result.success) {
@@ -525,6 +528,7 @@ export default function LoadFilters({
     >
       {assigningLoadId === load.id ? "Assigning..." : "Assign Driver"}
     </button>
+    <TransporterFleetLoadAssignment loadId={load.id} rateAgreed={load.rate_negotiation_status === "agreed" && Boolean(load.final_company_rate && load.final_company_rate > 0)} companyRate={load.final_company_rate} transporters={transporters} />
   </div>
 )}
                     </td>
@@ -646,13 +650,15 @@ export default function LoadFilters({
                 },
                 {
                   label: "Vehicle Number",
-                  value: selectedLoad.assignedVehicle?.registration_number || "N/A",
+                  value: selectedLoad.assignedVehicle?.registration_number || selectedLoad.assignedTransporterVehicle?.registration_number || "N/A",
                 },
                 {
                   label: "Vehicle Type & Capacity",
                   value: selectedLoad.assignedVehicle
                     ? `${selectedLoad.assignedVehicle.vehicle_type} - ${selectedLoad.assignedVehicle.capacity_tonnes ?? "N/A"} T`
-                    : "N/A",
+                    : selectedLoad.assignedTransporterVehicle
+                      ? `${selectedLoad.assignedTransporterVehicle.vehicle_type} - ${selectedLoad.assignedTransporterVehicle.capacity_tonnes ?? "N/A"} T (Transporter Fleet)`
+                      : "N/A",
                 },].map((item) => (
                 <div
                   key={item.label}

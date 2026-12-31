@@ -103,6 +103,10 @@ export default function AdminLayout({
               <span>♙</span> Drivers
             </Link>
 
+            <Link href="/admin/transporters" className="admin-link">
+              <span>🚚</span> Transporters
+            </Link>
+
             <Link href="/admin/enquiries" className="admin-link">
               <span>✉</span> Enquiries
             </Link>

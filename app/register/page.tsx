@@ -42,6 +42,19 @@ export default function RegisterPage() {
           </Link>
 
           <Link
+            href="/register/transporter"
+            className="rounded-2xl border border-[#d4af57]/40 bg-[#10233b] p-8 text-center transition hover:border-[#d4af57] hover:bg-[#172e4b]"
+          >
+            <div className="text-4xl">🚚</div>
+            <h2 className="mt-4 text-xl font-bold text-white">
+              Transporter Registration
+            </h2>
+            <p className="mt-2 text-sm text-gray-300">
+              Register your transport business and manage your fleet.
+            </p>
+          </Link>
+
+          <Link
             href="/register/driver"
             className="rounded-2xl border border-[#d4af57]/40 bg-[#10233b] p-8 text-center transition hover:border-[#d4af57] hover:bg-[#172e4b]"
           >
