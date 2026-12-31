@@ -258,6 +258,25 @@ export default function App() {
     setSubmitting(false);
   }
 
+  async function sendPasswordReset() {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setMessage("Enter your registered email address first.");
+      return;
+    }
+    if (!isSupabaseConfigured) {
+      setMessage("Password reset is unavailable in this preview configuration.");
+      return;
+    }
+    setSubmitting(true);
+    setMessage("");
+    const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail);
+    setMessage(error
+      ? "Password reset could not be requested. Please try again or use the website."
+      : "If an account exists for this email, password reset instructions have been sent.");
+    setSubmitting(false);
+  }
+
   async function signOut() {
     setSubmitting(true);
     await supabase.auth.signOut();
@@ -1071,6 +1090,7 @@ export default function App() {
               <TouchableOpacity style={[styles.primaryButton, submitting && styles.disabled]} onPress={signIn} disabled={submitting}>
                 {submitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SECURE LOGIN</Text>}
               </TouchableOpacity>
+              <TouchableOpacity onPress={sendPasswordReset} disabled={submitting} style={{ alignSelf: "flex-end", marginTop: 14 }}><Text style={styles.refreshText}>Forgot password?</Text></TouchableOpacity>
               <Text style={styles.note}>{isSupabaseConfigured ? "New customer? Use Quick Load Connect on hkloadx.com to submit a load request." : "Preview build: secure login is disabled until the Supabase build settings are configured."}</Text>
             </View>
           )}
