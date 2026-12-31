@@ -592,6 +592,71 @@ export default function App() {
     setAdminActionId(null);
   }
 
+  async function reviewCompanyKycDocument(documentId: string, action: "approve" | "reject") {
+    if (action === "reject" && adminReviewNote.trim().length < 2) {
+      setMessage("Enter a rejection reason before rejecting a Company KYC document.");
+      return;
+    }
+    const { error } = await supabase.from("company_kyc_documents").update({
+      verification_status: action === "approve" ? "approved" : "rejected",
+      rejection_reason: action === "reject" ? adminReviewNote.trim() : null,
+      reviewed_by: session?.user.id,
+      reviewed_at: new Date().toISOString(),
+    }).eq("id", documentId).eq("verification_status", "pending");
+    if (error) setMessage(error.message || "Company KYC review failed.");
+    else {
+      setAdminReviewNote("");
+      setMessage("Company KYC document " + (action === "approve" ? "approved." : "rejected."));
+      await loadAdminWorkspace();
+    }
+  }
+
+  async function approvePendingAccount(kind: "company" | "transporter" | "driver", accountId: string) {
+    let error: { message?: string } | null = null;
+    if (kind === "company") {
+      const company = adminPendingCompanies.find((item) => item.id === accountId);
+      if (!company) return;
+      const docs = adminCompanyKycAllDocs.filter((item) => item.company_id === accountId);
+      const required = ["company_pan", "business_registration", "address_proof", "owner_identity", ...(company.gstin ? ["gst_certificate"] : [])];
+      const missing = required.filter((type) => !docs.some((doc) => doc.document_type === type && doc.verification_status === "approved"));
+      if (missing.length) { setMessage("Company approval blocked. Missing verified documents: " + missing.join(", ").replaceAll("_", " ")); return; }
+      setAdminActionId(accountId);
+      const result = await supabase.from("companies").update({ verification_status: "approved", account_status: "active" }).eq("id", accountId);
+      error = result.error;
+    } else if (kind === "transporter") {
+      const transporter = adminPendingTransporters.find((item) => item.id === accountId);
+      if (!transporter) return;
+      const docs = adminTransporterBusinessKycDocs.filter((item) => item.transporter_id === accountId);
+      const required = ["business_pan", "business_registration", "address_proof", "owner_identity", ...(transporter.gstin ? ["gst_certificate"] : [])];
+      const missing = required.filter((type) => !docs.some((doc) => doc.document_type === type && doc.verification_status === "approved"));
+      if (missing.length) { setMessage("Transporter approval blocked. Missing verified documents: " + missing.join(", ").replaceAll("_", " ")); return; }
+      setAdminActionId(accountId);
+      const result = await supabase.from("transporters").update({ verification_status: "approved", account_status: "active" }).eq("id", accountId);
+      error = result.error;
+    } else {
+      const driver = adminPendingDrivers.find((item) => item.id === accountId);
+      if (!driver) return;
+      if (driver.transporter_id && adminPendingTransporters.some((item) => item.id === driver.transporter_id)) {
+        setMessage("Approve the Driver's Transporter account first.");
+        return;
+      }
+      const docs = adminDriverPersonalKycDocs.filter((item) => item.driver_id === accountId);
+      const required = ["driver_license", "driver_identity", "driver_address"];
+      const missing = required.filter((type) => !docs.some((doc) => doc.document_type === type && doc.verification_status === "approved" &&
+        (!doc.expires_on || new Date(doc.expires_on) >= new Date())));
+      if (missing.length) { setMessage("Driver approval blocked. Missing verified documents: " + missing.join(", ").replaceAll("_", " ")); return; }
+      setAdminActionId(accountId);
+      const result = await supabase.from("drivers").update({ verification_status: "approved", account_status: "active" }).eq("id", accountId);
+      error = result.error;
+    }
+    if (error) setMessage(error.message || "Account approval failed.");
+    else {
+      setMessage(kind.toUpperCase() + " account approved and activated.");
+      await loadAdminWorkspace();
+    }
+    setAdminActionId(null);
+  }
+
   async function reviewDriverKycDocument(documentId: string, action: "approve" | "reject") {
     if (action === "reject" && adminReviewNote.trim().length < 2) {
       setMessage("Enter a rejection reason before rejecting a Driver KYC document.");
@@ -2059,6 +2124,41 @@ export default function App() {
                       </View>
                     );
                   })}
+                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Account Approval Queue</Text>
+                  <Text style={styles.loadMeta}>Accounts are activated only after the required KYC documents are verified.</Text>
+                  {adminPendingCompanies.map((company) => (
+                    <View key={company.id} style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>Company • {company.company_name}</Text>
+                      <Text style={styles.loadMeta}>Status: {company.verification_status.toUpperCase()} • GSTIN: {company.gstin || "Not registered"}</Text>
+                      <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === company.id} onPress={() => approvePendingAccount("company", company.id)}><Text style={styles.acceptText}>Approve Company</Text></TouchableOpacity>
+                    </View>
+                  ))}
+                  {adminPendingTransporters.map((transporter) => (
+                    <View key={transporter.id} style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>Transporter • {transporter.business_name}</Text>
+                      <Text style={styles.loadMeta}>Status: {transporter.verification_status.toUpperCase()} • GSTIN: {transporter.gstin || "Not registered"}</Text>
+                      <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === transporter.id} onPress={() => approvePendingAccount("transporter", transporter.id)}><Text style={styles.acceptText}>Approve Transporter</Text></TouchableOpacity>
+                    </View>
+                  ))}
+                  {adminPendingDrivers.map((driver) => (
+                    <View key={driver.id} style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>Driver • {driver.licence_number || driver.user_id.slice(0, 8).toUpperCase()}</Text>
+                      <Text style={styles.loadMeta}>Status: {driver.verification_status.toUpperCase()} • {driver.transporter_id ? "Transporter Fleet Driver" : "Independent Driver"}</Text>
+                      <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === driver.id} onPress={() => approvePendingAccount("driver", driver.id)}><Text style={styles.acceptText}>Approve Driver</Text></TouchableOpacity>
+                    </View>
+                  ))}
+                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Company KYC Review ({adminCompanyKycDocs.length})</Text>
+                  {adminCompanyKycDocs.map((doc) => (
+                    <View key={doc.id} style={styles.loadCard}>
+                      <Text style={styles.loadRoute}>{doc.document_type.replaceAll("_", " ").toUpperCase()}</Text>
+                      <Text style={styles.loadMeta}>Company: {doc.company_id.slice(0, 8).toUpperCase()}</Text>
+                      <TouchableOpacity style={styles.secondaryButton} onPress={() => openPrivateDocument(doc.storage_path)}><Text style={styles.secondaryText}>Open KYC Document</Text></TouchableOpacity>
+                      <View style={styles.loadActions}>
+                        <TouchableOpacity style={styles.acceptButton} onPress={() => reviewCompanyKycDocument(doc.id, "approve")}><Text style={styles.acceptText}>Approve</Text></TouchableOpacity>
+                        <TouchableOpacity style={styles.rejectButton} onPress={() => reviewCompanyKycDocument(doc.id, "reject")}><Text style={styles.rejectText}>Reject</Text></TouchableOpacity>
+                      </View>
+                    </View>
+                  ))}
                   <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Individual Driver KYC Review ({adminDriverKycDocs.length})</Text>
                   {adminDriverKycDocs.map((doc) => (
                     <View key={doc.id} style={styles.loadCard}>
