@@ -41,6 +41,7 @@ type TransporterDriverInvite = { id: string; full_name: string; email: string; p
 type TransporterProfile = { id: string; business_name: string; verification_status: string; account_status: string };
 type FleetDriver = { id: string; user_id: string; licence_number: string; availability: boolean; verification_status: string; account_status: string };
 type FleetVehicle = { id: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; assigned_driver_id: string | null; verification_status: string; availability: boolean };
+type TransporterPayout = { payment_id: string; amount: number; payment_method: string | null; transaction_reference: string | null; payment_status: string; payment_stage: string | null; paid_at: string | null; created_at: string; pickup_city: string; drop_city: string };
 type TransporterLoad = { id: string; pickup_city: string; drop_city: string; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; final_transporter_rate: number | null; rate_negotiation_status: string | null };
 type TransporterKycDocument = { id: string; vehicle_id: string | null; document_type: string; document_number: string | null; expires_on: string | null; verification_status: "pending" | "approved" | "rejected"; rejection_reason: string | null; created_at: string };
 
@@ -254,6 +255,7 @@ export default function App() {
   const [fleetDrivers, setFleetDrivers] = useState<FleetDriver[]>([]);
   const [fleetVehicles, setFleetVehicles] = useState<FleetVehicle[]>([]);
   const [transporterLoads, setTransporterLoads] = useState<TransporterLoad[]>([]);
+  const [transporterPayouts, setTransporterPayouts] = useState<TransporterPayout[]>([]);
   const [fleetLoading, setFleetLoading] = useState(false);
   const [selectedFleetDriver, setSelectedFleetDriver] = useState<string | null>(null);
   const [selectedFleetVehicle, setSelectedFleetVehicle] = useState<string | null>(null);
@@ -1017,6 +1019,7 @@ export default function App() {
       setFleetDrivers([]);
       setFleetVehicles([]);
       setTransporterLoads([]);
+      setTransporterPayouts([]);
       setTransporterKycDocuments([]);
       setTransporterInvites([]);
       if (profileError) setMessage("Unable to load Transporter account. Please refresh or contact Admin.");
@@ -1038,11 +1041,12 @@ export default function App() {
       setFleetLoading(false);
       return;
     }
-    const [driversResult, vehiclesResult, loadsResult, invitesResult] = await Promise.all([
+    const [driversResult, vehiclesResult, loadsResult, invitesResult, payoutsResult] = await Promise.all([
       supabase.from("drivers").select("id,user_id,licence_number,availability,verification_status,account_status").eq("transporter_id", profile.id),
       supabase.from("transporter_vehicles").select("id,vehicle_type,registration_number,capacity_tonnes,assigned_driver_id,verification_status,availability").eq("transporter_id", profile.id),
       supabase.from("loads").select("id,pickup_city,drop_city,truck_type,weight,pickup_date,status,final_transporter_rate,rate_negotiation_status").eq("assigned_transporter_id", profile.id).order("created_at", { ascending: false }),
       supabase.from("transporter_driver_invites").select("id,full_name,email,phone,licence_number,invite_status,invite_token,expires_at,created_at").eq("transporter_id", profile.id).order("created_at", { ascending: false }),
+      supabase.rpc("get_my_transporter_payout_history"),
     ]);
     if (driversResult.error || vehiclesResult.error || loadsResult.error) {
       setMessage("Some fleet details could not be loaded. Check your account access and refresh.");
@@ -1051,6 +1055,7 @@ export default function App() {
     setFleetVehicles((vehiclesResult.data ?? []) as FleetVehicle[]);
     setTransporterLoads((loadsResult.data ?? []) as TransporterLoad[]);
     setTransporterInvites((invitesResult.data ?? []) as TransporterDriverInvite[]);
+    setTransporterPayouts((payoutsResult.data ?? []) as TransporterPayout[]);
     setFleetLoading(false);
   }
 
@@ -1482,6 +1487,7 @@ export default function App() {
       setFleetDrivers([]);
       setFleetVehicles([]);
       setTransporterLoads([]);
+      setTransporterPayouts([]);
       setTransporterKycDocuments([]);
     }
   }, [role, session?.user.id]);
@@ -2008,6 +2014,16 @@ export default function App() {
                           <Text style={styles.loadMeta}>Verification: {vehicle.verification_status} • {vehicle.availability ? "Available" : "Busy / unavailable"}</Text>
                           {selectedFleetVehicle === vehicle.id ? <Text style={styles.selectedText}>SELECTED VEHICLE</Text> : null}
                         </TouchableOpacity>
+                      ))}
+                      <Text style={[styles.sectionHeading, { marginTop: 14 }]}>Payout History ({transporterPayouts.length})</Text>
+                      {transporterPayouts.length === 0 ? <Text style={styles.emptyState}>No payouts recorded yet. Verified settlements will appear here.</Text> : transporterPayouts.map((payout) => (
+                        <View key={payout.payment_id} style={styles.loadCard}>
+                          <Text style={styles.loadRoute}>₹{Number(payout.amount).toLocaleString("en-IN")} • {(payout.payment_stage || "settlement").toUpperCase()}</Text>
+                          <Text style={styles.loadMeta}>{payout.pickup_city} → {payout.drop_city}</Text>
+                          <Text style={styles.loadMeta}>Status: {payout.payment_status.toUpperCase()} • {payout.payment_method || "Method not recorded"}</Text>
+                          <Text style={styles.loadMeta}>Reference: {payout.transaction_reference || "—"}</Text>
+                          <Text style={styles.loadMeta}>Paid: {payout.paid_at ? new Date(payout.paid_at).toLocaleDateString("en-IN") : "Awaiting payment"}</Text>
+                        </View>
                       ))}
                       <Text style={[styles.sectionHeading, { marginTop: 14 }]}>Orders Assigned by Admin ({transporterLoads.length})</Text>
                       {transporterLoads.length === 0 ? <Text style={styles.emptyState}>No orders assigned by Admin yet.</Text> : transporterLoads.map((load) => (
