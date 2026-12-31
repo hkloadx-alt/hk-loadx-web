@@ -80,13 +80,13 @@ type AdminDriverVehicle = { id: string; driver_id: string; vehicle_type: string;
 type AdminInsuranceStatus = { load_id: string; verification_status: string; invoice_value: number; insured_value: number; policy_start_date: string; policy_expiry_date: string };
 type AdminLoad = { id: string; company_id: string | null; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; final_company_rate: number | null; rate_negotiation_status: string; negotiation_rounds: number };
 type AdminFleetVehicle = { id: string; transporter_id?: string; driver_id?: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; verification_status: string; rc_document_path?: string | null; vehicle_photo_path?: string | null; availability?: boolean };
-type AdminVehicleKycDoc = { vehicle_id: string | null; document_type: string; storage_path: string; verification_status: string; expires_on: string | null };
-type AdminCompanyKycDocument = { id: string; company_id: string; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
+type AdminVehicleKycDoc = { vehicle_id: string | null; document_type: string; storage_path: string; verification_status: string; expires_on: string | null; created_at: string };
+type AdminCompanyKycDocument = { id: string; company_id: string; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null; created_at: string };
 type AdminCompanyAccount = { id: string; company_name: string; gstin: string | null; verification_status: string; account_status: string };
 type AdminTransporterAccount = { id: string; business_name: string; gstin: string | null; verification_status: string; account_status: string };
 type AdminDriverAccount = { id: string; user_id: string; licence_number: string | null; transporter_id: string | null; verification_status: string; account_status: string };
-type AdminDriverKycDocument = { id: string; driver_id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
-type AdminTransporterKycDocument = { id: string; transporter_id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null };
+type AdminDriverKycDocument = { id: string; driver_id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null; created_at: string };
+type AdminTransporterKycDocument = { id: string; transporter_id: string; vehicle_id: string | null; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null; created_at: string };
 type AdminInsurance = { load_id: string; insurer_name: string; policy_number: string; invoice_value: number; insured_value: number; policy_start_date: string; policy_expiry_date: string; theft_cover: boolean; policy_document_path: string; verification_status: string; admin_note: string | null };
 type AdminProof = { load_id: string; delivery_photo_path: string; receipt_document_path: string | null; receiver_name: string; receiver_mobile: string; submitted_at: string; verification_status: string; admin_note: string | null };
 type AdminPayoutLoad = { id: string; pickup_city: string; drop_city: string; status: string; final_company_rate: number; final_transporter_rate: number; company_advance_percent: number; payee_type: string | null; assigned_to: string | null; assigned_transporter_id: string | null; assigned_transporter_vehicle_id: string | null };
@@ -520,11 +520,11 @@ export default function App() {
         .eq("status", "pending")
         .order("created_at", { ascending: false }),
       supabase.from("transporter_kyc_documents")
-        .select("id,transporter_id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason")
+        .select("id,transporter_id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason,created_at")
         .eq("verification_status", "pending")
         .order("created_at", { ascending: false }),
       supabase.from("driver_kyc_documents")
-        .select("id,driver_id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason")
+        .select("id,driver_id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason,created_at")
         .eq("verification_status", "pending")
         .order("created_at", { ascending: false }),
       supabase.from("load_insurance_documents").select("load_id,verification_status,invoice_value,insured_value,policy_start_date,policy_expiry_date").eq("verification_status", "verified"),
@@ -553,14 +553,14 @@ export default function App() {
         .eq("verification_status", "approved"),
       supabase.from("profiles").select("id,full_name").eq("role", "executive").order("created_at", { ascending: false }),
       supabase.from("executive_permissions").select("executive_id,can_manage_loads,can_manage_drivers,can_verify_drivers,can_manage_routes,can_manage_companies,can_manage_rates,can_manage_payments,can_manage_invoices,can_view_live_tracking"),
-      supabase.from("transporter_kyc_documents").select("vehicle_id,document_type,storage_path,verification_status,expires_on").not("vehicle_id", "is", null),
-      supabase.from("driver_kyc_documents").select("vehicle_id,document_type,storage_path,verification_status,expires_on").not("vehicle_id", "is", null),
+      supabase.from("transporter_kyc_documents").select("vehicle_id,document_type,storage_path,verification_status,expires_on,created_at").not("vehicle_id", "is", null).order("created_at", { ascending: false }),
+      supabase.from("driver_kyc_documents").select("vehicle_id,document_type,storage_path,verification_status,expires_on,created_at").not("vehicle_id", "is", null).order("created_at", { ascending: false }),
       supabase.from("transporter_vehicles").select("id,transporter_id,vehicle_type,registration_number,capacity_tonnes,verification_status,rc_document_path,vehicle_photo_path,availability").eq("verification_status", "pending"),
       supabase.from("vehicles").select("id,driver_id,vehicle_type,registration_number,capacity_tonnes,verification_status,rc_document_path,vehicle_photo_path").eq("verification_status", "pending"),
-      supabase.from("company_kyc_documents").select("id,company_id,document_type,storage_path,expires_on,verification_status,rejection_reason").eq("verification_status", "pending").order("created_at", { ascending: false }),
-      supabase.from("company_kyc_documents").select("id,company_id,document_type,storage_path,expires_on,verification_status,rejection_reason").order("created_at", { ascending: false }),
-      supabase.from("transporter_kyc_documents").select("id,transporter_id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason").is("vehicle_id", null),
-      supabase.from("driver_kyc_documents").select("id,driver_id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason").is("vehicle_id", null),
+      supabase.from("company_kyc_documents").select("id,company_id,document_type,storage_path,expires_on,verification_status,rejection_reason,created_at").eq("verification_status", "pending").order("created_at", { ascending: false }),
+      supabase.from("company_kyc_documents").select("id,company_id,document_type,storage_path,expires_on,verification_status,rejection_reason,created_at").order("created_at", { ascending: false }),
+      supabase.from("transporter_kyc_documents").select("id,transporter_id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason,created_at").is("vehicle_id", null).order("created_at", { ascending: false }),
+      supabase.from("driver_kyc_documents").select("id,driver_id,vehicle_id,document_type,storage_path,expires_on,verification_status,rejection_reason,created_at").is("vehicle_id", null).order("created_at", { ascending: false }),
       supabase.from("companies").select("id,company_name,gstin,verification_status,account_status").in("verification_status", ["pending", "rejected"]),
       supabase.from("transporters").select("id,business_name,gstin,verification_status,account_status").in("verification_status", ["pending", "rejected"]),
       supabase.from("drivers").select("id,user_id,licence_number,transporter_id,verification_status,account_status").in("verification_status", ["pending", "rejected"]),
@@ -642,10 +642,11 @@ export default function App() {
     const documents = kind === "transporter" ? adminTransporterKycAllDocs : adminDriverKycAllDocs;
     const required = ["vehicle_rc", "vehicle_insurance", "vehicle_permit", "vehicle_fitness"];
     const vehicleDocs = documents.filter((doc) => doc.vehicle_id === vehicleId);
-    const missing = required.filter((type) => !vehicleDocs.some((doc) =>
-      doc.document_type === type && doc.verification_status === "approved" &&
-      (!doc.expires_on || new Date(doc.expires_on) >= new Date())
-    ));
+    const missing = required.filter((type) => {
+      const latest = vehicleDocs.find((doc) => doc.document_type === type);
+      return !latest || latest.verification_status !== "approved" ||
+        (!!latest.expires_on && new Date(latest.expires_on) < new Date());
+    });
     if (missing.length > 0) {
       setMessage("Vehicle cannot be approved yet. Required approved documents: " + missing.join(", ").replaceAll("_", " ") + ".");
       return;
@@ -688,7 +689,7 @@ export default function App() {
       if (!company) return;
       const docs = adminCompanyKycAllDocs.filter((item) => item.company_id === accountId);
       const required = ["company_pan", "business_registration", "address_proof", "owner_identity", ...(company.gstin ? ["gst_certificate"] : [])];
-      const missing = required.filter((type) => !docs.some((doc) => doc.document_type === type && doc.verification_status === "approved"));
+      const missing = required.filter((type) => docs.find((doc) => doc.document_type === type)?.verification_status !== "approved");
       if (missing.length) { setMessage("Company approval blocked. Missing verified documents: " + missing.join(", ").replaceAll("_", " ")); return; }
       setAdminActionId(accountId);
       const result = await supabase.from("companies").update({ verification_status: "approved", account_status: "active" }).eq("id", accountId);
@@ -698,7 +699,7 @@ export default function App() {
       if (!transporter) return;
       const docs = adminTransporterBusinessKycDocs.filter((item) => item.transporter_id === accountId);
       const required = ["business_pan", "business_registration", "address_proof", "owner_identity", ...(transporter.gstin ? ["gst_certificate"] : [])];
-      const missing = required.filter((type) => !docs.some((doc) => doc.document_type === type && doc.verification_status === "approved"));
+      const missing = required.filter((type) => docs.find((doc) => doc.document_type === type)?.verification_status !== "approved");
       if (missing.length) { setMessage("Transporter approval blocked. Missing verified documents: " + missing.join(", ").replaceAll("_", " ")); return; }
       setAdminActionId(accountId);
       const result = await supabase.from("transporters").update({ verification_status: "approved", account_status: "active" }).eq("id", accountId);
@@ -712,8 +713,11 @@ export default function App() {
       }
       const docs = adminDriverPersonalKycDocs.filter((item) => item.driver_id === accountId);
       const required = ["driver_license", "driver_identity", "driver_address"];
-      const missing = required.filter((type) => !docs.some((doc) => doc.document_type === type && doc.verification_status === "approved" &&
-        (!doc.expires_on || new Date(doc.expires_on) >= new Date())));
+      const missing = required.filter((type) => {
+        const latest = docs.find((doc) => doc.document_type === type);
+        return !latest || latest.verification_status !== "approved" ||
+          (!!latest.expires_on && new Date(latest.expires_on) < new Date());
+      });
       if (missing.length) { setMessage("Driver approval blocked. Missing verified documents: " + missing.join(", ").replaceAll("_", " ")); return; }
       setAdminActionId(accountId);
       const result = await supabase.from("drivers").update({ verification_status: "approved", account_status: "active" }).eq("id", accountId);
