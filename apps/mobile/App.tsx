@@ -25,6 +25,7 @@ import * as Location from "expo-location";
 import * as DocumentPicker from "expo-document-picker";
 import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 import QuickLoadRequest from "./QuickLoadRequest";
+import ConnectLoadWhatsApp from "./ConnectLoadWhatsApp";
 
 const LOCATION_TASK_NAME = "hk-loadx-active-trip-location";
 const ACTIVE_TRIP_STORAGE_KEY = "hkloadx.active-trip-id";
@@ -146,69 +147,42 @@ const roleCopy: Record<Role, { title: string; subtitle: string; features: string
 };
 
 function BrandLaunchScreen() {
-  const logoScale = useRef(new Animated.Value(0.92)).current;
-  const logoOpacity = useRef(new Animated.Value(1)).current;
-  const orbit = useRef(new Animated.Value(0)).current;
-  const globeSpin = useRef(new Animated.Value(0)).current;
-  const longitude = useRef(new Animated.Value(0.12)).current;
-  const pulse = useRef(new Animated.Value(0.72)).current;
+  const logoScale = useRef(new Animated.Value(0.82)).current;
+  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const outerOrbit = useRef(new Animated.Value(0)).current;
+  const innerOrbit = useRef(new Animated.Value(0)).current;
+  const glowPulse = useRef(new Animated.Value(0.78)).current;
   const taglineOpacity = useRef(new Animated.Value(0)).current;
-  const truckOpacity = useRef(new Animated.Value(0)).current;
-  const truckBob = useRef(new Animated.Value(0)).current;
-  const wheelSpin = useRef(new Animated.Value(0)).current;
-  const roadMove = useRef(new Animated.Value(0)).current;
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const intro = Animated.parallel([
-      Animated.spring(logoScale, { toValue: 1, friction: 7, tension: 62, useNativeDriver: true }),
-      Animated.timing(logoOpacity, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(taglineOpacity, { toValue: 1, duration: 700, delay: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(truckOpacity, { toValue: 1, duration: 620, delay: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.spring(logoScale, { toValue: 1, friction: 7, tension: 58, useNativeDriver: true }),
+      Animated.timing(logoOpacity, { toValue: 1, duration: 760, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(taglineOpacity, { toValue: 1, duration: 850, delay: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(progress, { toValue: 1, duration: 3600, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }),
     ]);
-    const spin = Animated.loop(Animated.timing(orbit, { toValue: 1, duration: 9000, easing: Easing.linear, useNativeDriver: true }));
-    const earth = Animated.loop(Animated.timing(globeSpin, { toValue: 1, duration: 14000, easing: Easing.linear, useNativeDriver: true }));
-    const longitudeLoop = Animated.loop(Animated.sequence([
-      Animated.timing(longitude, { toValue: 1, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(longitude, { toValue: 0.12, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    const outer = Animated.loop(Animated.timing(outerOrbit, { toValue: 1, duration: 18000, easing: Easing.linear, useNativeDriver: true }));
+    const inner = Animated.loop(Animated.timing(innerOrbit, { toValue: 1, duration: 12500, easing: Easing.linear, useNativeDriver: true }));
+    const glow = Animated.loop(Animated.sequence([
+      Animated.timing(glowPulse, { toValue: 1.08, duration: 1900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(glowPulse, { toValue: 0.78, duration: 1900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
     ]));
-    const pulseLoop = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 1.12, duration: 1800, useNativeDriver: true }),
-      Animated.timing(pulse, { toValue: 0.72, duration: 1800, useNativeDriver: true }),
-    ]));
-    const truckMotion = Animated.loop(Animated.sequence([
-      Animated.timing(truckBob, { toValue: -2.5, duration: 420, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(truckBob, { toValue: 0, duration: 420, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-    ]));
-    const wheels = Animated.loop(Animated.timing(wheelSpin, { toValue: 1, duration: 700, easing: Easing.linear, useNativeDriver: true }));
-    const road = Animated.loop(Animated.timing(roadMove, { toValue: 1, duration: 1250, easing: Easing.linear, useNativeDriver: true }));
     intro.start();
-    spin.start();
-    earth.start();
-    longitudeLoop.start();
-    pulseLoop.start();
-    truckMotion.start();
-    wheels.start();
-    road.start();
-    Animated.timing(progress, { toValue: 1, duration: 3200, easing: Easing.inOut(Easing.quad), useNativeDriver: false }).start();
+    outer.start();
+    inner.start();
+    glow.start();
     return () => {
       intro.stop();
-      spin.stop();
-      earth.stop();
-      longitudeLoop.stop();
-      pulseLoop.stop();
-      truckMotion.stop();
-      wheels.stop();
-      road.stop();
+      outer.stop();
+      inner.stop();
+      glow.stop();
     };
-  }, [globeSpin, longitude, logoOpacity, logoScale, orbit, progress, pulse, roadMove, taglineOpacity, truckBob, truckOpacity, wheelSpin]);
+  }, [glowPulse, innerOrbit, logoOpacity, logoScale, outerOrbit, progress, taglineOpacity]);
 
-  const orbitRotation = orbit.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
-  const globeRotation = globeSpin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
-  const longitudeWidth = longitude.interpolate({ inputRange: [0.12, 1], outputRange: ["12%", "92%"] });
+  const outerRotation = outerOrbit.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
+  const innerRotation = innerOrbit.interpolate({ inputRange: [0, 1], outputRange: ["360deg", "0deg"] });
   const progressWidth = progress.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
-  const wheelRotation = wheelSpin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
-  const roadTranslation = roadMove.interpolate({ inputRange: [0, 1], outputRange: [0, -72] });
 
   return (
     <SafeAreaView style={styles.launch}>
@@ -220,57 +194,33 @@ function BrandLaunchScreen() {
         <View style={styles.launchGridLineVertical} />
       </View>
       <View style={styles.launchCenter}>
-        <View style={styles.earthStage}>
-          <Animated.View style={[styles.earthGlow, { transform: [{ scale: pulse }] }]} />
-          <Animated.View style={[styles.earthOrbit, { transform: [{ rotate: orbitRotation }] }]}>
-            <View style={styles.earthOrbitDot} />
-            <View style={styles.earthOrbitDotTwo} />
-
+        <View style={styles.logoStage}>
+          <Animated.View style={[styles.halo, { transform: [{ scale: glowPulse }] }]} />
+          <Animated.View style={[styles.orbitOuter, { transform: [{ rotate: outerRotation }] }]}>
+            <View style={styles.orbitDot} />
+            <View style={styles.orbitDotFar} />
           </Animated.View>
-          <View style={styles.earthSphere}>
-            <View style={styles.earthLandOne} />
-            <View style={styles.earthLandTwo} />
-            <View style={styles.earthLandThree} />
-            <View style={styles.earthEquator} />
-            <Animated.View style={[styles.earthLongitude, { width: longitudeWidth, transform: [{ rotate: globeRotation }] }]} />
-            <View style={styles.earthLatitudeOne} />
-            <View style={styles.earthLatitudeTwo} />
-            <View style={styles.earthShine} />
-          </View>
-          <View style={styles.highwayScene}>
-            <View style={styles.highwayDeck} />
-            <Animated.View style={[styles.roadDashTrack, { transform: [{ translateX: roadTranslation }] }]}>
-              {Array.from({ length: 8 }, (_, index) => <View key={index} style={styles.roadDash} />)}
-            </Animated.View>
-            <Animated.View style={[styles.heroTruck, { opacity: truckOpacity, transform: [{ translateY: truckBob }] }]}>
-              <View style={styles.truckCargo}><View style={styles.truckCargoLine} /><View style={styles.truckCargoLineTwo} /><Text style={styles.truckBrandMark}>HK LOADX</Text></View>
-              <View style={styles.truckCab}><View style={styles.truckWindshield} /><View style={styles.truckDoorLine} /><View style={styles.truckHeadlight} /><View style={styles.truckBumper} /></View>
-              <View style={styles.truckChassis} />
-              <Animated.View style={[styles.truckWheel, { transform: [{ rotate: wheelRotation }] }]}><View style={styles.truckWheelHub} /></Animated.View>
-              <Animated.View style={[styles.truckWheel, styles.truckRearWheel, { transform: [{ rotate: wheelRotation }] }]}><View style={styles.truckWheelHub} /></Animated.View>
-              <View style={styles.truckShadow} />
-            </Animated.View>
-          </View>
-          <View style={styles.earthHudTop}><Text style={styles.earthHudText}>INDIA • CONNECTED</Text></View>
-          <View style={styles.earthHudBottom}><View style={styles.hudLiveDot} /><Text style={styles.earthHudText}>NATIONAL LOGISTICS NETWORK</Text></View>
+          <Animated.View style={[styles.orbitInner, { transform: [{ rotate: innerRotation }] }]}>
+            <View style={styles.orbitDotSmall} />
+            <View style={styles.orbitDotSmallFar} />
+          </Animated.View>
+          <View style={styles.stageCornerTop} />
+          <View style={styles.stageCornerBottom} />
+          <Animated.View style={{ width: 154, height: 154, borderRadius: 77, backgroundColor: "#FFFFFF", borderWidth: 2, borderColor: GOLD, padding: 13, alignItems: "center", justifyContent: "center", opacity: logoOpacity, transform: [{ scale: logoScale }], shadowColor: GOLD, shadowOpacity: 0.65, shadowRadius: 24, elevation: 16 }}>
+            <Image source={LOGO_URI} resizeMode="contain" style={{ width: "100%", height: "100%" }} />
+          </Animated.View>
         </View>
-        <Animated.View style={[styles.logoPlate, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
-          <Image source={LOGO_URI} style={styles.launchLogo} resizeMode="contain" />
-        </Animated.View>
-        <Animated.View style={{ opacity: taglineOpacity, alignItems: "center", marginTop: 18 }}>
-          <Text style={styles.launchBrand}>HK <Text style={styles.gold}>LOADX</Text></Text>
-          <Text style={styles.launchTagline}>CONNECTING INDIA. DELIVERING TRUST.</Text>
-          <View style={styles.launchProgressTrack}>
-            <Animated.View style={[styles.launchProgressFill, { width: progressWidth }]} />
-          </View>
-          <Text style={styles.launchStatus}>POWERING INDIA'S MOVEMENT</Text>
-        </Animated.View>
+        <Animated.Text style={[styles.launchBrand, { opacity: taglineOpacity }]}>HK LOADX</Animated.Text>
+        <Animated.Text style={[styles.launchTagline, { opacity: taglineOpacity }]}>CONNECTING INDIA. DELIVERING TRUST.</Animated.Text>
+        <View style={styles.launchProgressTrack}>
+          <Animated.View style={[styles.launchProgressFill, { width: progressWidth }]} />
+        </View>
+        <Text style={styles.launchStatus}>SECURE TRANSPORT NETWORK</Text>
       </View>
-      <Text style={styles.launchFooter}>A SMARTER WAY TO MOVE INDIA</Text>
+      <Text style={styles.launchFooter}>HK LOADX • INDIA</Text>
     </SafeAreaView>
   );
 }
-
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authScreen, setAuthScreen] = useState<"welcome" | "signin" | "signup">("signup");
@@ -2782,13 +2732,17 @@ export default function App() {
                       <TextInput style={styles.input} value={loadWeight} onChangeText={setLoadWeight} placeholder="e.g. 10 MT" placeholderTextColor="#8290A3" />
                       <Text style={styles.label}>PICKUP DATE (YYYY-MM-DD)</Text>
                       <TextInput style={styles.input} value={pickupDate} onChangeText={setPickupDate} placeholder="2027-01-15" placeholderTextColor="#8290A3" />
-                      <TouchableOpacity style={[styles.primaryButton, companySubmitting && styles.disabled]} onPress={submitCompanyLoad} disabled={companySubmitting}>
-                        {companySubmitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SUBMIT LOAD REQUEST</Text>}
-                      </TouchableOpacity>
+                      <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
+                        <TouchableOpacity style={[styles.primaryButton, { flex: 1, marginTop: 0 }, companySubmitting && styles.disabled]} onPress={submitCompanyLoad} disabled={companySubmitting}>
+                          {companySubmitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SUBMIT LOAD REQUEST</Text>}
+                        </TouchableOpacity>
+                        <View style={{ flex: 1 }}><ConnectLoadWhatsApp /></View>
+                      </View>
                       {companyWhatsappMessage ? <TouchableOpacity style={[styles.primaryButton, { backgroundColor: "#167C45", marginTop: 10 }]} onPress={() => Linking.openURL(`https://wa.me/918830599625?text=${encodeURIComponent(companyWhatsappMessage)}`)}><Text style={styles.primaryText}>CHAT WITH HK LOADX ON WHATSAPP</Text></TouchableOpacity> : null}
                       <Text style={styles.note}>No driver or transporter contact details are shown. HK LOADX Admin manages quotation and dispatch.</Text>
                     </View>
                   ) : null}
+                  <ConnectLoadWhatsApp />
                   <Text style={[styles.sectionHeading, { marginTop: 16 }]}>My Transport Requests ({companyLoads.length})</Text>
                   {companyLoading && companyLoads.length === 0 ? <ActivityIndicator color={GOLD} style={{ marginVertical: 20 }} /> : companyLoads.length === 0 ? (
                     <Text style={styles.emptyState}>No transport requests yet. Submit your first load request above.</Text>
