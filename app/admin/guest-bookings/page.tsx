@@ -121,30 +121,32 @@ export default async function GuestBookingsPage() {
                       <div><p className="text-slate-500">Driver Payout (Admin only)</p><p className="font-semibold text-sky-300">{money(booking.driver_payout)}</p></div>
                     </div>
                     <p className="mt-4 text-xs text-slate-500">Received: {new Date(booking.created_at).toLocaleString("en-IN")}</p>
-                    <GuestBookingQuoteEditor
-                      bookingId={booking.id}
-                      companyQuote={booking.company_quote}
-                      driverPayout={booking.driver_payout}
-                      disabled={["accepted", "declined", "converted", "cancelled"].includes(booking.status)}
-                    />
-                    {booking.email && (
-                      <div className="mt-3 flex flex-wrap gap-3 text-xs">
-                        <a
-                          href={`/request-quote/track?ref=${encodeURIComponent(booking.booking_reference)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-semibold text-amber-300 underline"
-                        >
-                          Open Customer Quote Portal
-                        </a>
-                        <a
-                          href={`mailto:${encodeURIComponent(booking.email)}?subject=${encodeURIComponent("HK LOADX transport quote " + booking.booking_reference)}&body=${encodeURIComponent("Your HK LOADX quote is ready. Open this secure page and verify your email to view and respond: " + (process.env.NEXT_PUBLIC_SITE_URL || "https://www.hkloadx.com") + "/request-quote/track?ref=" + booking.booking_reference)}`}
-                          className="font-semibold text-amber-300 underline"
-                        >
-                          Prepare Customer Email
-                        </a>
-                      </div>
-                    )}
+                    {booking.status !== "converted" ? (
+                      <GuestBookingQuoteEditor
+                        bookingId={booking.id}
+                        companyQuote={booking.company_quote}
+                        driverPayout={booking.driver_payout}
+                        disabled={["accepted", "declined", "converted", "cancelled"].includes(booking.status)}
+                      />
+                      {booking.email && (
+                        <div className="mt-3 flex flex-wrap gap-3 text-xs">
+                          <a
+                            href={`/request-quote/track?ref=${encodeURIComponent(booking.booking_reference)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-semibold text-amber-300 underline"
+                          >
+                            Open Customer Quote Portal
+                          </a>
+                          <a
+                            href={`mailto:${encodeURIComponent(booking.email)}?subject=${encodeURIComponent("HK LOADX transport quote " + booking.booking_reference)}&body=${encodeURIComponent("Your HK LOADX quote is ready. Open this secure page and verify your email to view and respond: " + (process.env.NEXT_PUBLIC_SITE_URL || "https://www.hkloadx.com") + "/request-quote/track?ref=" + booking.booking_reference)}`}
+                            className="font-semibold text-amber-300 underline"
+                          >
+                            Prepare Customer Email
+                          </a>
+                        </div>
+                      )}
+                      ) : null}
                     <GuestBookingVerification bookingId={booking.id} status={booking.status} initialWeight={booking.weight} initialVehicleType={booking.vehicle_type} businessVerificationStatus={booking.business_verification_status} initialConvertedLoadId={booking.converted_load_id} />
                     {booking.converted_load_id && (
                       <p className="mt-3 break-all text-xs text-emerald-300">
