@@ -54,7 +54,7 @@ export default function QuickLoadRequest() {
     <Text style={{ color: "#F4C65B", fontSize: 12, fontWeight: "800", letterSpacing: 1 }}>QUICK LOAD POSTING</Text>
     <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "800", marginTop: 6 }}>Post a load without creating an account</Text>
     <Text style={{ color: "#B9C5D3", marginTop: 5, marginBottom: 10 }}>Only basic load and contact details are needed. Admin handles the next steps.</Text>
-    <TextInput style={field} value={company} onChangeText={setCompany} placeholder="Company / Shipper name (optional)" placeholderTextColor="#8290A3" />
+    <TextInput style={field} value={company} onChangeText={setCompany} placeholder="Shipper Name (optional)" placeholderTextColor="#8290A3" />
     <TextInput style={field} value={name} onChangeText={setName} placeholder="Your name *" placeholderTextColor="#8290A3" />
     <TextInput style={field} value={mobile} onChangeText={setMobile} placeholder="Mobile number *" placeholderTextColor="#8290A3" keyboardType="phone-pad" />
     <TextInput style={field} value={pickup} onChangeText={setPickup} placeholder="Pickup city *" placeholderTextColor="#8290A3" />
