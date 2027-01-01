@@ -127,9 +127,15 @@ export default function GuestQuoteForm() {
         );
       }
 
-      const result = data as { booking_reference?: string } | null;
-      setSubmittedReference(result?.booking_reference || "");
-      setSubmittedWhatsappMessage(`Hello HK LOADX, I have submitted a load request. Reference: ${result?.booking_reference || "Pending"}. Pickup: ${payload.pickup_city}. Delivery: ${payload.destination_city}. Goods: ${payload.goods_type}. Contact person: ${payload.contact_person}. Please assist with my load request.`);
+      const result = data as { success?: boolean; booking_reference?: string } | null;
+      if (!result?.success || !result.booking_reference) {
+        setVerified(false);
+        setOtpSent(false);
+        setOtp("");
+        return setMessage("We couldn't confirm whether your load was posted. Please contact HK LOADX before retrying.");
+      }
+      setSubmittedReference(result.booking_reference);
+      setSubmittedWhatsappMessage(`Hello HK LOADX, I have submitted a load request. Reference: ${result.booking_reference}. Pickup: ${payload.pickup_city}. Delivery: ${payload.destination_city}. Goods: ${payload.goods_type}. Contact person: ${payload.contact_person}. Please assist with my load request.`);
       form.reset();
       setEmail("");
       setOtp("");
