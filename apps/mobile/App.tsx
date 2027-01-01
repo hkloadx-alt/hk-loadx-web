@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as TaskManager from "expo-task-manager";
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Alert,
   Animated,
@@ -147,6 +148,19 @@ const roleCopy: Record<Role, { title: string; subtitle: string; features: string
 };
 
 function BrandLaunchScreen() {
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (mounted) setReduceMotion(enabled);
+    }).catch(() => undefined);
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduceMotion);
+    return () => {
+      mounted = false;
+      subscription.remove();
+    };
+  }, []);
+
   const logoScale = useRef(new Animated.Value(0.92)).current;
   const logoOpacity = useRef(new Animated.Value(1)).current;
   const orbit = useRef(new Animated.Value(0)).current;
@@ -161,6 +175,22 @@ function BrandLaunchScreen() {
   const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    if (reduceMotion) {
+      logoScale.setValue(1);
+      logoOpacity.setValue(1);
+      orbit.setValue(0);
+      globeSpin.setValue(0);
+      longitude.setValue(0.12);
+      pulse.setValue(0.72);
+      taglineOpacity.setValue(1);
+      truckOpacity.setValue(1);
+      truckBob.setValue(0);
+      wheelSpin.setValue(0);
+      roadMove.setValue(0);
+      progress.setValue(1);
+      return () => undefined;
+    }
+
     const intro = Animated.parallel([
       Animated.spring(logoScale, { toValue: 1, friction: 7, tension: 62, useNativeDriver: true }),
       Animated.timing(logoOpacity, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
@@ -202,7 +232,7 @@ function BrandLaunchScreen() {
       wheels.stop();
       road.stop();
     };
-  }, [globeSpin, longitude, logoOpacity, logoScale, orbit, progress, pulse, roadMove, taglineOpacity, truckBob, truckOpacity, wheelSpin]);
+  }, [globeSpin, longitude, logoOpacity, logoScale, orbit, progress, pulse, reduceMotion, roadMove, taglineOpacity, truckBob, truckOpacity, wheelSpin]);
 
   const orbitRotation = orbit.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   const globeRotation = globeSpin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
