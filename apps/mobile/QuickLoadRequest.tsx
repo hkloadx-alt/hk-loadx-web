@@ -37,17 +37,24 @@ export default function QuickLoadRequest() {
       setMessage("Complete the required details and verify your email."); return;
     }
     setBusy(true); setMessage("");
-    const { data, error } = await supabase.rpc("submit_guest_booking", {
-      p_company_name: company.trim() || name.trim(), p_contact_person: name.trim(), p_mobile: mobile.trim(),
-      p_pickup_city: pickup.trim(), p_destination_city: drop.trim(), p_goods_type: goods.trim(),
-      p_weight: null, p_vehicle_type: null, p_pickup_date: null,
-    });
-    await supabase.auth.signOut();
-    setBusy(false);
-    if (error) { setVerified(false); setOtpSent(false); setOtp(""); setMessage(error.message); return; }
-    setReference((data as { booking_reference?: string } | null)?.booking_reference || "");
-    setMessage("Load posted successfully. HK LOADX Admin will review it and contact you.");
-    setCompany(""); setName(""); setMobile(""); setPickup(""); setDrop(""); setGoods(""); setEmail(""); setOtp(""); setVerified(false); setOtpSent(false);
+    try {
+      const { data, error } = await supabase.rpc("submit_guest_booking", {
+        p_company_name: company.trim() || name.trim(), p_contact_person: name.trim(), p_mobile: mobile.trim(),
+        p_pickup_city: pickup.trim(), p_destination_city: drop.trim(), p_goods_type: goods.trim(),
+        p_weight: null, p_vehicle_type: null, p_pickup_date: null,
+      });
+      await supabase.auth.signOut().catch(() => null);
+      if (error) { setVerified(false); setOtpSent(false); setOtp(""); setMessage(error.message); return; }
+      setReference((data as { booking_reference?: string } | null)?.booking_reference || "");
+      setMessage("Load posted successfully. HK LOADX Admin will review it and contact you.");
+      setCompany(""); setName(""); setMobile(""); setPickup(""); setDrop(""); setGoods(""); setEmail(""); setOtp(""); setVerified(false); setOtpSent(false);
+    } catch {
+      await supabase.auth.signOut().catch(() => null);
+      setVerified(false); setOtpSent(false); setOtp("");
+      setMessage("We couldn't confirm whether your load was posted. Please contact HK LOADX before retrying.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return <View style={{ backgroundColor: "#0B2039", borderColor: "#D9A62E", borderWidth: 1, borderRadius: 18, padding: 18, marginTop: 18 }}>
