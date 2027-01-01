@@ -33,7 +33,7 @@ export default function QuickLoadRequest() {
     else { setVerified(true); setMessage("Email verified. Post your load."); }
   }
   async function postLoad() {
-    if (!verified || name.trim().length < 2 || mobile.replace(/\\D/g, "").length < 8 || pickup.trim().length < 2 || drop.trim().length < 2 || goods.trim().length < 2) {
+    if (!verified || name.trim().length < 2 || mobile.replace(/\D/g, "").length < 8 || pickup.trim().length < 2 || drop.trim().length < 2 || goods.trim().length < 2) {
       setMessage("Complete the required details and verify your email."); return;
     }
     setBusy(true); setMessage("");
@@ -62,7 +62,7 @@ export default function QuickLoadRequest() {
     <TextInput style={field} value={goods} onChangeText={setGoods} placeholder="Goods / material *" placeholderTextColor="#8290A3" />
     <TextInput style={field} value={email} onChangeText={setEmail} placeholder="Email address *" placeholderTextColor="#8290A3" keyboardType="email-address" autoCapitalize="none" editable={!otpSent && !verified} />
     {!verified && !otpSent ? <TouchableOpacity style={{ backgroundColor: "#F4C542", borderRadius: 24, padding: 14, marginTop: 12 }} onPress={sendOtp} disabled={busy}><Text style={{ color: "#07182B", textAlign: "center", fontWeight: "800" }}>{busy ? "Please wait..." : "SEND EMAIL OTP"}</Text></TouchableOpacity> : null}
-    {otpSent && !verified ? <><TextInput style={field} value={otp} onChangeText={(v) => setOtp(v.replace(/\\D/g, "").slice(0,6))} placeholder="6-digit OTP" placeholderTextColor="#8290A3" keyboardType="number-pad" /><TouchableOpacity style={{ backgroundColor: "#F4C542", borderRadius: 24, padding: 14, marginTop: 12 }} onPress={verifyOtp} disabled={busy || otp.length !== 6}><Text style={{ color: "#07182B", textAlign: "center", fontWeight: "800" }}>VERIFY EMAIL</Text></TouchableOpacity></> : null}
+    {otpSent && !verified ? <><TextInput style={field} value={otp} onChangeText={(v) => setOtp(v.replace(/\D/g, "").slice(0,6))} placeholder="6-digit OTP" placeholderTextColor="#8290A3" keyboardType="number-pad" /><TouchableOpacity style={{ backgroundColor: "#F4C542", borderRadius: 24, padding: 14, marginTop: 12 }} onPress={verifyOtp} disabled={busy || otp.length !== 6}><Text style={{ color: "#07182B", textAlign: "center", fontWeight: "800" }}>VERIFY EMAIL</Text></TouchableOpacity></> : null}
     {verified ? <TouchableOpacity style={{ backgroundColor: "#F4C542", borderRadius: 24, padding: 14, marginTop: 12 }} onPress={postLoad} disabled={busy}><Text style={{ color: "#07182B", textAlign: "center", fontWeight: "800" }}>{busy ? "POSTING..." : "POST LOAD"}</Text></TouchableOpacity> : null}
     {busy ? <ActivityIndicator color="#F4C542" style={{ marginTop: 10 }} /> : null}
     {!!message ? <Text style={{ color: "#F4D58A", marginTop: 12 }}>{message}</Text> : null}
