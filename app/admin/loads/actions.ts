@@ -54,7 +54,7 @@ export async function setCompanyRate(
   revalidatePath("/admin");
   revalidatePath("/company");
 
-  return { success: true, message: "Initial company quote sent successfully." };
+  return { success: true, message: "Initial Shipper quote sent successfully." };
 }
 export async function assignDriverToLoad(
   loadId: string,
