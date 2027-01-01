@@ -404,7 +404,7 @@ export default function App() {
   const [executiveLoading, setExecutiveLoading] = useState(false);
   const [executivePermissions, setExecutivePermissions] = useState<Record<string, boolean>>({});
   const [adminLoads, setAdminLoads] = useState<AdminLoad[]>([]);
-  const [adminAuditLogs, setAdminAuditLogs] = useState<Array<{ id: string; load_id: string; admin_user_id: string; action_key: string; reason: string; target_status: string | null; created_at: string }>>([]);
+  const [adminAuditLogs, setAdminAuditLogs] = useState<Array<{ id: string; load_id: string; admin_user_id: string; action_key: string; reason: string; created_at: string }>>([]);
   const [adminAuditError, setAdminAuditError] = useState("");
   const [adminLoadSearch, setAdminLoadSearch] = useState("");
   const [adminReviewSearch, setAdminReviewSearch] = useState("");
@@ -726,7 +726,7 @@ export default function App() {
       supabase.from("companies").select("id,company_name,gstin,verification_status,account_status").in("verification_status", ["pending", "rejected"]),
       supabase.from("transporters").select("id,business_name,gstin,verification_status,account_status").in("verification_status", ["pending", "rejected"]),
       supabase.from("drivers").select("id,user_id,licence_number,transporter_id,verification_status,account_status").in("verification_status", ["pending", "rejected"]),
-      supabase.from("super_control_audit_logs").select("id,load_id,admin_user_id,action_key,reason,target_status,created_at").order("created_at", { ascending: false }).limit(50),
+      supabase.from("super_control_audit_logs").select("id,load_id,admin_user_id,action_key,reason,created_at").order("created_at", { ascending: false }).limit(50),
     ]);
     if (loadsResult.error || insuranceResult.error || proofResult.error || paymentResult.error) setMessage("Some Admin queues could not be loaded. Please refresh.");
     setAdminLoads((loadsResult.data ?? []) as AdminLoad[]);
@@ -2432,7 +2432,7 @@ export default function App() {
                     {!!adminAuditError ? <Text style={styles.inlineMessage}>{adminAuditError}</Text> : adminAuditLogs.length === 0 ? <Text style={styles.emptyState}>No Super Control audit entries are available.</Text> : adminAuditLogs.map((entry) => (
                       <View key={entry.id} style={styles.loadCard}>
                         <Text style={styles.loadRoute}>{entry.action_key.replaceAll("_", " ").toUpperCase()}</Text>
-                        <Text style={styles.loadMeta}>Order: {entry.load_id.slice(0, 8)}{entry.target_status ? ` · Target: ${entry.target_status}` : ""}</Text>
+                        <Text style={styles.loadMeta}>Order: {entry.load_id.slice(0, 8)}</Text>
                         <Text style={styles.loadMeta}>{entry.reason}</Text>
                         <Text style={styles.loadMeta}>Admin: {entry.admin_user_id.slice(0, 8)} · {new Date(entry.created_at).toLocaleString("en-IN")}</Text>
                       </View>
