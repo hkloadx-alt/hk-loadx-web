@@ -43,6 +43,8 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Generate Android project
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
         run: CI=1 npx expo prebuild --platform android --no-install
       - name: Build standalone preview APK
         working-directory: apps/mobile/android
