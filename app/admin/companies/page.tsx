@@ -49,22 +49,22 @@ export default async function CompaniesPage() {
     <main className="min-h-screen bg-slate-950 p-6 text-white">
       <div className="mx-auto max-w-7xl">
         <h1 className="mb-2 text-3xl font-bold text-yellow-400">
-          Registered Companies
+          Registered Shippers
         </h1>
 
         <p className="mb-8 text-slate-400">
-          View and manage companies registered with HK LOADX.
+          View and manage Shippers registered with HK LOADX.
         </p>
 
         {companiesError ? (
           <div className="rounded-lg border border-red-500 bg-red-950 p-4 text-red-300">
-            Companies load failed: {companiesError.message}
+            Shippers could not be loaded: {companiesError.message}
           </div>
         ) : (
           <>
             <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
-                { label: "Total Companies", value: total },
+                { label: "Total Shippers", value: total },
                 { label: "Pending", value: pending },
                 { label: "Approved", value: approved },
                 { label: "Rejected", value: rejected },

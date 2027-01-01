@@ -17,7 +17,7 @@ const sections = [
   },
   {
     title: "2. Nature of Services",
-    text: "HK LOADX provides transport coordination services by connecting companies with its own drivers, registered drivers and independent transporters. HK LOADX coordinates the transportation process and is not automatically the owner or operator of every assigned vehicle.",
+    text: "HK LOADX provides transport coordination services by connecting Shippers with its own drivers, registered drivers and independent transporters. HK LOADX coordinates the transportation process and is not automatically the owner or operator of every assigned vehicle.",
   },
   {
     title: "3. Registration and Accounts",
@@ -29,7 +29,7 @@ const sections = [
   },
   {
     title: "5. Payment Terms",
-    text: "The standard company advance payment is 30%. Depending on the order, Admin may set an advance of 20%, 30% or 50%. Special approval may allow payment after delivery. The remaining amount shall be paid according to the approved order terms and applicable document verification.",
+    text: "The standard Shipper advance payment is 30%. Depending on the order, Admin may set an advance of 20%, 30% or 50%. Special approval may allow payment after delivery. The remaining amount shall be paid according to the approved order terms and applicable document verification.",
   },
   {
     title: "6. Invoices",
@@ -41,11 +41,11 @@ const sections = [
   },
   {
     title: "8. Cargo Information and Packaging",
-    text: "Companies must provide accurate information about the goods, weight, quantity, nature of cargo and handling requirements. Goods must be properly packed and legally permitted for transportation.",
+    text: "Shippers must provide accurate information about the goods, weight, quantity, nature of cargo and handling requirements. Goods must be properly packed and legally permitted for transportation.",
   },
   {
     title: "9. Goods-in-Transit Insurance",
-    text: "Unless otherwise agreed in writing, the company must arrange applicable Goods-in-Transit or Marine Cargo Insurance before dispatch. The insured value should match the goods invoice value. Theft shall be covered only where expressly included in the insurance policy. HK LOADX Admin may verify the insurer, policy, insured value, validity and theft coverage before dispatch approval.",
+    text: "Unless otherwise agreed in writing, the Shipper must arrange applicable Goods-in-Transit or Marine Cargo Insurance before dispatch. The insured value should match the goods invoice value. Theft shall be covered only where expressly included in the insurance policy. HK LOADX Admin may verify the insurer, policy, insured value, validity and theft coverage before dispatch approval.",
   },
   {
     title: "10. Delivery and Proof of Delivery",

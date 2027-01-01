@@ -24,6 +24,7 @@ type GuestBooking = {
   status: string;
   quote_expires_at: string | null;
   converted_load_id: string | null;
+  business_verification_status: string;
   created_at: string;
 };
 
@@ -47,7 +48,7 @@ export default async function GuestBookingsPage() {
 
   const { data, error } = await supabase
     .from("booking_requests")
-    .select("id, booking_reference, company_name, contact_person, mobile, email, pickup_city, destination_city, goods_type, weight, vehicle_type, pickup_date, company_quote, driver_payout, status, quote_expires_at, converted_load_id, created_at")
+    .select("id, booking_reference, company_name, contact_person, mobile, email, pickup_city, destination_city, goods_type, weight, vehicle_type, pickup_date, company_quote, driver_payout, status, quote_expires_at, converted_load_id, business_verification_status, created_at")
     .order("created_at", { ascending: false });
 
   const bookings = (data || []) as GuestBooking[];
@@ -68,7 +69,7 @@ export default async function GuestBookingsPage() {
           <div>
             <p className="text-xs font-bold tracking-[.22em] text-amber-300">HK LOADX ADMIN</p>
             <h1 className="mt-2 text-3xl font-black">Guest Bookings</h1>
-            <p className="mt-2 text-sm text-slate-400">Public quote requests, separate from approved company orders.</p>
+            <p className="mt-2 text-sm text-slate-400">Public quote requests, separate from approved Shipper orders.</p>
           </div>
           <Link href="/admin" className="rounded-lg border border-amber-400/40 px-4 py-2 text-sm text-amber-300">Back to Dashboard</Link>
         </header>
@@ -116,35 +117,39 @@ export default async function GuestBookingsPage() {
                       <div><p className="text-slate-500">Weight</p><p>{booking.weight === null ? "Not set" : booking.weight + " tonnes"}</p></div>
                       <div><p className="text-slate-500">Vehicle</p><p>{booking.vehicle_type || "Not set"}</p></div>
                       <div><p className="text-slate-500">Pickup Date</p><p>{booking.pickup_date || "Not set"}</p></div>
-                      <div><p className="text-slate-500">Company Quote</p><p className="font-semibold text-emerald-300">{money(booking.company_quote)}</p></div>
+                      <div><p className="text-slate-500">Shipper Quote</p><p className="font-semibold text-emerald-300">{money(booking.company_quote)}</p></div>
                       <div><p className="text-slate-500">Driver Payout (Admin only)</p><p className="font-semibold text-sky-300">{money(booking.driver_payout)}</p></div>
                     </div>
                     <p className="mt-4 text-xs text-slate-500">Received: {new Date(booking.created_at).toLocaleString("en-IN")}</p>
-                    <GuestBookingQuoteEditor
-                      bookingId={booking.id}
-                      companyQuote={booking.company_quote}
-                      driverPayout={booking.driver_payout}
-                      disabled={["accepted", "declined", "converted", "cancelled"].includes(booking.status)}
-                    />
-                    {booking.email && (
-                      <div className="mt-3 flex flex-wrap gap-3 text-xs">
-                        <a
-                          href={`/request-quote/track?ref=${encodeURIComponent(booking.booking_reference)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-semibold text-amber-300 underline"
-                        >
-                          Open Customer Quote Portal
-                        </a>
-                        <a
-                          href={`mailto:${encodeURIComponent(booking.email)}?subject=${encodeURIComponent("HK LOADX transport quote " + booking.booking_reference)}&body=${encodeURIComponent("Your HK LOADX quote is ready. Open this secure page and verify your email to view and respond: " + (process.env.NEXT_PUBLIC_SITE_URL || "https://www.hkloadx.com") + "/request-quote/track?ref=" + booking.booking_reference)}`}
-                          className="font-semibold text-amber-300 underline"
-                        >
-                          Prepare Customer Email
-                        </a>
-                      </div>
-                    )}
-                    <GuestBookingVerification bookingId={booking.id} status={booking.status} initialWeight={booking.weight} initialVehicleType={booking.vehicle_type} />
+                    {booking.status !== "converted" ? (
+                      <>
+                      <GuestBookingQuoteEditor
+                        bookingId={booking.id}
+                        companyQuote={booking.company_quote}
+                        driverPayout={booking.driver_payout}
+                        disabled={["accepted", "declined", "converted", "cancelled"].includes(booking.status)}
+                      />
+                      {booking.email && (
+                        <div className="mt-3 flex flex-wrap gap-3 text-xs">
+                          <a
+                            href={`/request-quote/track?ref=${encodeURIComponent(booking.booking_reference)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-semibold text-amber-300 underline"
+                          >
+                            Open Customer Quote Portal
+                          </a>
+                          <a
+                            href={`mailto:${encodeURIComponent(booking.email)}?subject=${encodeURIComponent("HK LOADX transport quote " + booking.booking_reference)}&body=${encodeURIComponent("Your HK LOADX quote is ready. Open this secure page and verify your email to view and respond: " + (process.env.NEXT_PUBLIC_SITE_URL || "https://www.hkloadx.com") + "/request-quote/track?ref=" + booking.booking_reference)}`}
+                            className="font-semibold text-amber-300 underline"
+                          >
+                            Prepare Customer Email
+                          </a>
+                        </div>
+                      )}
+                      </>
+                    ) : null}
+                    <GuestBookingVerification bookingId={booking.id} status={booking.status} initialWeight={booking.weight} initialVehicleType={booking.vehicle_type} businessVerificationStatus={booking.business_verification_status} initialConvertedLoadId={booking.converted_load_id} />
                     {booking.converted_load_id && (
                       <p className="mt-3 break-all text-xs text-emerald-300">
                         Converted Load: {booking.converted_load_id}

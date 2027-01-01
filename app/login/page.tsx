@@ -99,8 +99,8 @@ export default function LoginPage() {
 
         <div className="mt-6 grid grid-cols-3 gap-2">
           <Link href="/login/company" className="rounded-xl border border-[#c9a44c]/40 bg-[#071426] p-4 text-center text-white transition hover:border-[#d4af57] hover:bg-[#172d47]">
-            <span className="block text-lg font-bold text-[#d4af57]">Company</span>
-            <span className="mt-1 block text-xs text-gray-300">Company Login</span>
+            <span className="block text-lg font-bold text-[#d4af57]">Shipper</span>
+            <span className="mt-1 block text-xs text-gray-300">Shipper Login</span>
           </Link>
           <Link href="/login/driver" className="rounded-xl border border-[#c9a44c]/40 bg-[#071426] p-4 text-center text-white transition hover:border-[#d4af57] hover:bg-[#172d47]">
             <span className="block text-lg font-bold text-[#d4af57]">Driver</span>

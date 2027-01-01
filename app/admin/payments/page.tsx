@@ -86,13 +86,13 @@ export default async function AdminPaymentsPage() {
       ? driverById.get(payment.driver_id) || "Driver"
       : payment.payment_type === "transporter_settlement"
         ? payeeById.get(payment.transporter_payee_id) || "Transporter"
-        : companyById.get(payment.company_id) || "Company";
+        : companyById.get(payment.company_id) || "Shipper";
     return {
       ...payment,
       receiptUrl: payment.receipt_document_path
         ? receiptUrlByPath.get(payment.receipt_document_path) || null
         : null,
-      companyName: companyById.get(payment.company_id) || "Company",
+      companyName: companyById.get(payment.company_id) || "Shipper",
       recipient,
       route: load ? `${load.pickup_city} → ${load.drop_city}` : "Load details unavailable",
     };
@@ -101,7 +101,7 @@ export default async function AdminPaymentsPage() {
   const payoutLoads = loads.map((load) => ({
     ...load,
     deliveryProofVerified: verifiedProofLoadIds.has(load.id),
-    companyName: companyById.get(load.company_id) || "Company",
+    companyName: companyById.get(load.company_id) || "Shipper",
     payeeName: load.payee_type === "transporter"
       ? payeeById.get(load.transporter_payee_id) || "Transporter payee not selected"
       : driverById.get(driverIdByUserId.get(load.assigned_to || "") || "") || "Assigned driver",
@@ -112,7 +112,7 @@ export default async function AdminPaymentsPage() {
       <div className="mx-auto max-w-7xl">
         <h1 className="text-3xl font-bold text-yellow-400">Payments & Payouts</h1>
         <p className="mb-8 mt-2 text-slate-400">
-          Verify company payments and record driver / transporter payouts.
+          Verify Shipper payments and record driver / transporter payouts.
         </p>
         {(paymentsResult.error || loadsResult.error) && (
           <div className="mb-5 rounded-lg border border-red-500/40 bg-red-950/40 p-4 text-sm text-red-300">

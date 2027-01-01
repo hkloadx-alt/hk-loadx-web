@@ -17,7 +17,9 @@ export default function CompanyRegistrationPage() {
 
   useEffect(() => {
     const prefilledEmail = new URLSearchParams(window.location.search).get("email");
-    if (prefilledEmail) setEmail(prefilledEmail.trim().toLowerCase());
+    if (!prefilledEmail) return;
+    const timer = window.setTimeout(() => setEmail(prefilledEmail.trim().toLowerCase()), 0);
+    return () => window.clearTimeout(timer);
   }, []);
   const [password, setPassword] = useState("");
   const [gstin, setGstin] = useState("");
@@ -89,7 +91,7 @@ export default function CompanyRegistrationPage() {
         });
         if (registrationError) throw registrationError;
 
-        setMessage("Company account activated successfully. Your accepted quote is now linked to your Company Dashboard.");
+        setMessage("Shipper account activated successfully. Your accepted quote is now linked to your Shipper Dashboard.");
         router.replace("/company");
         router.refresh();
         setCompanyName("");
@@ -128,7 +130,7 @@ export default function CompanyRegistrationPage() {
       if (error) throw error;
 
       setMessage(
-        "Registration submitted successfully! Please check your email and confirm your email address. After email verification, you can log in directly to your Company Dashboard. No Admin approval is required."
+        "Registration submitted successfully! Please check your email and confirm your email address. After email verification, you can log in directly to your Shipper Dashboard. No Admin approval is required."
       );
 
       setCompanyName("");
@@ -180,10 +182,10 @@ export default function CompanyRegistrationPage() {
             HK LOADX
           </div>
           <h1 style={{ fontSize: "25px", margin: "12px 0 8px" }}>
-            Company Registration
+            Shipper Registration
           </h1>
           <p style={{ color: "#aab8c9", fontSize: "14px" }}>
-            Register your company with HK LOADX
+            Register as a Shipper with HK LOADX
           </p>
         </div>
 
@@ -222,10 +224,10 @@ export default function CompanyRegistrationPage() {
           }}>
             {[
               {
-                label: "Company Name *",
+                label: "Shipper / Business Name *",
                 value: companyName,
                 set: setCompanyName,
-                placeholder: "Enter registered company name"
+                placeholder: "Enter your registered business name"
               },
               {
                 label: "Contact Person Name *",
@@ -243,7 +245,7 @@ export default function CompanyRegistrationPage() {
                 label: "Email Address *",
                 value: email,
                 set: setEmail,
-                placeholder: "company@example.com",
+                placeholder: "name@example.com",
                 type: "email"
               },
               {
@@ -375,7 +377,7 @@ export default function CompanyRegistrationPage() {
               cursor: loading ? "not-allowed" : "pointer"
             }}
           >
-            {loading ? "Submitting..." : "Register Company"}
+            {loading ? "Submitting..." : "Register as Shipper"}
           </button>
         </form>
 

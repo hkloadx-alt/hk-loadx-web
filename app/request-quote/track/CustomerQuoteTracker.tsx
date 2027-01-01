@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "../../../lib/supabase/client";
 
@@ -30,6 +30,13 @@ export default function CustomerQuoteTracker({ initialReference = "", initialEma
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [now, setNow] = useState(0);
+
+  useEffect(() => {
+    const initial = window.setTimeout(() => setNow(Date.now()), 0);
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => { window.clearTimeout(initial); window.clearInterval(timer); };
+  }, []);
 
   async function sendOtp() {
     setMessage("");
@@ -84,7 +91,7 @@ export default function CustomerQuoteTracker({ initialReference = "", initialEma
     setMessage(result.message || "Your response has been recorded.");
   }
 
-  const expired = quote?.quote_expires_at ? new Date(quote.quote_expires_at).getTime() <= Date.now() : false;
+  const expired = quote?.quote_expires_at ? now > 0 && new Date(quote.quote_expires_at).getTime() <= now : false;
   const canRespond = verified && quote?.status === "quoted" && !expired && quote.company_quote !== null;
 
   return (
@@ -118,11 +125,12 @@ export default function CustomerQuoteTracker({ initialReference = "", initialEma
             <p>Pickup date: {quote.pickup_date || "To be confirmed"}</p>
           </div>
           <div className="mt-5 rounded-xl border border-amber-400/25 bg-slate-950 p-5">
-            <p className="text-sm text-slate-400">HK LOADX Customer Quote</p>
-            <p className="mt-1 text-3xl font-black text-amber-300">{quote.company_quote == null ? "Not issued yet" : "₹" + Number(quote.company_quote).toLocaleString("en-IN")}</p>
+            <p className="text-sm text-slate-400">{quote.status === "converted" ? "HK LOADX Load Request" : "HK LOADX Customer Quote"}</p>
+            <p className="mt-1 text-3xl font-black text-amber-300">{quote.status === "converted" ? "Load posted successfully" : quote.company_quote == null ? "Not issued yet" : "₹" + Number(quote.company_quote).toLocaleString("en-IN")}</p>
             {quote.quote_expires_at && <p className="mt-2 text-xs text-slate-500">Valid until {new Date(quote.quote_expires_at).toLocaleString("en-IN")}</p>}
           </div>
-          <p className="mt-4 text-sm capitalize text-slate-300">Status: {quote.status.replaceAll("_", " ")}</p>
+          <p className="mt-4 text-sm text-slate-300">Status: {quote.status === "converted" ? "Pending Admin Review" : quote.status.replaceAll("_", " ")}</p>
+          {quote.status === "converted" && <p className="mt-2 text-sm text-slate-400">Your load request is in the HK LOADX Admin queue. Admin will review the details and contact you for the next steps.</p>}
           {canRespond && (
             <div className="mt-5 flex flex-wrap gap-3">
               <button type="button" disabled={busy} onClick={() => respond("accept")} className="rounded-lg bg-emerald-500 px-5 py-3 font-bold text-slate-950 disabled:opacity-50">Accept Quote</button>
@@ -132,8 +140,8 @@ export default function CustomerQuoteTracker({ initialReference = "", initialEma
           {expired && <p className="mt-3 text-sm text-red-300">This quote has expired. Please contact HK LOADX.</p>}
           {quote.status === "accepted" && (
             <div className="mt-4 rounded-xl border border-emerald-400/25 bg-emerald-950/30 p-4">
-              <p className="text-sm text-emerald-200">Quote accepted. Create a Company Account with this same verified email to continue the next steps from your Company Dashboard. Email verification is required; Admin approval is not.</p>
-              <Link href={`/register/company?email=${encodeURIComponent(email.trim().toLowerCase())}`} className="mt-3 inline-flex rounded-lg bg-amber-400 px-5 py-3 text-sm font-bold text-slate-950">Create Company Account</Link>
+              <p className="text-sm text-emerald-200">Quote accepted. Create a Shipper Account with this same verified email to continue the next steps from your Shipper Dashboard. Email verification is required; Admin approval is not.</p>
+              <Link href={`/register/company?email=${encodeURIComponent(email.trim().toLowerCase())}`} className="mt-3 inline-flex rounded-lg bg-amber-400 px-5 py-3 text-sm font-bold text-slate-950">Create Shipper Account</Link>
               <p className="mt-2 text-xs text-slate-400">Registration is optional. You can continue using Track Quote with email OTP.</p>
             </div>
           )}

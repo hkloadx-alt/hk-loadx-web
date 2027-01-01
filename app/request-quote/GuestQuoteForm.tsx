@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
+import WhatsAppChatLink from "../components/WhatsAppChatLink";
 
 const fieldClass =
   "mt-2 w-full rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 text-white outline-none transition focus:border-amber-400";
@@ -36,35 +37,47 @@ export default function GuestQuoteForm() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [submittedReference, setSubmittedReference] = useState("");
+  const [submittedWhatsappMessage, setSubmittedWhatsappMessage] = useState("");
 
   async function sendOtp() {
     setMessage("");
     const normalized = email.trim().toLowerCase();
     if (!normalized) return setMessage("Please enter your email address.");
     setBusy(true);
-    const { error } = await supabase.auth.signInWithOtp({
-      email: normalized,
-      options: { shouldCreateUser: true },
-    });
-    setBusy(false);
-    if (error) return setMessage(error.message);
-    setEmail(normalized);
-    setOtpSent(true);
-    setMessage("6-digit code sent. Check your email.");
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: normalized,
+        options: { shouldCreateUser: true },
+      });
+      if (error) return setMessage(error.message);
+      setEmail(normalized);
+      setOtpSent(true);
+      setMessage("6-digit code sent. Check your email.");
+    } catch {
+      setMessage("We couldn't send the code. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function verifyOtp() {
     setMessage("");
+    if (!/^\d{6}$/.test(otp.trim())) return setMessage("Enter the 6-digit code sent to your email.");
     setBusy(true);
-    const { error } = await supabase.auth.verifyOtp({
-      email: email.trim().toLowerCase(),
-      token: otp.trim(),
-      type: "email",
-    });
-    setBusy(false);
-    if (error) return setMessage(error.message);
-    setVerified(true);
-    setMessage("Email verified. Submit your load request.");
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token: otp.trim(),
+        type: "email",
+      });
+      if (error) return setMessage(error.message);
+      setVerified(true);
+      setMessage("Email verified. Submit your load request.");
+    } catch {
+      setMessage("We couldn't verify the code. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function submitBooking(event: React.FormEvent<HTMLFormElement>) {
@@ -101,38 +114,54 @@ export default function GuestQuoteForm() {
     }
 
     setBusy(true);
-    const { data, error } = await supabase.rpc("submit_guest_booking", {
-      p_company_name: payload.company_name,
-      p_contact_person: payload.contact_person,
-      p_mobile: payload.mobile,
-      p_pickup_city: payload.pickup_city,
-      p_destination_city: payload.destination_city,
-      p_goods_type: payload.goods_type,
-      p_weight: payload.weight,
-      p_vehicle_type: payload.vehicle_type,
-      p_pickup_date: payload.pickup_date || null,
-    });
-    await supabase.auth.signOut();
-    setBusy(false);
+    try {
+      const { data, error } = await supabase.rpc("submit_guest_booking", {
+        p_company_name: payload.company_name,
+        p_contact_person: payload.contact_person,
+        p_mobile: payload.mobile,
+        p_pickup_city: payload.pickup_city,
+        p_destination_city: payload.destination_city,
+        p_goods_type: payload.goods_type,
+        p_weight: payload.weight,
+        p_vehicle_type: payload.vehicle_type,
+        p_pickup_date: payload.pickup_date || null,
+      });
+      await supabase.auth.signOut();
 
-    if (error) {
+      if (error) {
+        setVerified(false);
+        setOtpSent(false);
+        setOtp("");
+        return setMessage(
+          "Request could not be submitted. Please verify your email again and retry. " +
+            error.message
+        );
+      }
+
+      const result = data as { success?: boolean; booking_reference?: string } | null;
+      if (!result?.success || !result.booking_reference) {
+        setVerified(false);
+        setOtpSent(false);
+        setOtp("");
+        return setMessage("We couldn't confirm whether your load was posted. Please contact HK LOADX before retrying.");
+      }
+      setSubmittedReference(result.booking_reference);
+      setSubmittedWhatsappMessage(`Hello HK LOADX, I have submitted a load request. Reference: ${result.booking_reference}. Pickup: ${payload.pickup_city}. Delivery: ${payload.destination_city}. Goods: ${payload.goods_type}. Contact person: ${payload.contact_person}. Please assist with my load request.`);
+      form.reset();
+      setEmail("");
+      setOtp("");
+      setOtpSent(false);
+      setVerified(false);
+      setMessage("Your load is posted. HK LOADX Admin will review it and contact you.");
+    } catch {
+      await supabase.auth.signOut();
       setVerified(false);
       setOtpSent(false);
       setOtp("");
-      return setMessage(
-        "Request could not be submitted. Please verify your email again and retry. " +
-          error.message
-      );
+      setMessage("We couldn't confirm whether your load was posted. Please contact HK LOADX before retrying.");
+    } finally {
+      setBusy(false);
     }
-
-    const result = data as { booking_reference?: string } | null;
-    setSubmittedReference(result?.booking_reference || "");
-    form.reset();
-    setEmail("");
-    setOtp("");
-    setOtpSent(false);
-    setVerified(false);
-    setMessage("Your load request is received. Save your reference to track the quote.");
   }
 
   return (
@@ -183,9 +212,13 @@ export default function GuestQuoteForm() {
 
         <div className="sm:col-span-2 border-t border-white/10 pt-4">
           <h2 className="text-lg font-extrabold text-white">Your contact details</h2>
-          <p className="mt-1 text-sm text-slate-400">We only need your name, mobile and verified email.</p>
+          <p className="mt-1 text-sm text-slate-400">Share your Shipper name and the best way to contact you.</p>
         </div>
 
+        <label className="sm:col-span-2 text-sm font-semibold text-slate-200">
+          Shipper Name (optional)
+          <input className={fieldClass} name="company_name" maxLength={160} autoComplete="organization" placeholder="Shipper or business name" />
+        </label>
         <label className="text-sm font-semibold text-slate-200">
           Your Name *
           <input className={fieldClass} name="contact_person" required minLength={2} maxLength={120} autoComplete="name" placeholder="Your name" />
@@ -205,7 +238,7 @@ export default function GuestQuoteForm() {
             disabled={otpSent || verified}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="name@company.com"
+            placeholder="name@example.com"
           />
         </label>
 
@@ -234,7 +267,8 @@ export default function GuestQuoteForm() {
           <div className="sm:col-span-2 rounded-xl border border-emerald-400/30 bg-emerald-950/30 p-4 text-center">
             <p className="text-xs text-emerald-200">Your Load Reference</p>
             <p className="mt-1 text-xl font-black tracking-wider text-emerald-300">{submittedReference}</p>
-            <a href={`/request-quote/track?ref=${encodeURIComponent(submittedReference)}`} className="mt-3 inline-block rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-slate-950">Track / Respond to Quote</a>
+            <p className="mt-2 text-sm text-emerald-200">Your load is now in the Admin Pending Loads queue. Keep this reference for support.</p>
+            <div className="mt-3"><WhatsAppChatLink message={submittedWhatsappMessage} /></div>
           </div>
         )}
       </form>

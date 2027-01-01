@@ -493,7 +493,7 @@ export default function Home() {
 
       <section className="lx-contact-section" id="contact">
         <div className="lx-shell" style={{ textAlign: "center" }}>
-          <div className="lx-eyebrow">LET'S MOVE FORWARD</div>
+          <div className="lx-eyebrow">LET&apos;S MOVE FORWARD</div>
           <h2 className="lx-h2">Connecting Loads. Empowering Transport.</h2>
           <p className="lx-section-desc" style={{ marginBottom: 24 }}>For company enquiries, driver registration and transport partnerships.</p>
           <a className="lx-btn lx-btn-gold" href="mailto:info@hkloadx.com">✉ info@hkloadx.com</a>

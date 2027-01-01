@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { respondToCompanyGuestQuote } from "./guest-booking-actions";
 
 type GuestBooking = {
@@ -28,6 +28,13 @@ export default function CompanyGuestBookings({
 }) {
   const [busyReference, setBusyReference] = useState("");
   const [message, setMessage] = useState("");
+  const [now, setNow] = useState(0);
+
+  useEffect(() => {
+    const initial = window.setTimeout(() => setNow(Date.now()), 0);
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => { window.clearTimeout(initial); window.clearInterval(timer); };
+  }, []);
 
   async function respond(reference: string, action: "accept" | "decline") {
     setBusyReference(reference);
@@ -41,17 +48,17 @@ export default function CompanyGuestBookings({
     <section className="mt-6 rounded-2xl border border-[#d4af57]/30 bg-[#10233b] p-6">
       <h3 className="text-xl font-bold text-[#d4af57]">My Guest Quote Requests</h3>
       <p className="mt-2 text-sm text-gray-300">
-        Guest quote requests made using this company account email also appear here.
+        Guest quote requests made using this Shipper account email also appear here.
       </p>
       {error ? (
         <p className="mt-4 text-sm text-red-300">Guest quotes could not be loaded: {error}</p>
       ) : bookings.length === 0 ? (
-        <p className="mt-4 text-sm text-gray-400">No guest quote requests found for this company email.</p>
+        <p className="mt-4 text-sm text-gray-400">No guest quote requests found for this Shipper email.</p>
       ) : (
         <div className="mt-5 grid gap-4">
           {bookings.map((booking) => {
             const expired = booking.quote_expires_at
-              ? new Date(booking.quote_expires_at).getTime() <= Date.now()
+              ? now > 0 && new Date(booking.quote_expires_at).getTime() <= now
               : false;
             const canRespond = booking.status === "quoted" && !expired && booking.company_quote !== null;
             return (
@@ -102,7 +109,7 @@ export default function CompanyGuestBookings({
         </div>
       )}
       {message && <p role="status" className="mt-4 text-sm text-amber-200">{message}</p>}
-      <p className="mt-4 text-xs text-slate-500">Only bookings sent to this registered company email are shown. Internal driver payout and margin are never displayed.</p>
+      <p className="mt-4 text-xs text-slate-500">Only bookings sent to this registered Shipper email are shown. Internal driver payout and margin are never displayed.</p>
     </section>
   );
 }

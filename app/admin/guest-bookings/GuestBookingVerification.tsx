@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
-import { verifyAndConvertGuestBooking } from "./actions";
+import { verifyAndConvertGuestBooking, verifyAndLinkDirectShipperLoad } from "./actions";
 
-export default function GuestBookingVerification({ bookingId, status, initialWeight, initialVehicleType }: { bookingId: string; status: string; initialWeight: number | null; initialVehicleType: string | null }) {
+export default function GuestBookingVerification({ bookingId, status, initialWeight, initialVehicleType, businessVerificationStatus, initialConvertedLoadId }: { bookingId: string; status: string; initialWeight: number | null; initialVehicleType: string | null; businessVerificationStatus: string; initialConvertedLoadId: string | null }) {
   const router = useRouter();
   const [businessAddress, setBusinessAddress] = useState("");
+  const [directGstin, setDirectGstin] = useState("");
+  const [directAdvancePercent, setDirectAdvancePercent] = useState("30");
   const [dispatchWeight, setDispatchWeight] = useState(initialWeight?.toString() || "");
   const [dispatchVehicleType, setDispatchVehicleType] = useState(initialVehicleType || "");
   const [gstin, setGstin] = useState("");
@@ -24,10 +26,58 @@ export default function GuestBookingVerification({ bookingId, status, initialWei
   const [message, setMessage] = useState("");
   const [convertedLoadId, setConvertedLoadId] = useState("");
 
-  if (status === "converted") {
+  if (status === "converted" && businessVerificationStatus === "verified") {
     return <div className="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-950/20 p-4 text-sm text-emerald-200">
-      Booking converted to existing Loads workflow. <a className="font-bold underline" href="/admin/loads">Open Admin Loads</a>
+      Shipper business details are saved and the original Pending Load is linked. The Shipper account remains pending Admin KYC approval; insurance is reviewed separately.{" "}
+      {initialConvertedLoadId ? <span className="block break-all pt-2 text-xs">Load ID: {initialConvertedLoadId}</span> : null}
+      <a className="mt-2 inline-block font-bold underline" href="/admin/loads">Open Admin Loads</a>
     </div>;
+  }
+
+  if (status === "converted") {
+    async function submitDirectVerification(event: React.FormEvent<HTMLFormElement>) {
+      event.preventDefault();
+      setMessage("");
+      if (businessAddress.trim().length < 8) return setMessage("Enter the complete business address.");
+      if (directGstin.trim() && !/^[0-9A-Z]{15}$/.test(directGstin.trim().toUpperCase())) return setMessage("GSTIN must contain 15 letters/numbers.");
+      setBusy(true);
+      try {
+        const result = await verifyAndLinkDirectShipperLoad({
+          bookingId,
+          businessAddress,
+          gstin: directGstin,
+          companyAdvancePercent: Number(directAdvancePercent),
+        });
+        if (!result.success) throw new Error(result.message);
+        setMessage(result.message);
+        router.refresh();
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : "Shipper verification failed.");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    return <form onSubmit={submitDirectVerification} className="mt-5 rounded-xl border border-emerald-400/20 bg-slate-950/70 p-4">
+      <h3 className="text-lg font-bold text-emerald-300">Admin Shipper Details & Load Linking</h3>
+      <p className="mt-1 text-xs text-slate-400">This load is already in Pending Loads. Save the verified business details and link that same load to the Shipper account. No duplicate load is created. Shipper KYC approval and insurance verification remain separate Admin reviews.</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <label className="text-xs font-semibold text-slate-400 sm:col-span-2">Complete Business Address
+          <textarea required minLength={8} value={businessAddress} onChange={e=>setBusinessAddress(e.target.value)} rows={2} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
+        </label>
+        <label className="text-xs font-semibold text-slate-400">GSTIN (optional)
+          <input value={directGstin} onChange={e=>setDirectGstin(e.target.value.toUpperCase())} maxLength={15} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
+        </label>
+        <label className="text-xs font-semibold text-slate-400">Shipper Advance
+          <select value={directAdvancePercent} onChange={e=>setDirectAdvancePercent(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white">
+            <option value="20">20%</option><option value="30">30% (Default)</option><option value="50">50%</option>
+          </select>
+        </label>
+      </div>
+      <button type="submit" disabled={busy} className="mt-4 rounded-lg bg-emerald-400 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-50">{busy ? "Saving..." : "Save Details & Link Existing Load"}</button>
+      {message && <p role="status" className="mt-3 text-sm text-amber-200">{message}</p>}
+      {convertedLoadId && <p className="mt-2 break-all text-xs text-emerald-300">Load ID: {convertedLoadId}</p>}
+    </form>;
   }
 
   if (status !== "accepted" && status !== "verification_pending" && status !== "ready_for_load") {
@@ -107,7 +157,7 @@ export default function GuestBookingVerification({ bookingId, status, initialWei
         <label className="text-xs font-semibold text-slate-400">GSTIN (optional)
           <input value={gstin} onChange={e=>setGstin(e.target.value.toUpperCase())} maxLength={15} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
         </label>
-        <label className="text-xs font-semibold text-slate-400">Company Advance
+        <label className="text-xs font-semibold text-slate-400">Shipper Advance
           <select value={advancePercent} onChange={e=>setAdvancePercent(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white">
             <option value="20">20%</option><option value="30">30% (Default)</option><option value="50">50%</option>
           </select>

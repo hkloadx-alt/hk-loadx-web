@@ -40,6 +40,11 @@ export default async function LoadsPage() {
         id,
         created_by,
         company_id,
+        shipper_name,
+        shipper_contact_person,
+        shipper_mobile,
+        shipper_email,
+        booking_reference,
         pickup_city,
         drop_city,
         material_type,
@@ -231,7 +236,7 @@ export default async function LoadsPage() {
     const company = load ? (Array.isArray(load.companies) ? load.companies[0] : load.companies) : null;
     return {
       ...item,
-      company_name: company?.company_name || "Company",
+      company_name: company?.company_name || "Shipper",
       route: load ? `${load.pickup_city} → ${load.drop_city}` : "Load details unavailable",
       pickup_date: load?.pickup_date || null,
       document_url: insuranceUrlByPath.get(item.policy_document_path) || null,
@@ -312,7 +317,7 @@ export default async function LoadsPage() {
         </h1>
 
         <p className="mb-8 text-slate-400">
-          Review company orders, set company rates, assign Individual Drivers or route orders to approved Transporters for fleet dispatch.
+          Review Shipper orders, set Shipper rates, assign Individual Drivers or route orders to approved Transporters for fleet dispatch.
         </p>
 
         {loadsError ? (

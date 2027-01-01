@@ -3,18 +3,28 @@
 
 import { useState } from "react";
 import { createTransportOrder } from "./actions";
+import WhatsAppChatLink from "../components/WhatsAppChatLink";
 
 export default function OrderForm() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [whatsappMessage, setWhatsappMessage] = useState("");
 
   async function handleSubmit(formData: FormData) {
     setLoading(true);
     setMessage("");
 
     try {
+      const loadDetails = {
+        pickup: String(formData.get("pickup_city") || ""),
+        drop: String(formData.get("drop_city") || ""),
+        goods: String(formData.get("material_type") || "Not specified"),
+      };
       const result = await createTransportOrder(formData);
       setMessage(result.message);
+      if (result.success) {
+        setWhatsappMessage(`Hello HK LOADX, I have posted a new load. Load ID: ${result.loadId || "Pending"}. Pickup: ${loadDetails.pickup}. Delivery: ${loadDetails.drop}. Goods: ${loadDetails.goods}. Please assist.`);
+      }
 
       if (result.success) {
         const form = document.getElementById("transport-order-form") as HTMLFormElement;

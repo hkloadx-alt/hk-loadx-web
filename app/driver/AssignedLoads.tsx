@@ -182,8 +182,8 @@ function TripLocationTracker({ loadId }: { loadId: string }) {
 
   useEffect(() => {
     if (!navigator.geolocation) {
-      setStatus("GPS is not supported by this browser.");
-      return;
+      const unsupportedTimer = window.setTimeout(() => setStatus("GPS is not supported by this browser."), 0);
+      return () => window.clearTimeout(unsupportedTimer);
     }
 
     let watchId: number | null = null;

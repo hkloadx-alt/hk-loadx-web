@@ -1,0 +1,43 @@
+name: HK LOADX Mobile CI
+
+concurrency:
+  group: hk-loadx-android-${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - main
+      - feat/android-app-foundation
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/mobile-ci.yml"
+
+jobs:
+  android-app-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.13"
+      - name: Prepare local HK LOADX brand asset
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          mkdir -p assets
+          cp ../../public/hk-loadx-final-logo.png assets/hk-loadx-final-logo.png
+          convert -size 1024x1024 xc:'#071426' \( ../../public/hk-loadx-final-logo.png -resize 900x900 \) -gravity center -composite assets/hk-loadx-app-icon.png
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Check Expo dependencies
+        run: npx expo install --check
+      - name: Run Expo Doctor
+        run: npx expo-doctor
+      - name: TypeScript check
+        run: npm run typecheck

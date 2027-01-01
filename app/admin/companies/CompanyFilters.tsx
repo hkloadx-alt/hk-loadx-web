@@ -55,7 +55,7 @@ export default function CompanyFilters({
       <div className="mb-5 flex flex-col gap-3 sm:flex-row">
         <input
           type="search"
-          placeholder="Search company, email, phone or GSTIN..."
+          placeholder="Search Shipper name, email, phone or GSTIN..."
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           className="w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 text-white outline-none focus:border-yellow-400"
@@ -84,14 +84,14 @@ export default function CompanyFilters({
       </div>
 
       <p className="mb-3 text-sm text-slate-400">
-        Showing {filteredCompanies.length} of {companies.length} companies
+        Showing {filteredCompanies.length} of {companies.length} Shippers
       </p>
 
       <div className="overflow-x-auto rounded-xl border border-slate-700">
         <table className="w-full text-left">
           <thead className="bg-slate-800 text-yellow-400">
             <tr>
-              <th className="p-4">Company Name</th>
+              <th className="p-4">Shipper Name</th>
               <th className="p-4">Email</th>
               <th className="p-4">Phone</th>
               <th className="p-4">GSTIN</th>
@@ -159,8 +159,8 @@ export default function CompanyFilters({
               <tr>
                 <td colSpan={9} className="p-8 text-center text-slate-400">
                   {companies.length === 0
-                    ? "No companies registered yet."
-                    : "No matching companies found."}
+                    ? "No Shippers registered yet."
+                    : "No matching Shippers found."}
                 </td>
               </tr>
             )}
@@ -179,7 +179,7 @@ export default function CompanyFilters({
           >
             <div className="mb-6 flex items-center justify-between">
               <h2 className="text-xl font-bold text-yellow-400">
-                Company Details
+                Shipper Details
               </h2>
 
               <button
@@ -194,7 +194,7 @@ export default function CompanyFilters({
 
             <div className="space-y-4">
               {[
-                { label: "Company Name", value: selectedCompany.company_name },
+                { label: "Shipper Name", value: selectedCompany.company_name },
                 { label: "Email", value: selectedCompany.email },
                 { label: "Phone", value: selectedCompany.phone },
                 { label: "GSTIN", value: selectedCompany.gstin },
@@ -213,7 +213,7 @@ export default function CompanyFilters({
                     ? new Date(selectedCompany.created_at).toLocaleString("en-IN")
                     : null,
                 },
-                { label: "Company ID", value: selectedCompany.id },
+                { label: "Shipper ID", value: selectedCompany.id },
               ].map((item) => (
                 <div
                   key={item.label}

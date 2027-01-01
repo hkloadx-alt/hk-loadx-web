@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "HK LOADX",
+    "slug": "hk-loadx",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "hkloadx",
+    "android": {
+      "package": "com.hkloadx.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#071426",
+        "foregroundImage": "./assets/hk-loadx-app-icon.png"
+      }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "HK LOADX uses your location during an active trip so authorised HK LOADX Admin and the Shipper linked to your order can track delivery.",
+          "locationAlwaysAndWhenInUsePermission": "HK LOADX shares your location only during an active trip with authorised HK LOADX Admin and the Shipper linked to your order.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/hk-loadx-final-logo.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#071426"
+        }
+      ]
+    ]
+  }
+}

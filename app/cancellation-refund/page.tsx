@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const sections = [
   {
     title: "1. Cancellation Request",
-    text: "A company requesting cancellation of a confirmed order must contact HK LOADX through an authorized communication channel. Cancellation will be reviewed and confirmed by the Admin.",
+    text: "A Shipper requesting cancellation of a confirmed order must contact HK LOADX through an authorized communication channel. Cancellation will be reviewed and confirmed by the Admin.",
   },
   {
     title: "2. Cancellation Before Dispatch",
@@ -25,7 +25,7 @@ const sections = [
   },
   {
     title: "4. Refund Processing",
-    text: "Any approved refund will be processed after payment verification and review of the applicable order details. Refunds will ordinarily be made to the verified payment account of the company that made the original payment.",
+    text: "Any approved refund will be processed after payment verification and review of the applicable order details. Refunds will ordinarily be made to the verified payment account of the Shipper that made the original payment.",
   },
   {
     title: "5. Transporter and Other Charges",

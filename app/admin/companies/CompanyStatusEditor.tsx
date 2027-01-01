@@ -16,7 +16,7 @@ export default function CompanyStatusEditor({
 
   async function handleUpdate(status: "approved" | "rejected") {
     const confirmed = window.confirm(
-      `Are you sure you want to ${status} this company?`
+      `Are you sure you want to ${status} this Shipper?`
     );
 
     if (!confirmed) return;

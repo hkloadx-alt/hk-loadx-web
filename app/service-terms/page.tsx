@@ -36,7 +36,7 @@ const sections = [
   },
   {
     title: "7. Compliance with Other Policies",
-    content: "These Additional Service Terms must be read together with the HK LOADX Terms & Conditions, Payment Policy, Cancellation & Refund Policy and applicable Company or Driver/Transporter Agreement. Applicable laws will prevail where required.",
+    content: "These Additional Service Terms must be read together with the HK LOADX Terms & Conditions, Payment Policy, Cancellation & Refund Policy and applicable Shipper or Driver/Transporter Agreement. Applicable laws will prevail where required.",
   },
 ];
 

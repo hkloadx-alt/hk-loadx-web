@@ -80,7 +80,7 @@ export default function PaymentManager({
   );
   const payoutLoadBlockReason = (load: PayoutLoad) => {
     const missing: string[] = [];
-    if (!load.final_company_rate || load.final_company_rate <= 0) missing.push("final company rate");
+    if (!load.final_company_rate || load.final_company_rate <= 0) missing.push("final Shipper rate");
     if (!load.final_transporter_rate || load.final_transporter_rate <= 0) missing.push("transporter rate");
     if (!load.payee_type) missing.push("payee type");
     else if (load.payee_type === "transporter") {
@@ -129,7 +129,7 @@ export default function PaymentManager({
   const fullAllowed = Boolean(selectedLoad && selectedOutgoing === 0 && deliveryVerified);
   const stageAllowed = stage === "advance" ? advanceAllowed : stage === "balance" ? balanceAllowed : fullAllowed;
   const payoutAmountLimit = stage === "advance" ? advanceLimit : stage === "balance" ? transporterRemaining : (selectedLoad?.final_transporter_rate || 0);
-  const stageBlockReason = !selectedLoad ? "Select a load first." : stage === "advance" && selectedCompanyPaid < companyAdvanceRequired ? "Verify the full company advance before paying transporter advance." : stage === "advance" && selectedOutgoing > 0 ? "An advance payout is already recorded. Use Balance after verified delivery." : stage === "balance" && selectedOutgoing <= 0 ? "Record the transporter advance before balance settlement." : (stage === "balance" || stage === "full") && !deliveryVerified ? "Balance / Full payout is available only after delivery and Admin-verified POD." : stage === "balance" && transporterRemaining <= 0 ? "No transporter balance remains." : "";
+  const stageBlockReason = !selectedLoad ? "Select a load first." : stage === "advance" && selectedCompanyPaid < companyAdvanceRequired ? "Verify the full Shipper advance before paying transporter advance." : stage === "advance" && selectedOutgoing > 0 ? "An advance payout is already recorded. Use Balance after verified delivery." : stage === "balance" && selectedOutgoing <= 0 ? "Record the transporter advance before balance settlement." : (stage === "balance" || stage === "full") && !deliveryVerified ? "Balance / Full payout is available only after delivery and Admin-verified POD." : stage === "balance" && transporterRemaining <= 0 ? "No transporter balance remains." : "";
 
   async function review(payment: Payment, action: "verify" | "reject") {
     setBusyId(payment.id);
@@ -196,7 +196,7 @@ export default function PaymentManager({
       <section className="rounded-xl border border-slate-700 bg-slate-900 p-4 sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold text-yellow-400">Company Payments Awaiting Verification</h2>
+            <h2 className="text-xl font-semibold text-yellow-400">Shipper Payments Awaiting Verification</h2>
             <p className="mt-1 text-sm text-slate-400">Only verified incoming payments count toward payout eligibility.</p>
           </div>
           <span className="rounded-full border border-yellow-500/30 px-3 py-1 text-sm text-yellow-300">{pendingIncoming.length} pending</span>
@@ -205,7 +205,7 @@ export default function PaymentManager({
           <table className="w-full min-w-[850px] text-left text-sm">
             <thead className="bg-slate-800 text-yellow-300">
               <tr>
-                <th className="p-3">Company / Route</th>
+                <th className="p-3">Shipper / Route</th>
                 <th className="p-3">Amount / Stage</th>
                 <th className="p-3">Method / UTR</th>
                 <th className="p-3">Receipt path</th>
@@ -244,7 +244,7 @@ export default function PaymentManager({
                   </td>
                 </tr>
               )) : (
-                <tr><td colSpan={5} className="p-8 text-center text-slate-400">No company payments awaiting verification.</td></tr>
+                <tr><td colSpan={5} className="p-8 text-center text-slate-400">No Shipper payments awaiting verification.</td></tr>
               )}
             </tbody>
           </table>
@@ -253,7 +253,7 @@ export default function PaymentManager({
 
       <section className="rounded-xl border border-slate-700 bg-slate-900 p-4 sm:p-6">
         <h2 className="text-xl font-semibold text-yellow-400">Record Driver / Transporter Payout</h2>
-        <p className="mb-5 mt-1 text-sm text-slate-400">Payout is validated by the database: company advance first, and verified delivery proof before balance settlement.</p>
+        <p className="mb-5 mt-1 text-sm text-slate-400">Payout is validated by the database: Shipper advance first, and verified delivery proof before balance settlement.</p>
         <form onSubmit={submitPayout} className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm text-slate-300 sm:col-span-2">
             Load / Recipient
@@ -277,8 +277,8 @@ export default function PaymentManager({
           {selectedLoad && (
             <div className="rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm sm:col-span-2">
               <div className="grid gap-2 sm:grid-cols-3">
-                <p><span className="text-slate-500">Company received:</span> <strong>{money(selectedCompanyPaid)}</strong></p>
-                <p><span className="text-slate-500">Company advance needed:</span> <strong>{money(companyAdvanceRequired)}</strong></p>
+                <p><span className="text-slate-500">Shipper received:</span> <strong>{money(selectedCompanyPaid)}</strong></p>
+                <p><span className="text-slate-500">Shipper advance needed:</span> <strong>{money(companyAdvanceRequired)}</strong></p>
                 <p><span className="text-slate-500">Payout remaining:</span> <strong>{money(transporterRemaining)}</strong></p>
               </div>
               <p className="mt-2 text-xs text-slate-400">Payee: {selectedLoad.payeeName} · {selectedLoad.payee_type} · Advance setting: {selectedLoad.company_advance_percent ?? "—"}%</p>
@@ -287,7 +287,7 @@ export default function PaymentManager({
                   Fleet readiness: {selectedLoad.assigned_transporter_vehicle_id && selectedLoad.assigned_to ? "Transporter Driver and vehicle selected" : "Waiting for Transporter to select its own Driver and vehicle"}
                 </p>
               )}
-              {selectedCompanyPaid < companyAdvanceRequired && <p className="mt-2 text-xs text-amber-300">Company advance is not yet fully verified. Advance payout will be blocked.</p>}
+              {selectedCompanyPaid < companyAdvanceRequired && <p className="mt-2 text-xs text-amber-300">Shipper advance is not yet fully verified. Advance payout will be blocked.</p>}
             </div>
           )}
 
@@ -303,7 +303,7 @@ export default function PaymentManager({
             Amount (INR)
             <input required type="number" min="0.01" max={payoutAmountLimit || undefined} step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={payoutAmountLimit ? "Maximum " + money(payoutAmountLimit) : "Select load and stage"} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white" />
           </label>
-          <div className="text-xs text-slate-400 sm:col-span-2">{selectedLoad ? (stageAllowed ? (stage === "advance" ? "Advance limit: " + money(payoutAmountLimit) + ". Company advance is verified." : "Exact " + stage + " amount required: " + money(payoutAmountLimit) + ".") : stageBlockReason) : ""}</div>
+          <div className="text-xs text-slate-400 sm:col-span-2">{selectedLoad ? (stageAllowed ? (stage === "advance" ? "Advance limit: " + money(payoutAmountLimit) + ". Shipper advance is verified." : "Exact " + stage + " amount required: " + money(payoutAmountLimit) + ".") : stageBlockReason) : ""}</div>
           <label className="text-sm text-slate-300">
             Payment method
             <select value={method} onChange={(event) => setMethod(event.target.value as typeof method)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white">
@@ -332,7 +332,7 @@ export default function PaymentManager({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] text-left text-sm">
             <thead className="bg-slate-800 text-yellow-300">
-              <tr><th className="p-3">Direction</th><th className="p-3">Company / Recipient</th><th className="p-3">Route</th><th className="p-3">Amount</th><th className="p-3">Stage / Method</th><th className="p-3">Reference / Status</th><th className="p-3">Date</th></tr>
+              <tr><th className="p-3">Direction</th><th className="p-3">Shipper / Recipient</th><th className="p-3">Route</th><th className="p-3">Amount</th><th className="p-3">Stage / Method</th><th className="p-3">Reference / Status</th><th className="p-3">Date</th></tr>
             </thead>
             <tbody>
               {payments.map((payment) => (
