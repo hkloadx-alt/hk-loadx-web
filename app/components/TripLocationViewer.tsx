@@ -60,7 +60,7 @@ export default function TripLocationViewer({
     return (
       <div className="rounded-xl border border-slate-700 bg-slate-950/70 p-4">
         <p className="text-sm font-semibold text-slate-200">{route}</p>
-        <p className="mt-2 text-xs text-slate-400">Waiting for the Driver's first GPS update.</p>
+        <p className="mt-2 text-xs text-slate-400">Waiting for the Driver&apos;s first GPS update.</p>
       </div>
     );
   }
