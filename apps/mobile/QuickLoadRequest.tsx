@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { supabase } from "./src/lib/supabase";
 
-const field = { backgroundColor: "#10243D", borderColor: "#42546B", borderWidth: 1, borderRadius: 12, color: "#FFFFFF", paddingHorizontal: 14, paddingVertical: 12, marginTop: 8 };
+const field = { backgroundColor: "#10243D", borderColor: "#42546B", borderWidth: 1, borderRadius: 12, color: "#FFFFFF", paddingHorizontal: 14, paddingVertical: 12, marginTop: 8 } as const;
 export default function QuickLoadRequest() {
   const [company, setCompany] = useState("");
   const [name, setName] = useState("");
