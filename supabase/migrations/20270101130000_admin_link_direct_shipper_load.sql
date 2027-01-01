@@ -95,9 +95,7 @@ begin
         email = v_booking.email,
         phone = v_booking.mobile,
         gstin = nullif(upper(trim(coalesce(p_gstin, ''))), ''),
-        address = trim(p_business_address),
-        verification_status = 'pending',
-        account_status = 'active'
+        address = trim(p_business_address)
     where id = v_company_id;
   end if;
 
