@@ -27,6 +27,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 import QuickLoadRequest from "./QuickLoadRequest";
 import ConnectLoadWhatsApp from "./ConnectLoadWhatsApp";
+import { GOLD, NAVY, PANEL } from "./src/theme/tokens";
 
 const LOCATION_TASK_NAME = "hk-loadx-active-trip-location";
 const ACTIVE_TRIP_STORAGE_KEY = "hkloadx.active-trip-id";
@@ -133,9 +134,6 @@ type DriverLoad = {
   created_at: string;
 };
 
-const GOLD = "#D4AF57";
-const NAVY = "#071426";
-const PANEL = "#10233B";
 const LOGO_URI = require("./assets/hk-loadx-final-logo.png");
 
 const roleCopy: Record<Role, { title: string; subtitle: string; features: string[] }> = {
