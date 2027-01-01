@@ -2405,6 +2405,16 @@ export default function App() {
                 </View>
               ) : role === "admin" ? (
                 <View style={styles.driverSection}>
+                  <Text style={styles.sectionHeading}>Operations Overview</Text>
+                  <Text style={styles.loadMeta}>Live counts from the currently loaded Admin workspace.</Text>
+                  <View style={styles.adminOverviewGrid}>
+                    <View style={styles.adminMetricCard}><Text style={styles.adminMetricValue}>{adminLoads.length}</Text><Text style={styles.adminMetricLabel}>LOADS & QUOTES</Text></View>
+                    <View style={styles.adminMetricCard}><Text style={styles.adminMetricValue}>{adminPendingCompanies.length + adminPendingTransporters.length + adminPendingDrivers.length}</Text><Text style={styles.adminMetricLabel}>ACCOUNT REVIEWS</Text></View>
+                    <View style={styles.adminMetricCard}><Text style={styles.adminMetricValue}>{adminPendingTransporterVehicles.length + adminPendingDriverVehicles.length}</Text><Text style={styles.adminMetricLabel}>VEHICLE REVIEWS</Text></View>
+                    <View style={styles.adminMetricCard}><Text style={styles.adminMetricValue}>{adminInsurances.filter((item) => item.verification_status === "pending").length}</Text><Text style={styles.adminMetricLabel}>INSURANCE REVIEWS</Text></View>
+                    <View style={styles.adminMetricCard}><Text style={styles.adminMetricValue}>{adminProofs.filter((item) => item.verification_status === "pending").length}</Text><Text style={styles.adminMetricLabel}>POD REVIEWS</Text></View>
+                    <View style={styles.adminMetricCard}><Text style={styles.adminMetricValue}>{adminPayments.length}</Text><Text style={styles.adminMetricLabel}>PAYMENTS TO REVIEW</Text></View>
+                  </View>
                   <View style={styles.sectionHeadingRow}>
                     <Text style={styles.sectionHeading}>Admin Load & Quote Queue</Text>
                     <TouchableOpacity onPress={loadAdminWorkspace} disabled={adminLoading}>
@@ -3561,6 +3571,10 @@ const styles = StyleSheet.create({
   emailText: { color: GOLD, fontSize: 12, fontWeight: "700" },
   featureList: { gap: 14 },
   driverSection: { marginTop: 8 },
+  adminOverviewGrid: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginTop: 12, marginBottom: 18 },
+  adminMetricCard: { width: "31.5%", minHeight: 76, backgroundColor: "#102B43", borderWidth: 1, borderColor: "#D4AF5745", borderRadius: 12, padding: 10, justifyContent: "center" },
+  adminMetricValue: { color: GOLD, fontSize: 23, fontWeight: "900" },
+  adminMetricLabel: { color: "#B6C0CD", fontSize: 8, fontWeight: "800", letterSpacing: 0.6, marginTop: 4 },
   sectionHeadingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
   sectionHeading: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
   refreshText: { color: GOLD, fontSize: 12, fontWeight: "800" },
