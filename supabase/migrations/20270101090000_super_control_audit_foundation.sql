@@ -34,7 +34,14 @@ create policy "Admins can read Super Control audit logs"
   to authenticated
   using ((select public.is_hkloadx_admin()));
 
-create or replace function public.admin_record_super_control_event(
+-- Keep the privileged implementation in a non-exposed schema. The public
+-- RPC is only a SECURITY INVOKER wrapper, so the exposed API does not publish
+-- another SECURITY DEFINER endpoint.
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.admin_record_super_control_event(
   p_load_id uuid,
   p_action_key text,
   p_reason text
@@ -91,10 +98,28 @@ begin
 end;
 $function$;
 
-revoke all on function public.admin_record_super_control_event(uuid, text, text)
+revoke all on function private.admin_record_super_control_event(uuid, text, text)
   from public, anon, authenticated;
+grant execute on function private.admin_record_super_control_event(uuid, text, text)
+  to authenticated;
+
+create or replace function public.admin_record_super_control_event(
+  p_load_id uuid,
+  p_action_key text,
+  p_reason text
+)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $wrapper$
+  select private.admin_record_super_control_event(p_load_id, p_action_key, p_reason);
+$wrapper$;
+
+revoke all on function public.admin_record_super_control_event(uuid, text, text)
+  from public, anon;
 grant execute on function public.admin_record_super_control_event(uuid, text, text)
   to authenticated;
 
 -- No INSERT, UPDATE, or DELETE policy is granted to client roles.
--- Audit rows are created only by the Admin-checked SECURITY DEFINER function.
+-- Audit rows are created only by the private Admin-checked SECURITY DEFINER implementation.
