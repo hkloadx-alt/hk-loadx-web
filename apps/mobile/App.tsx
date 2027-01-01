@@ -406,6 +406,7 @@ export default function App() {
   const [adminLoads, setAdminLoads] = useState<AdminLoad[]>([]);
   const [adminLoadSearch, setAdminLoadSearch] = useState("");
   const [adminReviewSearch, setAdminReviewSearch] = useState("");
+  const [adminReviewType, setAdminReviewType] = useState<"all" | "shipper" | "driver" | "transporter">("all");
   const [adminInsuranceStatuses, setAdminInsuranceStatuses] = useState<AdminInsuranceStatus[]>([]);
   const [adminTransporters, setAdminTransporters] = useState<AdminTransporter[]>([]);
   const [adminExecutives, setAdminExecutives] = useState<AdminExecutive[]>([]);
@@ -2594,6 +2595,13 @@ export default function App() {
                   })}
                   <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Account & KYC Review Queue</Text>
                   <Text style={styles.loadMeta}>Search account name, document type, status, GSTIN or account ID. Accounts are activated only after required KYC documents are verified.</Text>
+                  <View style={styles.loadActions}>
+                    {(["all", "shipper", "driver", "transporter"] as const).map((kind) => (
+                      <TouchableOpacity key={kind} style={[styles.secondaryButton, adminReviewType === kind && styles.selectedFleetCard]} onPress={() => setAdminReviewType(kind)} accessibilityRole="button" accessibilityState={{ selected: adminReviewType === kind }}>
+                        <Text style={styles.secondaryText}>{kind === "all" ? "All" : kind.charAt(0).toUpperCase() + kind.slice(1)}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
                   <TextInput
                     style={styles.input}
                     value={adminReviewSearch}
@@ -2611,28 +2619,28 @@ export default function App() {
                      adminDriverKycDocs.filter((item) => [item.document_type, item.driver_id, item.id, item.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).length +
                      adminTransporterKycDocs.filter((item) => [item.document_type, item.transporter_id, item.id, item.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).length} matching review records
                   </Text>
-                  {adminPendingCompanies.filter((company) => [company.company_name, company.gstin, company.id, company.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).map((company) => (
+                  {adminReviewType === "all" || adminReviewType === "shipper" ? adminPendingCompanies.filter((company) => [company.company_name, company.gstin, company.id, company.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).map((company) => (
                     <View key={company.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>Shipper • {company.company_name}</Text>
                       <Text style={styles.loadMeta}>Status: {company.verification_status.toUpperCase()} • GSTIN: {company.gstin || "Not registered"}</Text>
                       <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === company.id} onPress={() => approvePendingAccount("company", company.id)}><Text style={styles.acceptText}>Approve Shipper</Text></TouchableOpacity>
                     </View>
-                  ))}
-                  {adminPendingTransporters.filter((transporter) => [transporter.business_name, transporter.gstin, transporter.id, transporter.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).map((transporter) => (
+                  )) : null}
+                  {adminReviewType === "all" || adminReviewType === "transporter" ? adminPendingTransporters.filter((transporter) => [transporter.business_name, transporter.gstin, transporter.id, transporter.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).map((transporter) => (
                     <View key={transporter.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>Transporter • {transporter.business_name}</Text>
                       <Text style={styles.loadMeta}>Status: {transporter.verification_status.toUpperCase()} • GSTIN: {transporter.gstin || "Not registered"}</Text>
                       <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === transporter.id} onPress={() => approvePendingAccount("transporter", transporter.id)}><Text style={styles.acceptText}>Approve Transporter</Text></TouchableOpacity>
                     </View>
-                  ))}
-                  {adminPendingDrivers.filter((driver) => [driver.licence_number, driver.user_id, driver.id, driver.verification_status, driver.transporter_id].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).map((driver) => (
+                  )) : null}
+                  {adminReviewType === "all" || adminReviewType === "driver" ? adminPendingDrivers.filter((driver) => [driver.licence_number, driver.user_id, driver.id, driver.verification_status, driver.transporter_id].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).map((driver) => (
                     <View key={driver.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>Driver • {driver.licence_number || driver.user_id.slice(0, 8).toUpperCase()}</Text>
                       <Text style={styles.loadMeta}>Status: {driver.verification_status.toUpperCase()} • {driver.transporter_id ? "Transporter Fleet Driver" : "Independent Driver"}</Text>
                       <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === driver.id} onPress={() => approvePendingAccount("driver", driver.id)}><Text style={styles.acceptText}>Approve Driver</Text></TouchableOpacity>
                     </View>
-                  ))}
-                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Shipper KYC Review ({adminCompanyKycDocs.length})</Text>
+                  )) : null}
+                  {adminReviewType === "all" || adminReviewType === "shipper" ? <><Text style={[styles.sectionHeading, { marginTop: 18 }]}>Shipper KYC Review ({adminCompanyKycDocs.length})</Text>
                   {adminCompanyKycDocs.filter((doc) => [doc.document_type, doc.company_id, doc.id, doc.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).map((doc) => (
                     <View key={doc.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>{doc.document_type.replaceAll("_", " ").toUpperCase()}</Text>
@@ -2643,8 +2651,8 @@ export default function App() {
                         <TouchableOpacity style={styles.rejectButton} onPress={() => reviewCompanyKycDocument(doc.id, "reject")}><Text style={styles.rejectText}>Reject</Text></TouchableOpacity>
                       </View>
                     </View>
-                  ))}
-                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Individual Driver KYC Review ({adminDriverKycDocs.length})</Text>
+                  ))}</> : null}
+                  {adminReviewType === "all" || adminReviewType === "driver" ? <><Text style={[styles.sectionHeading, { marginTop: 18 }]}>Individual Driver KYC Review ({adminDriverKycDocs.length})</Text>
                   {adminDriverKycDocs.filter((doc) => [doc.document_type, doc.driver_id, doc.id, doc.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).map((doc) => (
                     <View key={doc.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>{doc.document_type.replaceAll("_", " ").toUpperCase()}</Text>
@@ -2656,8 +2664,8 @@ export default function App() {
                         <TouchableOpacity style={styles.rejectButton} disabled={adminActionId === doc.id} onPress={() => reviewDriverKycDocument(doc.id, "reject")}><Text style={styles.rejectText}>Reject</Text></TouchableOpacity>
                       </View>
                     </View>
-                  ))}
-                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Transporter KYC Review ({adminTransporterKycDocs.length})</Text>
+                  ))}</> : null}
+                  {adminReviewType === "all" || adminReviewType === "transporter" ? <><Text style={[styles.sectionHeading, { marginTop: 18 }]}>Transporter KYC Review ({adminTransporterKycDocs.length})</Text>
                   {adminTransporterKycDocs.filter((doc) => [doc.document_type, doc.transporter_id, doc.id, doc.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).map((doc) => (
                     <View key={doc.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>{doc.document_type.replaceAll("_", " ").toUpperCase()}</Text>
@@ -2669,7 +2677,7 @@ export default function App() {
                         <TouchableOpacity style={styles.rejectButton} disabled={adminActionId === doc.id} onPress={() => reviewTransporterKycDocument(doc.id, "reject")}><Text style={styles.rejectText}>Reject</Text></TouchableOpacity>
                       </View>
                     </View>
-                  ))}
+                  ))}</> : null}
                   <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Live Trip Tracking ({adminLiveLocations.length})</Text>
                   {adminLiveLocations.length === 0 ? <Text style={styles.emptyState}>No active trips are sharing GPS right now.</Text> : adminLiveLocations.map((location) => (
                     <View key={location.trip_id} style={styles.loadCard}>
