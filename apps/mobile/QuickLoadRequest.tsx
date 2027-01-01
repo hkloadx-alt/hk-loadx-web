@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from "react-native";
+import ConnectLoadWhatsApp from "./ConnectLoadWhatsApp";
 import { supabase } from "./src/lib/supabase";
 
 const field = { backgroundColor: "#10243D", borderColor: "#42546B", borderWidth: 1, borderRadius: 12, color: "#FFFFFF", paddingHorizontal: 14, paddingVertical: 12, marginTop: 8 } as const;
@@ -77,7 +78,10 @@ export default function QuickLoadRequest() {
   }
 
   return <View style={{ backgroundColor: "#0B2039", borderColor: "#D9A62E", borderWidth: 1, borderRadius: 18, padding: 18, marginTop: 18 }}>
-    <Text style={{ color: "#F4C65B", fontSize: 12, fontWeight: "800", letterSpacing: 1 }}>QUICK LOAD POSTING</Text>
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+      <Text style={{ color: "#F4C65B", fontSize: 12, fontWeight: "800", letterSpacing: 1, flex: 1 }}>QUICK LOAD POSTING</Text>
+      <View style={{ flex: 1 }}><ConnectLoadWhatsApp /></View>
+    </View>
     <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "800", marginTop: 6 }}>Post a load without creating an account</Text>
     <Text style={{ color: "#B9C5D3", marginTop: 5, marginBottom: 10 }}>Only basic load and contact details are needed. Admin handles the next steps.</Text>
     <TextInput style={field} value={company} onChangeText={setCompany} placeholder="Shipper Name (optional)" placeholderTextColor="#8290A3" />
