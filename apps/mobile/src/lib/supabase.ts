@@ -2,16 +2,32 @@ import "react-native-url-polyfill/auto";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+const configuredSupabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim();
 
-// A secret-free preview build can display the native launch animation.
-// Authentication and data access remain disabled until the public project
-// URL and anon key are supplied through the build environment.
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+function isValidSupabaseUrl(value: string | undefined): value is string {
+  if (!value || /\s/.test(value)) return false;
+  try {
+    const parsed = new URL(value);
+    return (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+      Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+// Invalid or missing build configuration must never crash the native app at
+// module initialization. Keep the app launchable, but disable Supabase-backed
+// actions until a correctly configured build is installed.
+export const isSupabaseConfigured =
+  isValidSupabaseUrl(configuredSupabaseUrl) && Boolean(supabaseAnonKey);
+
+const safeSupabaseUrl = isValidSupabaseUrl(configuredSupabaseUrl)
+  ? configuredSupabaseUrl
+  : "https://preview-not-configured.supabase.co";
 
 export const supabase = createClient(
-  supabaseUrl || "https://preview-not-configured.supabase.co",
+  safeSupabaseUrl,
   supabaseAnonKey || "preview-build-not-configured",
   {
     auth: {
