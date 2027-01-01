@@ -28,6 +28,7 @@ import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 import QuickLoadRequest from "./QuickLoadRequest";
 import ConnectLoadWhatsApp from "./ConnectLoadWhatsApp";
 import { GOLD, NAVY, PANEL, HKX_COLORS } from "./src/theme/tokens";
+import LiveTripMap from "./src/components/LiveTripMap";
 
 const LOCATION_TASK_NAME = "hk-loadx-active-trip-location";
 const ACTIVE_TRIP_STORAGE_KEY = "hkloadx.active-trip-id";
@@ -398,6 +399,8 @@ export default function App() {
   const [loadActionId, setLoadActionId] = useState<string | null>(null);
   const [companyLiveLocations, setCompanyLiveLocations] = useState<LiveTripLocation[]>([]);
   const [adminLiveLocations, setAdminLiveLocations] = useState<LiveTripLocation[]>([]);
+  const [expandedCompanyTripMapId, setExpandedCompanyTripMapId] = useState<string | null>(null);
+  const [expandedAdminTripMapId, setExpandedAdminTripMapId] = useState<string | null>(null);
   const [executiveLoads, setExecutiveLoads] = useState<ExecutiveLoad[]>([]);
   const [executiveLoading, setExecutiveLoading] = useState(false);
   const [executivePermissions, setExecutivePermissions] = useState<Record<string, boolean>>({});
@@ -2726,7 +2729,17 @@ export default function App() {
                       <Text style={styles.loadMeta}>Order: {location.load_id.slice(0, 8).toUpperCase()} • {location.trip_status.replaceAll("_", " ").toUpperCase()}</Text>
                       <Text style={styles.loadMeta}>Last GPS: {location.location_captured_at ? new Date(location.location_captured_at).toLocaleTimeString("en-IN") : "Waiting for first GPS fix"}{location.accuracy_m !== null ? " • Accuracy ±" + Math.round(Number(location.accuracy_m)) + " m" : ""}</Text>
                       {location.speed_mps !== null ? <Text style={styles.loadMeta}>Recorded speed: {Math.round(Number(location.speed_mps) * 3.6)} km/h</Text> : null}
-                      {location.latitude !== null && location.longitude !== null ? <TouchableOpacity style={styles.secondaryButton} onPress={() => openTripMap(location)}><Text style={styles.secondaryText}>View Current Location on Map</Text></TouchableOpacity> : null}
+                      {location.latitude !== null && location.longitude !== null ? (
+                        <>
+                          <TouchableOpacity style={styles.secondaryButton} onPress={() => setExpandedAdminTripMapId((current) => current === location.trip_id ? null : location.trip_id)}>
+                            <Text style={styles.secondaryText}>{expandedAdminTripMapId === location.trip_id ? "Hide Live Map" : "View Live Map"}</Text>
+                          </TouchableOpacity>
+                          {expandedAdminTripMapId === location.trip_id ? (
+                            <LiveTripMap latitude={location.latitude} longitude={location.longitude} title="HK LOADX vehicle location" subtitle={location.pickup_city + " to " + location.drop_city} />
+                          ) : null}
+                          <TouchableOpacity style={styles.secondaryButton} onPress={() => openTripMap(location)}><Text style={styles.secondaryText}>Open in Google Maps</Text></TouchableOpacity>
+                        </>
+                      ) : null}
                     </View>
                   ))}
                   <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Insurance Verification ({adminInsurances.length})</Text>
@@ -3059,7 +3072,17 @@ export default function App() {
                       <Text style={styles.loadMeta}>Order: {location.load_id.slice(0, 8).toUpperCase()} • {location.trip_status.replaceAll("_", " ").toUpperCase()}</Text>
                       <Text style={styles.loadMeta}>Last GPS: {location.location_captured_at ? new Date(location.location_captured_at).toLocaleTimeString("en-IN") : "Waiting for first GPS fix"}{location.accuracy_m !== null ? " • Accuracy ±" + Math.round(Number(location.accuracy_m)) + " m" : ""}</Text>
                       {location.speed_mps !== null ? <Text style={styles.loadMeta}>Recorded speed: {Math.round(Number(location.speed_mps) * 3.6)} km/h</Text> : null}
-                      {location.latitude !== null && location.longitude !== null ? <TouchableOpacity style={styles.secondaryButton} onPress={() => openTripMap(location)}><Text style={styles.secondaryText}>View Current Location on Map</Text></TouchableOpacity> : null}
+                      {location.latitude !== null && location.longitude !== null ? (
+                        <>
+                          <TouchableOpacity style={styles.secondaryButton} onPress={() => setExpandedCompanyTripMapId((current) => current === location.trip_id ? null : location.trip_id)}>
+                            <Text style={styles.secondaryText}>{expandedCompanyTripMapId === location.trip_id ? "Hide Live Map" : "View Live Map"}</Text>
+                          </TouchableOpacity>
+                          {expandedCompanyTripMapId === location.trip_id ? (
+                            <LiveTripMap latitude={location.latitude} longitude={location.longitude} title="HK LOADX vehicle location" subtitle={location.pickup_city + " to " + location.drop_city} />
+                          ) : null}
+                          <TouchableOpacity style={styles.secondaryButton} onPress={() => openTripMap(location)}><Text style={styles.secondaryText}>Open in Google Maps</Text></TouchableOpacity>
+                        </>
+                      ) : null}
                     </View>
                   ))}
                   <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Payment History ({companyPayments.length})</Text>
