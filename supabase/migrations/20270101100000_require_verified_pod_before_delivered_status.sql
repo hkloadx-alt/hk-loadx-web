@@ -19,6 +19,14 @@ begin
 
   is_admin := public.is_hkloadx_admin();
 
+  if target_load_id is null then
+    raise exception 'Load ID is required';
+  end if;
+
+  if new_status is null or btrim(new_status) = '' then
+    raise exception 'Load status is required';
+  end if;
+
   if new_status not in (
     'pending',
     'assigned',
@@ -66,6 +74,8 @@ begin
       from public.load_delivery_proofs proof
       where proof.load_id = target_load_id
         and proof.verification_status = 'verified'
+        and proof.verified_by is not null
+        and proof.verified_at is not null
     )
   ) then
     raise exception 'Verified delivery proof is required before marking this order delivered.';
