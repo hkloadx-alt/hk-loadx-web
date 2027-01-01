@@ -190,8 +190,8 @@ export default function GuestQuoteForm() {
         </div>
 
         <label className="sm:col-span-2 text-sm font-semibold text-slate-200">
-          Company / Shipper Name (optional)
-          <input className={fieldClass} name="company_name" maxLength={160} autoComplete="organization" placeholder="Company or business name" />
+          Shipper Name (optional)
+          <input className={fieldClass} name="company_name" maxLength={160} autoComplete="organization" placeholder="Shipper or business name" />
         </label>
         <label className="text-sm font-semibold text-slate-200">
           Your Name *
