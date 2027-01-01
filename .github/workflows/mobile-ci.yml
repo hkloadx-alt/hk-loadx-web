@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - feat/android-app-foundation
+      - feature/mobile-master-blueprint-2027
     paths:
       - "apps/mobile/**"
       - ".github/workflows/mobile-ci.yml"
