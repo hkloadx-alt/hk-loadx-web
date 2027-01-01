@@ -24,7 +24,7 @@ const sections = [
     text: "The standard Shipper advance is 30%. Depending on the order, the Admin may approve an advance of 20%, 30% or 50%. In specially approved cases, payment may be permitted after delivery. The remaining amount must be paid according to the approved order terms and applicable Payment Policy.",
   },
   {
-    title: "4. Company Responsibilities",
+    title: "4. Shipper Responsibilities",
     text: "The Shipper must provide accurate cargo details, invoice value, weight, dimensions, loading and unloading requirements, addresses and contact information. The Shipper is responsible for proper packaging and for providing documents and permissions required for lawful transportation.",
   },
   {
