@@ -215,7 +215,7 @@ export default function LoadFilters({
       <div className="mb-5 flex flex-col gap-3 sm:flex-row">
         <input
           type="search"
-          placeholder="Search company, route, material or order ID..."
+          placeholder="Search Shipper, route, material or order ID..."
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           className="w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 text-white outline-none focus:border-yellow-400"
@@ -255,12 +255,12 @@ export default function LoadFilters({
           </colgroup>
           <thead className="bg-slate-800 text-yellow-400">
             <tr>
-              <th className="whitespace-nowrap p-4">Company</th>
+              <th className="whitespace-nowrap p-4">Shipper</th>
               <th className="p-4">Route</th>
               <th className="p-4">Material</th>
               <th className="p-4">Truck Type</th>
               <th className="p-4">Pickup Date</th>
-              <th className="p-4">Company Rate</th>
+              <th className="p-4">Shipper Rate</th>
               <th className="p-4">Status</th>
               <th className="p-4">Assignment</th>
               <th className="p-4">Actions</th>
@@ -286,7 +286,7 @@ export default function LoadFilters({
                     className="border-t border-slate-700 hover:bg-slate-900"
                   >
                     <td className="p-4 font-medium">
-                      {company?.company_name || "Unknown Company"}
+                      {company?.company_name || "Unknown Shipper"}
                     </td>
 
                     <td className="p-4">
@@ -322,7 +322,7 @@ export default function LoadFilters({
                       {load.rate_negotiation_status === "company_offered" && (
                         <div className="mt-3 space-y-2 rounded-lg border border-yellow-500/30 bg-slate-950 p-3">
                           <p className="text-xs font-semibold text-yellow-400">
-                            Company Offer: ₹{load.company_offer_rate?.toLocaleString("en-IN")}
+                            Shipper Offer: ₹{load.company_offer_rate?.toLocaleString("en-IN")}
                           </p>
                           <button
                             type="button"
@@ -493,7 +493,7 @@ export default function LoadFilters({
       disabled={assigningLoadId === load.id || !directPayoutRates[load.id]}
       onClick={async () => {
         if (load.rate_negotiation_status !== "agreed" || !load.final_company_rate || load.final_company_rate <= 0) {
-          alert("Final company rate agreement is required before assignment.");
+          alert("Final Shipper rate agreement is required before assignment.");
           return;
         }
         const [driverUserId, vehicleId] = (selectedVehicles[load.id] || "").split("|");
@@ -505,7 +505,7 @@ export default function LoadFilters({
         }
         const payoutRate = Number(directPayoutRates[load.id]);
         if (!Number.isFinite(payoutRate) || payoutRate <= 0 || !load.final_company_rate || payoutRate >= load.final_company_rate) {
-          alert("Enter a positive Individual Driver payout rate below the final company rate.");
+          alert("Enter a positive Individual Driver payout rate below the final Shipper rate.");
           return;
         }
         const selectedVehicle = assignmentOptions.find(({ driver, vehicle }) => driver.user_id === driverUserId && vehicle.id === vehicleId)?.vehicle;
@@ -599,7 +599,7 @@ export default function LoadFilters({
               {[
                 { label: "Order ID", value: selectedLoad.id },
                 {
-                  label: "Company",
+                  label: "Shipper",
                   value: (Array.isArray(selectedLoad.companies)
                     ? selectedLoad.companies[0]?.company_name
                     : selectedLoad.companies?.company_name) || "N/A",
@@ -617,7 +617,7 @@ export default function LoadFilters({
                     : "Not Set",
                 },
                 {
-                  label: "Company Offer",
+                  label: "Shipper Offer",
                   value: selectedLoad.company_offer_rate !== null
                     ? `INR ${selectedLoad.company_offer_rate.toLocaleString("en-IN")}`
                     : "No Active Offer",
