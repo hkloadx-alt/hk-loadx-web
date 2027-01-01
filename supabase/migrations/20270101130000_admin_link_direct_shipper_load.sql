@@ -28,7 +28,7 @@ begin
      and upper(trim(p_gstin)) !~ '^[0-9A-Z]{15}$' then
     raise exception 'GSTIN must contain 15 letters/numbers.';
   end if;
-  if p_company_advance_percent not in (20, 30, 50) then
+  if p_company_advance_percent is null or p_company_advance_percent not in (20, 30, 50) then
     raise exception 'Company advance must be 20, 30 or 50 percent.';
   end if;
 
