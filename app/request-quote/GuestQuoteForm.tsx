@@ -44,29 +44,40 @@ export default function GuestQuoteForm() {
     const normalized = email.trim().toLowerCase();
     if (!normalized) return setMessage("Please enter your email address.");
     setBusy(true);
-    const { error } = await supabase.auth.signInWithOtp({
-      email: normalized,
-      options: { shouldCreateUser: true },
-    });
-    setBusy(false);
-    if (error) return setMessage(error.message);
-    setEmail(normalized);
-    setOtpSent(true);
-    setMessage("6-digit code sent. Check your email.");
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: normalized,
+        options: { shouldCreateUser: true },
+      });
+      if (error) return setMessage(error.message);
+      setEmail(normalized);
+      setOtpSent(true);
+      setMessage("6-digit code sent. Check your email.");
+    } catch {
+      setMessage("We couldn't send the code. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function verifyOtp() {
     setMessage("");
+    if (!/^\\d{6}$/.test(otp.trim())) return setMessage("Enter the 6-digit code sent to your email.");
     setBusy(true);
-    const { error } = await supabase.auth.verifyOtp({
-      email: email.trim().toLowerCase(),
-      token: otp.trim(),
-      type: "email",
-    });
-    setBusy(false);
-    if (error) return setMessage(error.message);
-    setVerified(true);
-    setMessage("Email verified. Submit your load request.");
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(),
+        token: otp.trim(),
+        type: "email",
+      });
+      if (error) return setMessage(error.message);
+      setVerified(true);
+      setMessage("Email verified. Submit your load request.");
+    } catch {
+      setMessage("We couldn't verify the code. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function submitBooking(event: React.FormEvent<HTMLFormElement>) {
