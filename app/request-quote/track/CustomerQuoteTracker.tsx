@@ -125,11 +125,12 @@ export default function CustomerQuoteTracker({ initialReference = "", initialEma
             <p>Pickup date: {quote.pickup_date || "To be confirmed"}</p>
           </div>
           <div className="mt-5 rounded-xl border border-amber-400/25 bg-slate-950 p-5">
-            <p className="text-sm text-slate-400">HK LOADX Customer Quote</p>
-            <p className="mt-1 text-3xl font-black text-amber-300">{quote.company_quote == null ? "Not issued yet" : "₹" + Number(quote.company_quote).toLocaleString("en-IN")}</p>
+            <p className="text-sm text-slate-400">{quote.status === "converted" ? "HK LOADX Load Request" : "HK LOADX Customer Quote"}</p>
+            <p className="mt-1 text-3xl font-black text-amber-300">{quote.status === "converted" ? "Load posted successfully" : quote.company_quote == null ? "Not issued yet" : "₹" + Number(quote.company_quote).toLocaleString("en-IN")}</p>
             {quote.quote_expires_at && <p className="mt-2 text-xs text-slate-500">Valid until {new Date(quote.quote_expires_at).toLocaleString("en-IN")}</p>}
           </div>
-          <p className="mt-4 text-sm capitalize text-slate-300">Status: {quote.status.replaceAll("_", " ")}</p>
+          <p className="mt-4 text-sm text-slate-300">Status: {quote.status === "converted" ? "Pending Admin Review" : quote.status.replaceAll("_", " ")}</p>
+          {quote.status === "converted" && <p className="mt-2 text-sm text-slate-400">Your load request is in the HK LOADX Admin queue. Admin will review the details and contact you for the next steps.</p>}
           {canRespond && (
             <div className="mt-5 flex flex-wrap gap-3">
               <button type="button" disabled={busy} onClick={() => respond("accept")} className="rounded-lg bg-emerald-500 px-5 py-3 font-bold text-slate-950 disabled:opacity-50">Accept Quote</button>
