@@ -404,6 +404,7 @@ export default function App() {
   const [executiveLoading, setExecutiveLoading] = useState(false);
   const [executivePermissions, setExecutivePermissions] = useState<Record<string, boolean>>({});
   const [adminLoads, setAdminLoads] = useState<AdminLoad[]>([]);
+  const [adminLoadSearch, setAdminLoadSearch] = useState("");
   const [adminInsuranceStatuses, setAdminInsuranceStatuses] = useState<AdminInsuranceStatus[]>([]);
   const [adminTransporters, setAdminTransporters] = useState<AdminTransporter[]>([]);
   const [adminExecutives, setAdminExecutives] = useState<AdminExecutive[]>([]);
@@ -2422,13 +2423,40 @@ export default function App() {
                     </TouchableOpacity>
                   </View>
                   {adminLoading && adminLoads.length === 0 ? <ActivityIndicator color={GOLD} style={{ marginVertical: 20 }} /> : null}
+                  <TextInput
+                    style={styles.input}
+                    value={adminLoadSearch}
+                    onChangeText={setAdminLoadSearch}
+                    placeholder="Search route, shipper, reference or order ID"
+                    placeholderTextColor="#8290A3"
+                    accessibilityLabel="Search Admin loads and quotes"
+                    returnKeyType="search"
+                  />
+                  <Text style={styles.loadMeta}>
+                    {adminLoads.filter((load) => {
+                      const query = adminLoadSearch.trim().toLowerCase();
+                      if (!query) return true;
+                      return [load.pickup_city, load.drop_city, load.shipper_name, load.shipper_contact_person, load.booking_reference, load.id, load.material_type, load.truck_type]
+                        .some((value) => value?.toLowerCase().includes(query));
+                    }).length} matching orders
+                  </Text>
                   {(adminInsurances.length + adminProofs.length + adminPayments.length) > 0 ? (
                     <>
                       <Text style={styles.label}>REJECTION REASON (REQUIRED WHEN REJECTING)</Text>
                       <TextInput style={styles.input} value={adminReviewNote} onChangeText={setAdminReviewNote} placeholder="Enter review note before using Reject" placeholderTextColor="#8290A3" />
                     </>
                   ) : null}
-                  {adminLoads.length === 0 ? <Text style={styles.emptyState}>No pending loads are waiting for quotation or review.</Text> : adminLoads.map((load) => (
+                  {adminLoads.length === 0 ? <Text style={styles.emptyState}>No pending loads are waiting for quotation or review.</Text> : adminLoads.filter((load) => {
+                    const query = adminLoadSearch.trim().toLowerCase();
+                    if (!query) return true;
+                    return [load.pickup_city, load.drop_city, load.shipper_name, load.shipper_contact_person, load.booking_reference, load.id, load.material_type, load.truck_type]
+                      .some((value) => value?.toLowerCase().includes(query));
+                  }).length === 0 ? <Text style={styles.emptyState}>No orders match this search. Try another route, shipper or reference.</Text> : adminLoads.filter((load) => {
+                    const query = adminLoadSearch.trim().toLowerCase();
+                    if (!query) return true;
+                    return [load.pickup_city, load.drop_city, load.shipper_name, load.shipper_contact_person, load.booking_reference, load.id, load.material_type, load.truck_type]
+                      .some((value) => value?.toLowerCase().includes(query));
+                  }).map((load) => (
                     <View key={load.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>{load.pickup_city} → {load.drop_city}</Text>
                       {load.shipper_name ? <Text style={styles.loadMeta}>Shipper: {load.shipper_name} • {load.shipper_contact_person || "Contact pending"} • {load.shipper_mobile || "—"}</Text> : null}
