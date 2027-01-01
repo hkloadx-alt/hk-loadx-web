@@ -140,3 +140,80 @@ revoke execute on function public.admin_link_direct_shipper_load(uuid,text,text,
   from public, anon;
 grant execute on function public.admin_link_direct_shipper_load(uuid,text,text,numeric)
   to authenticated;
+
+-- Enforce Company linking at the database layer as well as in the Admin UI.
+-- load_rate_negotiations.company_id is NOT NULL, so an unlinked direct load
+-- must not be quoted through this RPC.
+create or replace function public.admin_set_initial_rate(
+  p_load_id uuid,
+  p_rate numeric,
+  p_message text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_load public.loads%rowtype;
+begin
+  if auth.uid() is null or not public.is_hkloadx_admin() then
+    return jsonb_build_object('success', false, 'message', 'Admin access required.');
+  end if;
+
+  if p_load_id is null or p_rate is null or p_rate <= 0 then
+    return jsonb_build_object('success', false, 'message', 'Enter a valid load and rate.');
+  end if;
+
+  select * into v_load
+  from public.loads
+  where id = p_load_id
+  for update;
+
+  if not found or v_load.assigned_to is not null or v_load.status <> 'pending' then
+    return jsonb_build_object('success', false, 'message', 'Order not available for initial quotation.');
+  end if;
+
+  if v_load.company_id is null then
+    return jsonb_build_object(
+      'success', false,
+      'message', 'Link this Shipper to a Company account in Admin Guest Bookings before sending a quote.'
+    );
+  end if;
+
+  if not exists (
+    select 1 from public.companies c where c.id = v_load.company_id
+  ) then
+    return jsonb_build_object('success', false, 'message', 'Linked Company record is unavailable. Contact Admin.');
+  end if;
+
+  if v_load.rate_negotiation_status <> 'not_started' then
+    return jsonb_build_object('success', false, 'message', 'Initial quote has already been sent.');
+  end if;
+
+  update public.loads
+  set company_rate = p_rate,
+      company_offer_rate = null,
+      final_company_rate = null,
+      rate_negotiation_status = 'quoted',
+      negotiation_rounds = 0,
+      rate_quote_sent_at = now()
+  where id = p_load_id;
+
+  insert into public.load_rate_negotiations (
+    load_id, company_id, actor_id, actor_role,
+    event_type, offered_rate, message, round_no
+  )
+  values (
+    p_load_id, v_load.company_id, auth.uid(), 'admin',
+    'initial_quote', p_rate, nullif(trim(p_message), ''), 0
+  );
+
+  return jsonb_build_object('success', true, 'message', 'Initial quote sent successfully.');
+end;
+$function$;
+
+revoke execute on function public.admin_set_initial_rate(uuid,numeric,text)
+  from public, anon;
+grant execute on function public.admin_set_initial_rate(uuid,numeric,text)
+  to authenticated;
