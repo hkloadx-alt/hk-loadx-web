@@ -24,6 +24,7 @@ type GuestBooking = {
   status: string;
   quote_expires_at: string | null;
   converted_load_id: string | null;
+  business_verification_status: string;
   created_at: string;
 };
 
@@ -47,7 +48,7 @@ export default async function GuestBookingsPage() {
 
   const { data, error } = await supabase
     .from("booking_requests")
-    .select("id, booking_reference, company_name, contact_person, mobile, email, pickup_city, destination_city, goods_type, weight, vehicle_type, pickup_date, company_quote, driver_payout, status, quote_expires_at, converted_load_id, created_at")
+    .select("id, booking_reference, company_name, contact_person, mobile, email, pickup_city, destination_city, goods_type, weight, vehicle_type, pickup_date, company_quote, driver_payout, status, quote_expires_at, converted_load_id, business_verification_status, created_at")
     .order("created_at", { ascending: false });
 
   const bookings = (data || []) as GuestBooking[];
@@ -144,7 +145,7 @@ export default async function GuestBookingsPage() {
                         </a>
                       </div>
                     )}
-                    <GuestBookingVerification bookingId={booking.id} status={booking.status} initialWeight={booking.weight} initialVehicleType={booking.vehicle_type} />
+                    <GuestBookingVerification bookingId={booking.id} status={booking.status} initialWeight={booking.weight} initialVehicleType={booking.vehicle_type} businessVerificationStatus={booking.business_verification_status} convertedLoadId={booking.converted_load_id} />
                     {booking.converted_load_id && (
                       <p className="mt-3 break-all text-xs text-emerald-300">
                         Converted Load: {booking.converted_load_id}
