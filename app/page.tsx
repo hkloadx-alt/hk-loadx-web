@@ -1722,7 +1722,7 @@ export default async function Home() {
 <section className="lx-contact-section" id="contact">
   <div className="lx-shell">
     <div className="lx-section-head">
-      <div className="lx-eyebrow">LET'S MOVE FORWARD</div>
+      <div className="lx-eyebrow">LET&apos;S MOVE FORWARD</div>
       <h2 className="lx-h2">Connect With HK LOADX</h2>
       <p className="lx-section-desc">
         Tell us about your transport requirements. Our team will connect with you.
