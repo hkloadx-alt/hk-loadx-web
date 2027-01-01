@@ -129,7 +129,7 @@ export default function GuestQuoteForm() {
 
     const result = data as { booking_reference?: string } | null;
     setSubmittedReference(result?.booking_reference || "");
-    setSubmittedWhatsappMessage(`Hello HK LOADX, I have submitted a load request. Reference: ${result?.booking_reference || "Pending"}. Pickup: ${payload.pickup_city}. Delivery: ${payload.destination_city}. Goods: ${payload.goods_type}. Contact person: ${payload.contact_person}. Please assist with my quote.`);
+    setSubmittedWhatsappMessage(`Hello HK LOADX, I have submitted a load request. Reference: ${result?.booking_reference || "Pending"}. Pickup: ${payload.pickup_city}. Delivery: ${payload.destination_city}. Goods: ${payload.goods_type}. Contact person: ${payload.contact_person}. Please assist with my load request.`);
     form.reset();
     setEmail("");
     setOtp("");
@@ -186,9 +186,13 @@ export default function GuestQuoteForm() {
 
         <div className="sm:col-span-2 border-t border-white/10 pt-4">
           <h2 className="text-lg font-extrabold text-white">Your contact details</h2>
-          <p className="mt-1 text-sm text-slate-400">We only need your name, mobile and verified email.</p>
+          <p className="mt-1 text-sm text-slate-400">Share your Shipper name and the best way to contact you.</p>
         </div>
 
+        <label className="sm:col-span-2 text-sm font-semibold text-slate-200">
+          Company / Shipper Name (optional)
+          <input className={fieldClass} name="company_name" maxLength={160} autoComplete="organization" placeholder="Company or business name" />
+        </label>
         <label className="text-sm font-semibold text-slate-200">
           Your Name *
           <input className={fieldClass} name="contact_person" required minLength={2} maxLength={120} autoComplete="name" placeholder="Your name" />
