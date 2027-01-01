@@ -86,7 +86,7 @@ begin
     ) values (
       v_booking.customer_user_id, v_booking.company_name, v_booking.email,
       v_booking.mobile, nullif(upper(trim(coalesce(p_gstin, ''))), ''),
-      trim(p_business_address), 'approved', 'active'
+      trim(p_business_address), 'pending', 'active'
     )
     returning id into v_company_id;
   else
@@ -96,7 +96,7 @@ begin
         phone = v_booking.mobile,
         gstin = nullif(upper(trim(coalesce(p_gstin, ''))), ''),
         address = trim(p_business_address),
-        verification_status = 'approved',
+        verification_status = 'pending',
         account_status = 'active'
     where id = v_company_id;
   end if;
@@ -133,7 +133,7 @@ begin
     'success', true,
     'company_id', v_company_id,
     'load_id', v_booking.converted_load_id,
-    'message', 'Shipper business verified and the original Pending Load was linked. Insurance remains a separate Admin review.'
+    'message', 'Shipper details saved and the original Pending Load was linked. Company KYC approval and insurance verification remain separate Admin reviews.'
   );
 end;
 $function$;
