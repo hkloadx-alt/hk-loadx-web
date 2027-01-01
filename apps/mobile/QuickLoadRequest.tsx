@@ -34,7 +34,7 @@ export default function QuickLoadRequest() {
   }
   async function verifyOtp() {
     setBusy(true); setMessage("");
-    if (!/^\\d{6}$/.test(otp.trim())) { setMessage("Enter the 6-digit code sent to your email."); setBusy(false); return; }
+    if (!/^\d{6}$/.test(otp.trim())) { setMessage("Enter the 6-digit code sent to your email."); setBusy(false); return; }
     try {
       const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: otp.trim(), type: "email" });
       if (error) setMessage(error.message);
