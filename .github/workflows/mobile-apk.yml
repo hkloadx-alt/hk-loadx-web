@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - feat/android-app-foundation
+      - feature/connect-load-whatsapp
     paths:
       - "apps/mobile/**"
       - ".github/workflows/mobile-apk.yml"
