@@ -29,6 +29,7 @@ set search_path = ''
 as $function$
 declare
   v_email text;
+  v_email_confirmed_at timestamptz;
   v_reference text;
   v_user_id uuid := (select auth.uid());
   v_load_id uuid;
@@ -37,9 +38,13 @@ begin
     raise exception 'Verify your email by OTP first.';
   end if;
 
-  v_email := lower(coalesce((select auth.jwt()) ->> 'email', ''));
-  if v_email = '' then
-    raise exception 'Verified email is required.';
+  select lower(coalesce(u.email, '')), u.email_confirmed_at
+  into v_email, v_email_confirmed_at
+  from auth.users u
+  where u.id = v_user_id;
+
+  if not found or v_email = '' or v_email_confirmed_at is null then
+    raise exception 'Verify your email by OTP first.';
   end if;
 
   if length(trim(coalesce(p_company_name, ''))) < 2
