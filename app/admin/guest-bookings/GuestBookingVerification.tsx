@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase/client";
 import { verifyAndConvertGuestBooking, verifyAndLinkDirectShipperLoad } from "./actions";
 
-export default function GuestBookingVerification({ bookingId, status, initialWeight, initialVehicleType, businessVerificationStatus, convertedLoadId }: { bookingId: string; status: string; initialWeight: number | null; initialVehicleType: string | null; businessVerificationStatus: string; convertedLoadId: string | null }) {
+export default function GuestBookingVerification({ bookingId, status, initialWeight, initialVehicleType, businessVerificationStatus, initialConvertedLoadId }: { bookingId: string; status: string; initialWeight: number | null; initialVehicleType: string | null; businessVerificationStatus: string; initialConvertedLoadId: string | null }) {
   const router = useRouter();
   const [businessAddress, setBusinessAddress] = useState("");
   const [directGstin, setDirectGstin] = useState("");
@@ -29,7 +29,7 @@ export default function GuestBookingVerification({ bookingId, status, initialWei
   if (status === "converted" && businessVerificationStatus === "verified") {
     return <div className="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-950/20 p-4 text-sm text-emerald-200">
       Shipper business verified. The original Pending Load is linked to the Company account. Insurance remains subject to the separate Admin review.{" "}
-      {convertedLoadId ? <span className="block break-all pt-2 text-xs">Load ID: {convertedLoadId}</span> : null}
+      {initialConvertedLoadId ? <span className="block break-all pt-2 text-xs">Load ID: {initialConvertedLoadId}</span> : null}
       <a className="mt-2 inline-block font-bold underline" href="/admin/loads">Open Admin Loads</a>
     </div>;
   }
