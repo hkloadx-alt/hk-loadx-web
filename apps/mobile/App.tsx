@@ -254,7 +254,7 @@ function BrandLaunchScreen() {
           <View style={styles.earthHudBottom}><View style={styles.hudLiveDot} /><Text style={styles.earthHudText}>NATIONAL LOGISTICS NETWORK</Text></View>
         </View>
         <Animated.View style={[styles.logoPlate, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
-          <Image source={{ uri: LOGO_URI }} style={styles.launchLogo} resizeMode="contain" />
+          <Image source={LOGO_URI} style={styles.launchLogo} resizeMode="contain" />
         </Animated.View>
         <Animated.View style={{ opacity: taglineOpacity, alignItems: "center", marginTop: 18 }}>
           <Text style={styles.launchBrand}>HK <Text style={styles.gold}>LOADX</Text></Text>
@@ -2329,7 +2329,7 @@ export default function App() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.brand}>
-            <Image source={{ uri: LOGO_URI }} style={styles.brandLogo} resizeMode="contain" />
+            <Image source={LOGO_URI} style={styles.brandLogo} resizeMode="contain" />
             <Text style={styles.tagline}>CONNECTING INDIA. DELIVERING TRUST.</Text>
           </View>
           {session && role ? (
