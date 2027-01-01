@@ -11,6 +11,7 @@ const actionLabels: Record<string, string> = {
   order_review_opened: "Order review opened",
   operational_exception_reviewed: "Operational exception reviewed",
   manual_workflow_action_requested: "Manual workflow action requested",
+  workflow_status_overridden: "Workflow status overridden",
 };
 
 export default async function SuperControlPage({
@@ -33,7 +34,7 @@ export default async function SuperControlPage({
       .order("created_at", { ascending: false })
       .limit(100),
     supabase.from("super_control_audit_logs")
-      .select("id, load_id, admin_user_id, action_key, reason, load_snapshot, created_at")
+      .select("id, load_id, admin_user_id, action_key, reason, load_snapshot, load_snapshot_after, target_status, created_at")
       .order("created_at", { ascending: false })
       .limit(100),
   ]);
@@ -78,6 +79,18 @@ export default async function SuperControlPage({
                 <option value="order_review_opened">Order review opened</option>
                 <option value="operational_exception_reviewed">Operational exception reviewed</option>
                 <option value="manual_workflow_action_requested">Manual workflow action requested</option>
+                <option value="workflow_status_overridden">Emergency workflow status override</option>
+              </select>
+            </label>
+            <label className="grid gap-2 text-sm text-slate-200">
+              Emergency target status
+              <select name="new_status" defaultValue="assigned" className="min-h-11 rounded-lg border border-slate-600 bg-[#071426] px-3 text-white">
+                <option value="assigned">Assigned</option>
+                <option value="accepted">Accepted (Driver acceptance required)</option>
+                <option value="picked_up">Picked up (pickup + GPS consent required)</option>
+                <option value="in_transit">In transit (trip start + GPS consent required)</option>
+                <option value="delivered">Delivered (verified POD required)</option>
+                <option value="cancelled">Cancelled</option>
               </select>
             </label>
             <label className="grid gap-2 text-sm text-slate-200 md:col-span-2">
@@ -114,6 +127,7 @@ export default async function SuperControlPage({
                     <details className="mt-3">
                       <summary className="cursor-pointer text-xs text-amber-300">View captured order snapshot</summary>
                       <pre className="mt-2 max-h-72 overflow-auto rounded-lg bg-black/30 p-3 text-xs text-slate-300">{JSON.stringify(log.load_snapshot, null, 2)}</pre>
+                      {log.load_snapshot_after && <><p className="mt-2 text-xs font-semibold text-emerald-300">After override</p><pre className="mt-2 max-h-72 overflow-auto rounded-lg bg-black/30 p-3 text-xs text-slate-300">{JSON.stringify(log.load_snapshot_after, null, 2)}</pre></>}
                     </details>
                   </article>
                 );
