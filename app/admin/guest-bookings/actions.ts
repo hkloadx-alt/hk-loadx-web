@@ -130,3 +130,45 @@ export async function verifyAndConvertGuestBooking(input: {
   revalidatePath("/company");
   return { success: true, message: result.message || "Booking converted.", loadId: result.load_id };
 }
+
+
+export async function verifyAndLinkDirectShipperLoad(input: {
+  bookingId: string;
+  businessAddress: string;
+  gstin: string;
+  companyAdvancePercent: number;
+}) {
+  const supabase = await createClient();
+  const [authResult, adminResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("is_hkloadx_admin"),
+  ]);
+  const { data: { user }, error: authError } = authResult;
+  const { data: isAdmin, error: adminError } = adminResult;
+  if (authError || !user) return { success: false, message: "Please login again." };
+  if (adminError || isAdmin !== true) return { success: false, message: "Admin access required." };
+
+  if (!input.bookingId || input.businessAddress.trim().length < 8 ||
+      (input.gstin.trim() && !/^[0-9A-Z]{15}$/.test(input.gstin.trim().toUpperCase())) ||
+      ![20, 30, 50].includes(input.companyAdvancePercent)) {
+    return { success: false, message: "Check the business address, GSTIN and advance percentage." };
+  }
+
+  const { data, error } = await supabase.rpc("admin_link_direct_shipper_load", {
+    p_booking_id: input.bookingId,
+    p_business_address: input.businessAddress.trim(),
+    p_gstin: input.gstin.trim().toUpperCase() || null,
+    p_company_advance_percent: input.companyAdvancePercent,
+  });
+  if (error) return { success: false, message: error.message };
+  const result = data as { success?: boolean; message?: string; load_id?: string } | null;
+  if (!result?.success || !result.load_id) {
+    return { success: false, message: result?.message || "Shipper verification could not be completed." };
+  }
+
+  revalidatePath("/admin/guest-bookings");
+  revalidatePath("/admin/loads");
+  revalidatePath("/admin");
+  revalidatePath("/company");
+  return { success: true, message: result.message || "Shipper verified and original load linked.", loadId: result.load_id };
+}
