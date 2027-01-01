@@ -5,7 +5,7 @@ import GuestQuoteForm from "./GuestQuoteForm";
 export const metadata: Metadata = {
   title: "Quick Load Connect | HK LOADX",
   description:
-    "Request a transport quote with one short form. Share your route and essential load details with HK LOADX.",
+    "Post a load request with one short form. Share your route and essential details with HK LOADX.",
   alternates: { canonical: "https://www.hkloadx.com/request-quote" },
   openGraph: {
     title: "Quick Load Connect | HK LOADX",
@@ -44,7 +44,7 @@ export default function RequestQuotePage() {
           <p className="text-xs font-bold tracking-[.25em] text-amber-300">HK LOADX LOAD CONNECT</p>
           <h1 className="mt-3 text-3xl font-black sm:text-4xl">Quick Load Connect</h1>
           <p className="mt-3 max-w-2xl leading-7 text-slate-300">
-            Enter only your route, goods and contact details. Weight, vehicle and pickup date are optional. HK LOADX will review your request and share a quote.
+            Enter only your route, goods and contact details. Weight, vehicle and pickup date are optional. HK LOADX Admin will review your load request and contact you for the next steps.
           </p>
         </header>
         <GuestQuoteForm />
