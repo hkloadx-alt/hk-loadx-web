@@ -103,39 +103,48 @@ export default function GuestQuoteForm() {
     }
 
     setBusy(true);
-    const { data, error } = await supabase.rpc("submit_guest_booking", {
-      p_company_name: payload.company_name,
-      p_contact_person: payload.contact_person,
-      p_mobile: payload.mobile,
-      p_pickup_city: payload.pickup_city,
-      p_destination_city: payload.destination_city,
-      p_goods_type: payload.goods_type,
-      p_weight: payload.weight,
-      p_vehicle_type: payload.vehicle_type,
-      p_pickup_date: payload.pickup_date || null,
-    });
-    await supabase.auth.signOut();
-    setBusy(false);
+    try {
+      const { data, error } = await supabase.rpc("submit_guest_booking", {
+        p_company_name: payload.company_name,
+        p_contact_person: payload.contact_person,
+        p_mobile: payload.mobile,
+        p_pickup_city: payload.pickup_city,
+        p_destination_city: payload.destination_city,
+        p_goods_type: payload.goods_type,
+        p_weight: payload.weight,
+        p_vehicle_type: payload.vehicle_type,
+        p_pickup_date: payload.pickup_date || null,
+      });
+      await supabase.auth.signOut();
 
-    if (error) {
+      if (error) {
+        setVerified(false);
+        setOtpSent(false);
+        setOtp("");
+        return setMessage(
+          "Request could not be submitted. Please verify your email again and retry. " +
+            error.message
+        );
+      }
+
+      const result = data as { booking_reference?: string } | null;
+      setSubmittedReference(result?.booking_reference || "");
+      setSubmittedWhatsappMessage(`Hello HK LOADX, I have submitted a load request. Reference: ${result?.booking_reference || "Pending"}. Pickup: ${payload.pickup_city}. Delivery: ${payload.destination_city}. Goods: ${payload.goods_type}. Contact person: ${payload.contact_person}. Please assist with my load request.`);
+      form.reset();
+      setEmail("");
+      setOtp("");
+      setOtpSent(false);
+      setVerified(false);
+      setMessage("Your load is posted. HK LOADX Admin will review it and contact you.");
+    } catch {
+      await supabase.auth.signOut();
       setVerified(false);
       setOtpSent(false);
       setOtp("");
-      return setMessage(
-        "Request could not be submitted. Please verify your email again and retry. " +
-          error.message
-      );
+      setMessage("We couldn't confirm whether your load was posted. Please contact HK LOADX before retrying.");
+    } finally {
+      setBusy(false);
     }
-
-    const result = data as { booking_reference?: string } | null;
-    setSubmittedReference(result?.booking_reference || "");
-    setSubmittedWhatsappMessage(`Hello HK LOADX, I have submitted a load request. Reference: ${result?.booking_reference || "Pending"}. Pickup: ${payload.pickup_city}. Delivery: ${payload.destination_city}. Goods: ${payload.goods_type}. Contact person: ${payload.contact_person}. Please assist with my load request.`);
-    form.reset();
-    setEmail("");
-    setOtp("");
-    setOtpSent(false);
-    setVerified(false);
-    setMessage("Your load is posted. HK LOADX Admin will review it and contact you.");
   }
 
   return (
