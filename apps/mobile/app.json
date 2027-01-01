@@ -11,7 +11,7 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#071426",
-        "foregroundImage": "./assets/hk-loadx-final-logo.png"
+        "foregroundImage": "./assets/hk-loadx-app-icon.png"
       }
     },
     "plugins": [
