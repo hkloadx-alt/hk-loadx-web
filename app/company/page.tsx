@@ -2,7 +2,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "../../lib/supabase/server";
 import OrderForm from "./OrderForm";
-import ConnectLoadWhatsApp from "./ConnectLoadWhatsApp";
 import CompanyRateNegotiation from "./CompanyRateNegotiation";
 import CompanyPayments from "./CompanyPayments";
 import CompanyGuestBookings from "./CompanyGuestBookings";
@@ -325,9 +324,8 @@ export default async function CompanyDashboard() {
         <section className="mt-6 rounded-2xl border border-[#d4af57]/30 bg-[#10233b] p-6">
           <h3 className="text-xl font-bold text-[#d4af57]">New Transport Order</h3>
           <p className="mt-2 text-sm text-gray-300">Submit your new transport requirements to HK LOADX.</p>
-          <div className="mt-5 grid gap-5 lg:grid-cols-2">
-            <div><OrderForm /></div>
-            <ConnectLoadWhatsApp />
+          <div className="mt-5">
+            <OrderForm />
           </div>
         </section>
 
