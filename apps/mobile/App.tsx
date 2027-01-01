@@ -27,7 +27,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 import QuickLoadRequest from "./QuickLoadRequest";
 import ConnectLoadWhatsApp from "./ConnectLoadWhatsApp";
-import { GOLD, NAVY, PANEL } from "./src/theme/tokens";
+import { GOLD, NAVY, PANEL, HKX_COLORS } from "./src/theme/tokens";
 
 const LOCATION_TASK_NAME = "hk-loadx-active-trip-location";
 const ACTIVE_TRIP_STORAGE_KEY = "hkloadx.active-trip-id";
@@ -3644,10 +3644,10 @@ const styles = StyleSheet.create({
   emailText: { color: GOLD, fontSize: 12, fontWeight: "700" },
   featureList: { gap: 14 },
   driverSection: { marginTop: 8 },
-  adminOverviewGrid: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginTop: 12, marginBottom: 18 },
-  adminMetricCard: { width: "31.5%", minHeight: 76, backgroundColor: "#102B43", borderWidth: 1, borderColor: "#D4AF5745", borderRadius: 12, padding: 10, justifyContent: "center" },
-  adminMetricValue: { color: GOLD, fontSize: 23, fontWeight: "900" },
-  adminMetricLabel: { color: "#B6C0CD", fontSize: 8, fontWeight: "800", letterSpacing: 0.6, marginTop: 4 },
+  adminOverviewGrid: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginTop: 14, marginBottom: 20 },
+  adminMetricCard: { flexGrow: 1, flexBasis: "29%", minWidth: 92, minHeight: 84, backgroundColor: "#102B43", borderWidth: 1, borderColor: HKX_COLORS.electricBlue + "55", borderRadius: 15, padding: 12, justifyContent: "center", shadowColor: HKX_COLORS.electricBlue, shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  adminMetricValue: { color: GOLD, fontSize: 25, fontWeight: "900", letterSpacing: 0.2 },
+  adminMetricLabel: { color: "#C3D0DE", fontSize: 8, fontWeight: "800", letterSpacing: 0.75, marginTop: 5 },
   sectionHeadingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
   sectionHeading: { color: "#FFFFFF", fontSize: 16, fontWeight: "800" },
   refreshText: { color: GOLD, fontSize: 12, fontWeight: "800" },
