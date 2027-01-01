@@ -135,7 +135,7 @@ export default function GuestQuoteForm() {
     setOtp("");
     setOtpSent(false);
     setVerified(false);
-    setMessage("Your load request is received. Save your reference to track the quote.");
+    setMessage("Your load is posted. HK LOADX Admin will review it and contact you.");
   }
 
   return (
@@ -237,7 +237,7 @@ export default function GuestQuoteForm() {
           <div className="sm:col-span-2 rounded-xl border border-emerald-400/30 bg-emerald-950/30 p-4 text-center">
             <p className="text-xs text-emerald-200">Your Load Reference</p>
             <p className="mt-1 text-xl font-black tracking-wider text-emerald-300">{submittedReference}</p>
-            <a href={`/request-quote/track?ref=${encodeURIComponent(submittedReference)}`} className="mt-3 inline-block rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-slate-950">Track / Respond to Quote</a>
+            <p className="mt-2 text-sm text-emerald-200">Your load is now in the Admin Pending Loads queue. Keep this reference for support.</p>
             <div className="mt-3"><WhatsAppChatLink message={submittedWhatsappMessage} /></div>
           </div>
         )}
