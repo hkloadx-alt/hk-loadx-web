@@ -27,19 +27,33 @@ export async function recordSuperControlEvent(formData: FormData) {
     "order_review_opened",
     "operational_exception_reviewed",
     "manual_workflow_action_requested",
+    "workflow_status_overridden",
   ];
   if (!allowed.includes(actionKey)) {
     redirect("/admin/super-control?error=invalid");
   }
 
-  const { error } = await supabase.rpc("admin_record_super_control_event", {
-    p_load_id: loadId,
-    p_action_key: actionKey,
-    p_reason: reason,
-  });
-
-  if (error) {
-    redirect("/admin/super-control?error=save");
+  if (actionKey === "workflow_status_overridden") {
+    const newStatus = String(formData.get("new_status") || "");
+    const allowedStatuses = ["assigned", "accepted", "picked_up", "in_transit", "delivered", "cancelled"];
+    if (!allowedStatuses.includes(newStatus)) {
+      redirect("/admin/super-control?error=invalid");
+    }
+    const { data, error } = await supabase.rpc("admin_super_control_transition_load", {
+      p_load_id: loadId,
+      p_new_status: newStatus,
+      p_reason: reason,
+    });
+    if (error || (data as { success?: boolean } | null)?.success !== true) {
+      redirect("/admin/super-control?error=override");
+    }
+  } else {
+    const { error } = await supabase.rpc("admin_record_super_control_event", {
+      p_load_id: loadId,
+      p_action_key: actionKey,
+      p_reason: reason,
+    });
+    if (error) redirect("/admin/super-control?error=save");
   }
 
   revalidatePath("/admin/super-control");
