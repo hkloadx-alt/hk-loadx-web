@@ -405,6 +405,7 @@ export default function App() {
   const [executivePermissions, setExecutivePermissions] = useState<Record<string, boolean>>({});
   const [adminLoads, setAdminLoads] = useState<AdminLoad[]>([]);
   const [adminLoadSearch, setAdminLoadSearch] = useState("");
+  const [adminReviewSearch, setAdminReviewSearch] = useState("");
   const [adminInsuranceStatuses, setAdminInsuranceStatuses] = useState<AdminInsuranceStatus[]>([]);
   const [adminTransporters, setAdminTransporters] = useState<AdminTransporter[]>([]);
   const [adminExecutives, setAdminExecutives] = useState<AdminExecutive[]>([]);
@@ -2591,23 +2592,40 @@ export default function App() {
                       </View>
                     );
                   })}
-                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Account Approval Queue</Text>
-                  <Text style={styles.loadMeta}>Accounts are activated only after the required KYC documents are verified.</Text>
-                  {adminPendingCompanies.map((company) => (
+                  <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Account & KYC Review Queue</Text>
+                  <Text style={styles.loadMeta}>Search account name, document type, status, GSTIN or account ID. Accounts are activated only after required KYC documents are verified.</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={adminReviewSearch}
+                    onChangeText={setAdminReviewSearch}
+                    placeholder="Search Shipper, Driver, Transporter or KYC"
+                    placeholderTextColor="#8290A3"
+                    accessibilityLabel="Search Admin account and KYC reviews"
+                    returnKeyType="search"
+                  />
+                  <Text style={styles.loadMeta}>
+                    {adminPendingCompanies.filter((item) => [item.company_name, item.gstin, item.id, item.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).length +
+                     adminPendingTransporters.filter((item) => [item.business_name, item.gstin, item.id, item.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).length +
+                     adminPendingDrivers.filter((item) => [item.licence_number, item.user_id, item.id, item.verification_status, item.transporter_id].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).length +
+                     adminCompanyKycDocs.filter((item) => [item.document_type, item.company_id, item.id, item.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).length +
+                     adminDriverKycDocs.filter((item) => [item.document_type, item.driver_id, item.id, item.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).length +
+                     adminTransporterKycDocs.filter((item) => [item.document_type, item.transporter_id, item.id, item.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).length} matching review records
+                  </Text>
+                  {adminPendingCompanies.filter((company) => [company.company_name, company.gstin, company.id, company.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).map((company) => (
                     <View key={company.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>Shipper • {company.company_name}</Text>
                       <Text style={styles.loadMeta}>Status: {company.verification_status.toUpperCase()} • GSTIN: {company.gstin || "Not registered"}</Text>
                       <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === company.id} onPress={() => approvePendingAccount("company", company.id)}><Text style={styles.acceptText}>Approve Shipper</Text></TouchableOpacity>
                     </View>
                   ))}
-                  {adminPendingTransporters.map((transporter) => (
+                  {adminPendingTransporters.filter((transporter) => [transporter.business_name, transporter.gstin, transporter.id, transporter.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).map((transporter) => (
                     <View key={transporter.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>Transporter • {transporter.business_name}</Text>
                       <Text style={styles.loadMeta}>Status: {transporter.verification_status.toUpperCase()} • GSTIN: {transporter.gstin || "Not registered"}</Text>
                       <TouchableOpacity style={styles.acceptButton} disabled={adminActionId === transporter.id} onPress={() => approvePendingAccount("transporter", transporter.id)}><Text style={styles.acceptText}>Approve Transporter</Text></TouchableOpacity>
                     </View>
                   ))}
-                  {adminPendingDrivers.map((driver) => (
+                  {adminPendingDrivers.filter((driver) => [driver.licence_number, driver.user_id, driver.id, driver.verification_status, driver.transporter_id].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).map((driver) => (
                     <View key={driver.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>Driver • {driver.licence_number || driver.user_id.slice(0, 8).toUpperCase()}</Text>
                       <Text style={styles.loadMeta}>Status: {driver.verification_status.toUpperCase()} • {driver.transporter_id ? "Transporter Fleet Driver" : "Independent Driver"}</Text>
@@ -2615,7 +2633,7 @@ export default function App() {
                     </View>
                   ))}
                   <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Shipper KYC Review ({adminCompanyKycDocs.length})</Text>
-                  {adminCompanyKycDocs.map((doc) => (
+                  {adminCompanyKycDocs.filter((doc) => [doc.document_type, doc.company_id, doc.id, doc.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).map((doc) => (
                     <View key={doc.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>{doc.document_type.replaceAll("_", " ").toUpperCase()}</Text>
                       <Text style={styles.loadMeta}>Shipper: {doc.company_id.slice(0, 8).toUpperCase()}</Text>
@@ -2627,7 +2645,7 @@ export default function App() {
                     </View>
                   ))}
                   <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Individual Driver KYC Review ({adminDriverKycDocs.length})</Text>
-                  {adminDriverKycDocs.map((doc) => (
+                  {adminDriverKycDocs.filter((doc) => [doc.document_type, doc.driver_id, doc.id, doc.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).map((doc) => (
                     <View key={doc.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>{doc.document_type.replaceAll("_", " ").toUpperCase()}</Text>
                       <Text style={styles.loadMeta}>Driver: {doc.driver_id.slice(0, 8).toUpperCase()}{doc.vehicle_id ? " • Vehicle: " + doc.vehicle_id.slice(0, 8).toUpperCase() : " • Personal document"}</Text>
@@ -2640,7 +2658,7 @@ export default function App() {
                     </View>
                   ))}
                   <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Transporter KYC Review ({adminTransporterKycDocs.length})</Text>
-                  {adminTransporterKycDocs.map((doc) => (
+                  {adminTransporterKycDocs.filter((doc) => [doc.document_type, doc.transporter_id, doc.id, doc.verification_status].some((value) => value?.toLowerCase().includes(adminReviewSearch.trim().toLowerCase()))).map((doc) => (
                     <View key={doc.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>{doc.document_type.replaceAll("_", " ").toUpperCase()}</Text>
                       <Text style={styles.loadMeta}>Transporter: {doc.transporter_id.slice(0, 8).toUpperCase()}{doc.vehicle_id ? " • Vehicle: " + doc.vehicle_id.slice(0, 8).toUpperCase() : " • Business document"}</Text>
