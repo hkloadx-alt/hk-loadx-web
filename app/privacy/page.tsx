@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const sections = [
   {
     title: "1. Introduction",
-    text: "HK LOADX respects the privacy of companies, drivers, transporters and visitors using its website and services. This policy explains how information may be collected, used and shared.",
+    text: "HK LOADX respects the privacy of Shippers, drivers, transporters and visitors using its website and services. This policy explains how information may be collected, used and shared.",
   },
   {
     title: "2. Information We Collect",
