@@ -119,6 +119,10 @@ export default function AdminLayout({
               <span>₹</span> Payments
             </Link>
 
+            <Link href="/admin/super-control" className="admin-link">
+              <span>⚙</span> Super Control
+            </Link>
+
             <Link href="/" className="admin-link admin-visit">
               Visit Website ↗
             </Link>
