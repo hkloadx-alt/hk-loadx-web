@@ -316,6 +316,7 @@ export default function LoadFilters({
                         currentRate={load.company_rate}
                         assigned={Boolean(load.assigned_to || load.assigned_transporter_id)}
                         negotiationStatus={load.rate_negotiation_status}
+                        companyLinked={Boolean(load.company_id)}
                       />
 
                       {load.rate_negotiation_status === "company_offered" && (
