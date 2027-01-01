@@ -225,3 +225,12 @@ grant execute on function public.transporter_assign_load_to_driver(uuid, uuid, u
 
 comment on function public.transporter_assign_load_to_driver(uuid, uuid, uuid) is
   'Transporter fleet assignment restricted to own fleet; requires verified Driver KYC and unexpired Transporter vehicle RC, Insurance, Permit and Fitness.';
+
+-- These ownership helpers are used only by signed-in Transporter/Driver flows.
+-- Anonymous callers have no ownership context and must not invoke them.
+revoke all on function public.is_current_driver_for_transporter(uuid) from public, anon;
+revoke all on function public.is_current_transporter_for_driver(uuid) from public, anon;
+revoke all on function public.is_current_transporter_for_driver_profile(uuid) from public, anon;
+grant execute on function public.is_current_driver_for_transporter(uuid) to authenticated;
+grant execute on function public.is_current_transporter_for_driver(uuid) to authenticated;
+grant execute on function public.is_current_transporter_for_driver_profile(uuid) to authenticated;
