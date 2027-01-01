@@ -48,7 +48,6 @@ export default async function GuestBookingsPage() {
   const { data, error } = await supabase
     .from("booking_requests")
     .select("id, booking_reference, company_name, contact_person, mobile, email, pickup_city, destination_city, goods_type, weight, vehicle_type, pickup_date, company_quote, driver_payout, status, quote_expires_at, converted_load_id, created_at")
-    .is("converted_load_id", null)
     .order("created_at", { ascending: false });
 
   const bookings = (data || []) as GuestBooking[];
