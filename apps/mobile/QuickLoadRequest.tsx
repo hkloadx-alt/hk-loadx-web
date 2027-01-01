@@ -45,7 +45,13 @@ export default function QuickLoadRequest() {
       });
       await supabase.auth.signOut().catch(() => null);
       if (error) { setVerified(false); setOtpSent(false); setOtp(""); setMessage(error.message); return; }
-      setReference((data as { booking_reference?: string } | null)?.booking_reference || "");
+      const result = data as { success?: boolean; booking_reference?: string } | null;
+      if (!result?.success || !result.booking_reference) {
+        setVerified(false); setOtpSent(false); setOtp("");
+        setMessage("We couldn't confirm whether your load was posted. Please contact HK LOADX before retrying.");
+        return;
+      }
+      setReference(result.booking_reference);
       setMessage("Load posted successfully. HK LOADX Admin will review it and contact you.");
       setCompany(""); setName(""); setMobile(""); setPickup(""); setDrop(""); setGoods(""); setEmail(""); setOtp(""); setVerified(false); setOtpSent(false);
     } catch {
