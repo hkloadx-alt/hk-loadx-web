@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase/client";
 
@@ -19,6 +19,7 @@ export default function CompanyPayments({loads,payments,userId}:{loads:Load[];pa
  const [message,setMessage]=useState("");
  const fileInputRef=useRef<HTMLInputElement>(null);
  const [receiptPreview,setReceiptPreview]=useState<string|null>(null);
+ const receiptPreviewUrl=useRef<string|null>(null);
  const payableLoads = loads.filter(x => x.final_company_rate !== null);
  const load=payableLoads.find(x=>x.id===loadId)||null;
  const rows=payments.filter(x=>x.load_id===loadId);
@@ -29,24 +30,29 @@ export default function CompanyPayments({loads,payments,userId}:{loads:Load[];pa
  const advanceRemaining=Math.max(0,Number((advance-paid).toFixed(2)));
  const remaining=Math.max(0,total-paid);
 
- useEffect(()=>{
-  if(!receipt){setReceiptPreview(null);return;}
-  if(!receipt.type.startsWith("image/")){setReceiptPreview(null);return;}
-  const url=URL.createObjectURL(receipt);
-  setReceiptPreview(url);
-  return ()=>URL.revokeObjectURL(url);
- },[receipt]);
+ function clearReceiptPreview() {
+  if(receiptPreviewUrl.current) URL.revokeObjectURL(receiptPreviewUrl.current);
+  receiptPreviewUrl.current=null;
+  setReceiptPreview(null);
+ }
 
  function chooseReceipt(file:File|null) {
   setMessage("");
-  if(!file){setReceipt(null);return;}
+  if(!file){setReceipt(null);clearReceiptPreview();return;}
   if(file.size>10*1024*1024){setMessage("File 10 MB peksha mothi aahe. Krupaya smaller file select kara.");return;}
   if(!["application/pdf","image/jpeg","image/png"].includes(file.type)){setMessage("Fakt PDF, JPG kiwa PNG receipt upload kara.");return;}
+  clearReceiptPreview();
+  if(file.type.startsWith("image/")) {
+   const url=URL.createObjectURL(file);
+   receiptPreviewUrl.current=url;
+   setReceiptPreview(url);
+  }
   setReceipt(file);
  }
 
  function removeReceipt() {
   setReceipt(null);
+  clearReceiptPreview();
   if(fileInputRef.current) fileInputRef.current.value="";
  }
 
