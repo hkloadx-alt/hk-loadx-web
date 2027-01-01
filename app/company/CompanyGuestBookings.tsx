@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { respondToCompanyGuestQuote } from "./guest-booking-actions";
 
 type GuestBooking = {
@@ -28,6 +28,13 @@ export default function CompanyGuestBookings({
 }) {
   const [busyReference, setBusyReference] = useState("");
   const [message, setMessage] = useState("");
+  const [now, setNow] = useState(0);
+
+  useEffect(() => {
+    const initial = window.setTimeout(() => setNow(Date.now()), 0);
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => { window.clearTimeout(initial); window.clearInterval(timer); };
+  }, []);
 
   async function respond(reference: string, action: "accept" | "decline") {
     setBusyReference(reference);
@@ -51,7 +58,7 @@ export default function CompanyGuestBookings({
         <div className="mt-5 grid gap-4">
           {bookings.map((booking) => {
             const expired = booking.quote_expires_at
-              ? new Date(booking.quote_expires_at).getTime() <= Date.now()
+              ? now > 0 && new Date(booking.quote_expires_at).getTime() <= now
               : false;
             const canRespond = booking.status === "quoted" && !expired && booking.company_quote !== null;
             return (
