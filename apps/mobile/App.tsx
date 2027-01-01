@@ -2376,6 +2376,16 @@ export default function App() {
               <Text style={styles.heading}>{roleCopy[role].title}</Text>
               <Text style={styles.muted}>{roleCopy[role].subtitle}</Text>
               <View style={styles.emailPill}><Text style={styles.emailText}>{session.user.email}</Text></View>
+              {(role === "company" || role === "driver" || role === "transporter") ? (
+                <View style={styles.intelligenceBanner} accessibilityRole="summary">
+                  <View style={styles.intelligenceOrb}><Text style={styles.intelligenceOrbText}>AI</Text></View>
+                  <View style={styles.intelligenceCopy}>
+                    <Text style={styles.intelligenceTitle}>SMART LOGISTICS READY</Text>
+                    <Text style={styles.intelligenceDescription}>Built for future intelligent load matching. Recommendations are not active yet.</Text>
+                  </View>
+                  <View style={styles.intelligenceStatus}><View style={styles.intelligenceStatusDot} /><Text style={styles.intelligenceStatusText}>READY</Text></View>
+                </View>
+              ) : null}
               {role === "executive" ? (
                 <View style={styles.driverSection}>
                   <View style={styles.sectionHeadingRow}>
@@ -3642,6 +3652,15 @@ const styles = StyleSheet.create({
   note: { color: "#9BA9B9", fontSize: 12, lineHeight: 18, marginTop: 20 },
   emailPill: { alignSelf: "flex-start", backgroundColor: NAVY, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 20 },
   emailText: { color: GOLD, fontSize: 12, fontWeight: "700" },
+  intelligenceBanner: { flexDirection: "row", alignItems: "center", gap: 11, backgroundColor: "#102B43", borderWidth: 1, borderColor: HKX_COLORS.electricBlue + "66", borderRadius: 16, padding: 12, marginTop: -5, marginBottom: 18 },
+  intelligenceOrb: { width: 38, height: 38, borderRadius: 13, backgroundColor: HKX_COLORS.electricBlueSoft, borderWidth: 1, borderColor: HKX_COLORS.electricBlue + "99", alignItems: "center", justifyContent: "center" },
+  intelligenceOrbText: { color: HKX_COLORS.electricBlue, fontSize: 13, fontWeight: "900", letterSpacing: 0.5 },
+  intelligenceCopy: { flex: 1, gap: 3 },
+  intelligenceTitle: { color: "#DCEEFF", fontSize: 10, fontWeight: "900", letterSpacing: 1.1 },
+  intelligenceDescription: { color: "#A9BACB", fontSize: 11, lineHeight: 16 },
+  intelligenceStatus: { alignItems: "center", gap: 4 },
+  intelligenceStatusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: HKX_COLORS.electricBlue },
+  intelligenceStatusText: { color: HKX_COLORS.electricBlue, fontSize: 8, fontWeight: "900", letterSpacing: 0.7 },
   featureList: { gap: 14 },
   driverSection: { marginTop: 8 },
   adminOverviewGrid: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginTop: 14, marginBottom: 20 },
