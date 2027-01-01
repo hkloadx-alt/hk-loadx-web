@@ -404,6 +404,8 @@ export default function App() {
   const [executiveLoading, setExecutiveLoading] = useState(false);
   const [executivePermissions, setExecutivePermissions] = useState<Record<string, boolean>>({});
   const [adminLoads, setAdminLoads] = useState<AdminLoad[]>([]);
+  const [adminAuditLogs, setAdminAuditLogs] = useState<Array<{ id: string; load_id: string; admin_user_id: string; action_key: string; reason: string; target_status: string | null; created_at: string }>>([]);
+  const [adminAuditError, setAdminAuditError] = useState("");
   const [adminLoadSearch, setAdminLoadSearch] = useState("");
   const [adminReviewSearch, setAdminReviewSearch] = useState("");
   const [adminReviewType, setAdminReviewType] = useState<"all" | "shipper" | "driver" | "transporter">("all");
@@ -659,7 +661,7 @@ export default function App() {
   async function loadAdminWorkspace() {
     setAdminLoading(true);
     setMessage("");
-    const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult, driverKycResult, insuranceStatusResult, transportersResult, payeesResult, payoutLoadsResult, outgoingPaymentsResult, incomingPaymentsResult, verifiedProofsResult, independentDriversResult, driverVehiclesResult, executivesResult, executivePermissionsResult, transporterKycAllResult, driverKycAllResult, pendingTransporterVehiclesResult, pendingDriverVehiclesResult, companyKycPendingResult, companyKycAllResult, transporterBusinessKycResult, driverPersonalKycResult, companiesResult, pendingTransportersResult, pendingDriversResult] = await Promise.all([
+    const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult, driverKycResult, insuranceStatusResult, transportersResult, payeesResult, payoutLoadsResult, outgoingPaymentsResult, incomingPaymentsResult, verifiedProofsResult, independentDriversResult, driverVehiclesResult, executivesResult, executivePermissionsResult, transporterKycAllResult, driverKycAllResult, pendingTransporterVehiclesResult, pendingDriverVehiclesResult, companyKycPendingResult, companyKycAllResult, transporterBusinessKycResult, driverPersonalKycResult, companiesResult, pendingTransportersResult, pendingDriversResult, auditLogsResult] = await Promise.all([
       supabase.from("loads")
         .select("id,company_id,shipper_name,shipper_contact_person,shipper_mobile,booking_reference,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,final_company_rate,rate_negotiation_status,negotiation_rounds")
         .eq("status", "pending")
@@ -724,9 +726,12 @@ export default function App() {
       supabase.from("companies").select("id,company_name,gstin,verification_status,account_status").in("verification_status", ["pending", "rejected"]),
       supabase.from("transporters").select("id,business_name,gstin,verification_status,account_status").in("verification_status", ["pending", "rejected"]),
       supabase.from("drivers").select("id,user_id,licence_number,transporter_id,verification_status,account_status").in("verification_status", ["pending", "rejected"]),
+      supabase.from("super_control_audit_logs").select("id,load_id,admin_user_id,action_key,reason,target_status,created_at").order("created_at", { ascending: false }).limit(50),
     ]);
     if (loadsResult.error || insuranceResult.error || proofResult.error || paymentResult.error) setMessage("Some Admin queues could not be loaded. Please refresh.");
     setAdminLoads((loadsResult.data ?? []) as AdminLoad[]);
+    setAdminAuditLogs((auditLogsResult.data ?? []) as typeof adminAuditLogs);
+    setAdminAuditError(auditLogsResult.error ? "Audit history is unavailable in this environment. Confirm the approved audit migration is installed; no audit records were changed." : "");
     setAdminInsurances((insuranceResult.data ?? []) as AdminInsurance[]);
     setAdminProofs((proofResult.data ?? []) as AdminProof[]);
     setAdminPayments((paymentResult.data ?? []) as AdminPayment[]);
@@ -2417,6 +2422,25 @@ export default function App() {
                     <View style={styles.adminMetricCard}><Text style={styles.adminMetricValue}>{adminInsurances.filter((item) => item.verification_status === "pending").length}</Text><Text style={styles.adminMetricLabel}>INSURANCE REVIEWS</Text></View>
                     <View style={styles.adminMetricCard}><Text style={styles.adminMetricValue}>{adminProofs.filter((item) => item.verification_status === "pending").length}</Text><Text style={styles.adminMetricLabel}>POD REVIEWS</Text></View>
                     <View style={styles.adminMetricCard}><Text style={styles.adminMetricValue}>{adminPayments.length}</Text><Text style={styles.adminMetricLabel}>PAYMENTS TO REVIEW</Text></View>
+                  </View>
+                  <View style={styles.loadCard}>
+                    <View style={styles.sectionHeadingRow}>
+                      <Text style={styles.sectionHeading}>Admin Audit Log</Text>
+                      <Text style={styles.loadMeta}>{adminAuditLogs.length} recent records</Text>
+                    </View>
+                    <Text style={styles.loadMeta}>Read-only, Admin-restricted history. Entries include the recorded Admin, timestamp, reason and order reference.</Text>
+                    {!!adminAuditError ? <Text style={styles.inlineMessage}>{adminAuditError}</Text> : adminAuditLogs.length === 0 ? <Text style={styles.emptyState}>No Super Control audit entries are available.</Text> : adminAuditLogs.map((entry) => (
+                      <View key={entry.id} style={styles.loadCard}>
+                        <Text style={styles.loadRoute}>{entry.action_key.replaceAll("_", " ").toUpperCase()}</Text>
+                        <Text style={styles.loadMeta}>Order: {entry.load_id.slice(0, 8)}{entry.target_status ? ` · Target: ${entry.target_status}` : ""}</Text>
+                        <Text style={styles.loadMeta}>{entry.reason}</Text>
+                        <Text style={styles.loadMeta}>Admin: {entry.admin_user_id.slice(0, 8)} · {new Date(entry.created_at).toLocaleString("en-IN")}</Text>
+                      </View>
+                    ))}
+                  </View>
+                  <View style={styles.loadCard}>
+                    <Text style={styles.sectionHeading}>Disputes</Text>
+                    <Text style={styles.emptyState}>Dispute records and a verified resolution workflow are not present in the current mobile/backend codebase. This section is intentionally read-only and no placeholder actions can change order or payment status.</Text>
                   </View>
                   <View style={styles.sectionHeadingRow}>
                     <Text style={styles.sectionHeading}>Admin Load & Quote Queue</Text>
