@@ -28,7 +28,7 @@ export async function createTransportOrder(formData: FormData) {
     company.verification_status !== "approved" ||
     company.account_status !== "active"
   ) {
-    return { success: false, message: "Company is not approved or active." };
+    return { success: false, message: "Shipper account is not approved or active." };
   }
 
   const pickupCity = String(formData.get("pickup_city") || "").trim();
@@ -130,12 +130,12 @@ export async function resubmitLoadInsurance(loadId: string, formData: FormData) 
     .from("companies").select("id, verification_status, account_status")
     .eq("user_id", user.id).single();
   if (companyError || !company || company.verification_status !== "approved" || company.account_status !== "active") {
-    return { success: false, message: "Approved active company account required." };
+    return { success: false, message: "Approved active Shipper account required." };
   }
 
   const { data: load, error: loadError } = await supabase
     .from("loads").select("id, pickup_date").eq("id", loadId).eq("company_id", company.id).maybeSingle();
-  if (loadError || !load) return { success: false, message: "Load not found for this company." };
+  if (loadError || !load) return { success: false, message: "Load not found for this Shipper account." };
 
   const insurerName = String(formData.get("insurer_name") || "").trim();
   const policyNumber = String(formData.get("policy_number") || "").trim();
