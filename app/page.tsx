@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 
 export const instant = false;import Image from "next/image";import EnquiryForm from "./EnquiryForm";import { createClient } from "../lib/supabase/server";
 import IndiaNetworkVisual from "./IndiaNetworkVisual";
+import ConnectLoadWhatsApp from "./ConnectLoadWhatsApp";
 import { connection } from "next/server";
 
 const trustItems = [
@@ -185,6 +186,7 @@ export default async function Home() {
         .lx-btn:hover { transform:translateY(-3px); box-shadow:0 12px 28px rgba(239,189,79,.2); }
         .lx-btn-gold { color:#131c29; background:linear-gradient(110deg,#dfa92f,#ffe38f 58%,#e6b447); }
         .lx-btn-outline { color:#fff; background:rgba(255,255,255,.025); border-color:var(--lx-gold); }
+        .lx-btn-whatsapp { color:#fff; background:linear-gradient(110deg,#087c48,#16a765); border-color:rgba(255,255,255,.18); cursor:pointer; }
         .lx-btn-outline:hover { background:rgba(239,189,79,.1); }
         .lx-mobile-nav { display:none; position:relative; }
         .lx-mobile-nav summary { list-style:none; cursor:pointer; color:var(--lx-gold-light); border:1px solid var(--lx-gold); border-radius:999px; padding:12px 16px; font-weight:800; }
@@ -1607,6 +1609,7 @@ export default async function Home() {
           </div>
           <div className="lx-hero-actions">
             <a className="lx-btn lx-btn-gold" href="/request-quote">🚚 Connect My Load <span>→</span></a>
+            <ConnectLoadWhatsApp />
             <a className="lx-btn lx-btn-outline" href="#services">◎ Explore Services</a>
           </div>
         </div>
