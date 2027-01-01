@@ -17,7 +17,9 @@ export default function CompanyRegistrationPage() {
 
   useEffect(() => {
     const prefilledEmail = new URLSearchParams(window.location.search).get("email");
-    if (prefilledEmail) setEmail(prefilledEmail.trim().toLowerCase());
+    if (!prefilledEmail) return;
+    const timer = window.setTimeout(() => setEmail(prefilledEmail.trim().toLowerCase()), 0);
+    return () => window.clearTimeout(timer);
   }, []);
   const [password, setPassword] = useState("");
   const [gstin, setGstin] = useState("");
