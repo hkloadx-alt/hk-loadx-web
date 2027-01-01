@@ -2315,19 +2315,38 @@ export default function App() {
   }, [role, driverProfile?.id, driverTripSession?.id]);
 
   useEffect(() => {
-    if (role === "company") {
+    if (role === "company" && session?.user.id) {
       void loadAuthorizedLiveLocations(setCompanyLiveLocations);
-      const timer = setInterval(() => void loadAuthorizedLiveLocations(setCompanyLiveLocations), 15000);
-      return () => clearInterval(timer);
+      const channel = supabase
+        .channel("hk-loadx-shipper-live-trips-" + session.user.id)
+        .on("postgres_changes", { event: "*", schema: "public", table: "trip_live_locations" }, () => {
+          void loadAuthorizedLiveLocations(setCompanyLiveLocations);
+        })
+        .subscribe();
+      // Keep a slower refresh as a recovery path if the device temporarily loses Realtime.
+      const fallbackTimer = setInterval(() => void loadAuthorizedLiveLocations(setCompanyLiveLocations), 30000);
+      return () => {
+        clearInterval(fallbackTimer);
+        void supabase.removeChannel(channel);
+      };
     }
     setCompanyLiveLocations([]);
   }, [role, session?.user.id]);
 
   useEffect(() => {
-    if (role === "admin") {
+    if (role === "admin" && session?.user.id) {
       void loadAuthorizedLiveLocations(setAdminLiveLocations);
-      const timer = setInterval(() => void loadAuthorizedLiveLocations(setAdminLiveLocations), 15000);
-      return () => clearInterval(timer);
+      const channel = supabase
+        .channel("hk-loadx-admin-live-trips-" + session.user.id)
+        .on("postgres_changes", { event: "*", schema: "public", table: "trip_live_locations" }, () => {
+          void loadAuthorizedLiveLocations(setAdminLiveLocations);
+        })
+        .subscribe();
+      const fallbackTimer = setInterval(() => void loadAuthorizedLiveLocations(setAdminLiveLocations), 30000);
+      return () => {
+        clearInterval(fallbackTimer);
+        void supabase.removeChannel(channel);
+      };
     }
     setAdminLiveLocations([]);
   }, [role, session?.user.id]);
@@ -2700,10 +2719,14 @@ export default function App() {
                   <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Live Trip Tracking ({adminLiveLocations.length})</Text>
                   {adminLiveLocations.length === 0 ? <Text style={styles.emptyState}>No active trips are sharing GPS right now.</Text> : adminLiveLocations.map((location) => (
                     <View key={location.trip_id} style={styles.loadCard}>
-                      <Text style={styles.loadRoute}>{location.pickup_city} → {location.drop_city}</Text>
-                      <Text style={styles.loadMeta}>Order: {location.load_id.slice(0, 8).toUpperCase()} • {location.location_status.toUpperCase()}</Text>
-                      <Text style={styles.loadMeta}>Last GPS: {location.location_captured_at ? new Date(location.location_captured_at).toLocaleTimeString("en-IN") : "Waiting for GPS"}</Text>
-                      {location.latitude !== null && location.longitude !== null ? <TouchableOpacity style={styles.secondaryButton} onPress={() => openTripMap(location)}><Text style={styles.secondaryText}>Open Live Map</Text></TouchableOpacity> : null}
+                      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                        <Text style={styles.loadRoute}>{location.pickup_city} → {location.drop_city}</Text>
+                        <Text style={{ color: location.location_status === "live" ? "#35D39A" : "#F4B860", fontSize: 10, fontWeight: "800" }}>{location.location_status === "live" ? "● LIVE" : location.location_status === "stale" ? "GPS STALE" : "WAITING FOR GPS"}</Text>
+                      </View>
+                      <Text style={styles.loadMeta}>Order: {location.load_id.slice(0, 8).toUpperCase()} • {location.trip_status.replaceAll("_", " ").toUpperCase()}</Text>
+                      <Text style={styles.loadMeta}>Last GPS: {location.location_captured_at ? new Date(location.location_captured_at).toLocaleTimeString("en-IN") : "Waiting for first GPS fix"}{location.accuracy_m !== null ? " • Accuracy ±" + Math.round(Number(location.accuracy_m)) + " m" : ""}</Text>
+                      {location.speed_mps !== null ? <Text style={styles.loadMeta}>Recorded speed: {Math.round(Number(location.speed_mps) * 3.6)} km/h</Text> : null}
+                      {location.latitude !== null && location.longitude !== null ? <TouchableOpacity style={styles.secondaryButton} onPress={() => openTripMap(location)}><Text style={styles.secondaryText}>View Current Location on Map</Text></TouchableOpacity> : null}
                     </View>
                   ))}
                   <Text style={[styles.sectionHeading, { marginTop: 18 }]}>Insurance Verification ({adminInsurances.length})</Text>
@@ -3029,10 +3052,14 @@ export default function App() {
                   <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Live Trip Tracking ({companyLiveLocations.length})</Text>
                   {companyLiveLocations.length === 0 ? <Text style={styles.emptyState}>No active trips for your Shipper orders.</Text> : companyLiveLocations.map((location) => (
                     <View key={location.trip_id} style={styles.loadCard}>
-                      <Text style={styles.loadRoute}>{location.pickup_city} → {location.drop_city}</Text>
-                      <Text style={styles.loadMeta}>Order: {location.load_id.slice(0, 8).toUpperCase()} • {location.location_status.toUpperCase()}</Text>
-                      <Text style={styles.loadMeta}>Last GPS: {location.location_captured_at ? new Date(location.location_captured_at).toLocaleTimeString("en-IN") : "Waiting for GPS"}</Text>
-                      {location.latitude !== null && location.longitude !== null ? <TouchableOpacity style={styles.secondaryButton} onPress={() => openTripMap(location)}><Text style={styles.secondaryText}>Open Live Map</Text></TouchableOpacity> : null}
+                      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                        <Text style={styles.loadRoute}>{location.pickup_city} → {location.drop_city}</Text>
+                        <Text style={{ color: location.location_status === "live" ? "#35D39A" : "#F4B860", fontSize: 10, fontWeight: "800" }}>{location.location_status === "live" ? "● LIVE" : location.location_status === "stale" ? "GPS STALE" : "WAITING FOR GPS"}</Text>
+                      </View>
+                      <Text style={styles.loadMeta}>Order: {location.load_id.slice(0, 8).toUpperCase()} • {location.trip_status.replaceAll("_", " ").toUpperCase()}</Text>
+                      <Text style={styles.loadMeta}>Last GPS: {location.location_captured_at ? new Date(location.location_captured_at).toLocaleTimeString("en-IN") : "Waiting for first GPS fix"}{location.accuracy_m !== null ? " • Accuracy ±" + Math.round(Number(location.accuracy_m)) + " m" : ""}</Text>
+                      {location.speed_mps !== null ? <Text style={styles.loadMeta}>Recorded speed: {Math.round(Number(location.speed_mps) * 3.6)} km/h</Text> : null}
+                      {location.latitude !== null && location.longitude !== null ? <TouchableOpacity style={styles.secondaryButton} onPress={() => openTripMap(location)}><Text style={styles.secondaryText}>View Current Location on Map</Text></TouchableOpacity> : null}
                     </View>
                   ))}
                   <Text style={[styles.sectionHeading, { marginTop: 16 }]}>Payment History ({companyPayments.length})</Text>
