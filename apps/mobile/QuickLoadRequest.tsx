@@ -20,17 +20,30 @@ export default function QuickLoadRequest() {
 
   async function sendOtp() {
     setBusy(true); setMessage("");
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } });
-    setBusy(false);
-    if (error) setMessage(error.message);
-    else { setOtpSent(true); setMessage("6-digit code sent to your email."); }
+    const normalized = email.trim().toLowerCase();
+    if (!normalized) { setMessage("Enter your email address."); setBusy(false); return; }
+    try {
+      const { error } = await supabase.auth.signInWithOtp({ email: normalized, options: { shouldCreateUser: true } });
+      if (error) setMessage(error.message);
+      else { setEmail(normalized); setOtpSent(true); setMessage("6-digit code sent to your email."); }
+    } catch {
+      setMessage("We couldn't send the code. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
   async function verifyOtp() {
     setBusy(true); setMessage("");
-    const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: otp.trim(), type: "email" });
-    setBusy(false);
-    if (error) setMessage(error.message);
-    else { setVerified(true); setMessage("Email verified. Post your load."); }
+    if (!/^\\d{6}$/.test(otp.trim())) { setMessage("Enter the 6-digit code sent to your email."); setBusy(false); return; }
+    try {
+      const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: otp.trim(), type: "email" });
+      if (error) setMessage(error.message);
+      else { setVerified(true); setMessage("Email verified. Post your load."); }
+    } catch {
+      setMessage("We couldn't verify the code. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
   async function postLoad() {
     if (!verified || name.trim().length < 2 || mobile.replace(/\D/g, "").length < 8 || pickup.trim().length < 2 || drop.trim().length < 2 || goods.trim().length < 2) {
