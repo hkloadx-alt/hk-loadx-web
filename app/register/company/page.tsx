@@ -243,7 +243,7 @@ export default function CompanyRegistrationPage() {
                 label: "Email Address *",
                 value: email,
                 set: setEmail,
-                placeholder: "company@example.com",
+                placeholder: "name@example.com",
                 type: "email"
               },
               {
