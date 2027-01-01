@@ -100,6 +100,8 @@ $function$;
 
 revoke all on function private.admin_record_super_control_event(uuid, text, text)
   from public, anon, authenticated;
+-- The invoker wrapper needs EXECUTE on this private function. Its body still
+-- rejects every caller who is not an authenticated HK LOADX Admin.
 grant execute on function private.admin_record_super_control_event(uuid, text, text)
   to authenticated;
 
