@@ -16,6 +16,8 @@ declare
   v_company_id uuid;
   v_role text;
   v_load_company_id uuid;
+  v_customer_email text;
+  v_email_confirmed_at timestamptz;
 begin
   if auth.uid() is null or not public.is_hkloadx_admin() then
     raise exception 'Admin access required.';
@@ -45,6 +47,15 @@ begin
   end if;
   if v_booking.customer_user_id is null or coalesce(v_booking.email, '') = '' then
     raise exception 'Verified Shipper email is unavailable. Contact Admin.';
+  end if;
+
+  select lower(coalesce(u.email, '')), u.email_confirmed_at
+  into v_customer_email, v_email_confirmed_at
+  from auth.users u
+  where u.id = v_booking.customer_user_id;
+
+  if not found or v_email_confirmed_at is null or v_customer_email <> lower(v_booking.email) then
+    raise exception 'Shipper email verification could not be confirmed. Contact Admin.';
   end if;
 
   select role into v_role
