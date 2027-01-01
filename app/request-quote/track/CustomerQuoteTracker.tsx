@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "../../../lib/supabase/client";
 
@@ -30,6 +30,13 @@ export default function CustomerQuoteTracker({ initialReference = "", initialEma
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [now, setNow] = useState(0);
+
+  useEffect(() => {
+    const initial = window.setTimeout(() => setNow(Date.now()), 0);
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => { window.clearTimeout(initial); window.clearInterval(timer); };
+  }, []);
 
   async function sendOtp() {
     setMessage("");
@@ -84,7 +91,7 @@ export default function CustomerQuoteTracker({ initialReference = "", initialEma
     setMessage(result.message || "Your response has been recorded.");
   }
 
-  const expired = quote?.quote_expires_at ? new Date(quote.quote_expires_at).getTime() <= Date.now() : false;
+  const expired = quote?.quote_expires_at ? now > 0 && new Date(quote.quote_expires_at).getTime() <= now : false;
   const canRespond = verified && quote?.status === "quoted" && !expired && quote.company_quote !== null;
 
   return (
