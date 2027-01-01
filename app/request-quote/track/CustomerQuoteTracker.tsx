@@ -132,8 +132,8 @@ export default function CustomerQuoteTracker({ initialReference = "", initialEma
           {expired && <p className="mt-3 text-sm text-red-300">This quote has expired. Please contact HK LOADX.</p>}
           {quote.status === "accepted" && (
             <div className="mt-4 rounded-xl border border-emerald-400/25 bg-emerald-950/30 p-4">
-              <p className="text-sm text-emerald-200">Quote accepted. Create a Company Account with this same verified email to continue the next steps from your Company Dashboard. Email verification is required; Admin approval is not.</p>
-              <Link href={`/register/company?email=${encodeURIComponent(email.trim().toLowerCase())}`} className="mt-3 inline-flex rounded-lg bg-amber-400 px-5 py-3 text-sm font-bold text-slate-950">Create Company Account</Link>
+              <p className="text-sm text-emerald-200">Quote accepted. Create a Shipper Account with this same verified email to continue the next steps from your Shipper Dashboard. Email verification is required; Admin approval is not.</p>
+              <Link href={`/register/company?email=${encodeURIComponent(email.trim().toLowerCase())}`} className="mt-3 inline-flex rounded-lg bg-amber-400 px-5 py-3 text-sm font-bold text-slate-950">Create Shipper Account</Link>
               <p className="mt-2 text-xs text-slate-400">Registration is optional. You can continue using Track Quote with email OTP.</p>
             </div>
           )}
