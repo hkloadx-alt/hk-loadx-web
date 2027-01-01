@@ -21,11 +21,12 @@ export default function TripLocationViewer({
   initialLocation: TripLocation | null;
 }) {
   const [location, setLocation] = useState<TripLocation | null>(initialLocation);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(0);
 
   useEffect(() => {
+    const initial = window.setTimeout(() => setNow(Date.now()), 0);
     const timer = window.setInterval(() => setNow(Date.now()), 15000);
-    return () => window.clearInterval(timer);
+    return () => { window.clearTimeout(initial); window.clearInterval(timer); };
   }, []);
 
   useEffect(() => {
@@ -66,7 +67,7 @@ export default function TripLocationViewer({
 
   const mapUrl = `https://www.google.com/maps?q=${location.latitude},${location.longitude}`;
   const ended = Boolean(location.ended_at);
-  const stale = now - new Date(location.updated_at).getTime() > 120000;
+  const stale = now > 0 && now - new Date(location.updated_at).getTime() > 120000;
   const active = !ended && !stale;
 
   return (
