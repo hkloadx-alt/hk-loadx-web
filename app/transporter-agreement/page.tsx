@@ -28,11 +28,11 @@ const sections = [
   },
   {
     title: "5. Cargo Insurance",
-    content: "Cargo insurance must be arranged by the company unless another arrangement is agreed in writing before dispatch. The driver or transporter must cooperate with reasonable document and claim requirements. Theft is covered only where the applicable insurance policy expressly includes theft cover.",
+    content: "Cargo insurance must be arranged by the Shipper unless another arrangement is agreed in writing before dispatch. The driver or transporter must cooperate with reasonable document and claim requirements. Theft is covered only where the applicable insurance policy expressly includes theft cover.",
   },
   {
     title: "6. Payment Terms",
-    content: "Transporter payment amounts and timing will be confirmed by HK LOADX Admin for each order. Where applicable, a partial advance may be released only after the relevant company advance has been received. The remaining payment is processed after delivery and verification of required documents, subject to the approved order terms.",
+    content: "Transporter payment amounts and timing will be confirmed by HK LOADX Admin for each order. Where applicable, a partial advance may be released only after the relevant Shipper advance has been received. The remaining payment is processed after delivery and verification of required documents, subject to the approved order terms.",
   },
   {
     title: "7. Delivery Proof and Documents",
@@ -44,7 +44,7 @@ const sections = [
   },
   {
     title: "9. Confidentiality and Business Conduct",
-    content: "Drivers and transporters must protect company, customer, shipment and commercial information. They must not misuse information received through HK LOADX or bypass the approved commercial arrangement to directly approach or transact with parties introduced through HK LOADX for the purpose of avoiding agreed terms.",
+    content: "Drivers and transporters must protect Shipper, customer, shipment and commercial information. They must not misuse information received through HK LOADX or bypass the approved commercial arrangement to directly approach or transact with parties introduced through HK LOADX for the purpose of avoiding agreed terms.",
   },
   {
     title: "10. Legal Compliance",
