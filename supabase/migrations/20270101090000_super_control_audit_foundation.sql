@@ -121,5 +121,34 @@ revoke all on function public.admin_record_super_control_event(uuid, text, text)
 grant execute on function public.admin_record_super_control_event(uuid, text, text)
   to authenticated;
 
+-- Enforce append-only behavior at the database layer, including accidental
+-- privileged application updates/deletes. Table owners/superusers can still
+-- deliberately disable triggers during controlled maintenance.
+create or replace function private.reject_super_control_audit_mutation()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $trigger$
+begin
+  raise exception 'Super Control audit history is append-only.';
+end;
+$trigger$;
+
+revoke all on function private.reject_super_control_audit_mutation()
+  from public, anon, authenticated;
+
+drop trigger if exists super_control_audit_no_update_delete
+  on public.super_control_audit_logs;
+create trigger super_control_audit_no_update_delete
+  before update or delete on public.super_control_audit_logs
+  for each row execute function private.reject_super_control_audit_mutation();
+
+drop trigger if exists super_control_audit_no_truncate
+  on public.super_control_audit_logs;
+create trigger super_control_audit_no_truncate
+  before truncate on public.super_control_audit_logs
+  for each statement execute function private.reject_super_control_audit_mutation();
+
 -- No INSERT, UPDATE, or DELETE policy is granted to client roles.
 -- Audit rows are created only by the private Admin-checked SECURITY DEFINER implementation.
