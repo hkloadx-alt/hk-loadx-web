@@ -131,20 +131,19 @@ begin
 
     -- Latest insurance must be Admin-approved, currently valid, and match
     -- the invoice value. Super Control cannot waive insurance.
-    select exists (
-      select 1
-      from public.load_insurance_documents i
-      where i.load_id = p_load_id
-        and i.verification_status = 'approved'
+    select coalesce((
+      select i.verification_status = 'approved'
         and i.invoice_value = i.insured_value
         and i.policy_start_date <= current_date
         and i.policy_expiry_date >= current_date
         and i.policy_document_path is not null
         and i.insurer_name is not null
         and i.policy_number is not null
+      from public.load_insurance_documents i
+      where i.load_id = p_load_id
       order by i.created_at desc
       limit 1
-    ) into v_insurance_ok;
+    ), false) into v_insurance_ok;
 
     if not v_insurance_ok then
       raise exception 'Current Admin-approved Goods-in-Transit insurance is required.';
@@ -192,10 +191,10 @@ begin
 
   v_before := to_jsonb(v_load);
 
-  update public.loads
+  update public.loads l
   set status = p_new_status
-  where id = p_load_id
-  returning to_jsonb(public.loads.*) into v_after;
+  where l.id = p_load_id
+  returning to_jsonb(l) into v_after;
 
   insert into public.super_control_audit_logs (
     load_id, admin_user_id, action_key, reason,
