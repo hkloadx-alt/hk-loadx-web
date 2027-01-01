@@ -69,7 +69,7 @@ export default async function GuestBookingsPage() {
           <div>
             <p className="text-xs font-bold tracking-[.22em] text-amber-300">HK LOADX ADMIN</p>
             <h1 className="mt-2 text-3xl font-black">Guest Bookings</h1>
-            <p className="mt-2 text-sm text-slate-400">Public quote requests, separate from approved company orders.</p>
+            <p className="mt-2 text-sm text-slate-400">Public quote requests, separate from approved Shipper orders.</p>
           </div>
           <Link href="/admin" className="rounded-lg border border-amber-400/40 px-4 py-2 text-sm text-amber-300">Back to Dashboard</Link>
         </header>
@@ -117,7 +117,7 @@ export default async function GuestBookingsPage() {
                       <div><p className="text-slate-500">Weight</p><p>{booking.weight === null ? "Not set" : booking.weight + " tonnes"}</p></div>
                       <div><p className="text-slate-500">Vehicle</p><p>{booking.vehicle_type || "Not set"}</p></div>
                       <div><p className="text-slate-500">Pickup Date</p><p>{booking.pickup_date || "Not set"}</p></div>
-                      <div><p className="text-slate-500">Company Quote</p><p className="font-semibold text-emerald-300">{money(booking.company_quote)}</p></div>
+                      <div><p className="text-slate-500">Shipper Quote</p><p className="font-semibold text-emerald-300">{money(booking.company_quote)}</p></div>
                       <div><p className="text-slate-500">Driver Payout (Admin only)</p><p className="font-semibold text-sky-300">{money(booking.driver_payout)}</p></div>
                     </div>
                     <p className="mt-4 text-xs text-slate-500">Received: {new Date(booking.created_at).toLocaleString("en-IN")}</p>
