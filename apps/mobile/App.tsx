@@ -2783,9 +2783,12 @@ export default function App() {
                       <TextInput style={styles.input} value={loadWeight} onChangeText={setLoadWeight} placeholder="e.g. 10 MT" placeholderTextColor="#8290A3" />
                       <Text style={styles.label}>PICKUP DATE (YYYY-MM-DD)</Text>
                       <TextInput style={styles.input} value={pickupDate} onChangeText={setPickupDate} placeholder="2027-01-15" placeholderTextColor="#8290A3" />
-                      <TouchableOpacity style={[styles.primaryButton, companySubmitting && styles.disabled]} onPress={submitCompanyLoad} disabled={companySubmitting}>
-                        {companySubmitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SUBMIT LOAD REQUEST</Text>}
-                      </TouchableOpacity>
+                      <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
+                        <TouchableOpacity style={[styles.primaryButton, { flex: 1, marginTop: 0 }, companySubmitting && styles.disabled]} onPress={submitCompanyLoad} disabled={companySubmitting}>
+                          {companySubmitting ? <ActivityIndicator color={NAVY} /> : <Text style={styles.primaryText}>SUBMIT LOAD REQUEST</Text>}
+                        </TouchableOpacity>
+                        <View style={{ flex: 1 }}><ConnectLoadWhatsApp /></View>
+                      </View>
                       {companyWhatsappMessage ? <TouchableOpacity style={[styles.primaryButton, { backgroundColor: "#167C45", marginTop: 10 }]} onPress={() => Linking.openURL(`https://wa.me/918830599625?text=${encodeURIComponent(companyWhatsappMessage)}`)}><Text style={styles.primaryText}>CHAT WITH HK LOADX ON WHATSAPP</Text></TouchableOpacity> : null}
                       <Text style={styles.note}>No driver or transporter contact details are shown. HK LOADX Admin manages quotation and dispatch.</Text>
                     </View>
