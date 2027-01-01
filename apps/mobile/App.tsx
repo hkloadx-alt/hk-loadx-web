@@ -24,6 +24,7 @@ import type { Session } from "@supabase/supabase-js";
 import * as Location from "expo-location";
 import * as DocumentPicker from "expo-document-picker";
 import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
+import QuickLoadRequest from "./QuickLoadRequest";
 
 const LOCATION_TASK_NAME = "hk-loadx-active-trip-location";
 const ACTIVE_TRIP_STORAGE_KEY = "hkloadx.active-trip-id";
@@ -3333,6 +3334,7 @@ export default function App() {
                   <Text style={styles.secondaryText}>SIGN UP</Text>
                 </TouchableOpacity>
                 <Text style={styles.note}>Secure access based on your verified account. Admin access is private and is not available through public registration.</Text>
+                <QuickLoadRequest />
               </View>
             ) : authScreen === "signup" ? (
               <View style={styles.rolePanel}>
