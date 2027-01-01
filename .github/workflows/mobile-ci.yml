@@ -26,6 +26,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22.13"
+      - name: Prepare local HK LOADX brand asset
+        run: |
+          mkdir -p assets
+          cp ../../public/hk-loadx-final-logo.png assets/hk-loadx-final-logo.png
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Check Expo dependencies
