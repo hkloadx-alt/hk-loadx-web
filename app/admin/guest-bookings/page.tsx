@@ -122,6 +122,7 @@ export default async function GuestBookingsPage() {
                     </div>
                     <p className="mt-4 text-xs text-slate-500">Received: {new Date(booking.created_at).toLocaleString("en-IN")}</p>
                     {booking.status !== "converted" ? (
+                      <>
                       <GuestBookingQuoteEditor
                         bookingId={booking.id}
                         companyQuote={booking.company_quote}
@@ -146,7 +147,8 @@ export default async function GuestBookingsPage() {
                           </a>
                         </div>
                       )}
-                      ) : null}
+                      </>
+                    ) : null}
                     <GuestBookingVerification bookingId={booking.id} status={booking.status} initialWeight={booking.weight} initialVehicleType={booking.vehicle_type} businessVerificationStatus={booking.business_verification_status} initialConvertedLoadId={booking.converted_load_id} />
                     {booking.converted_load_id && (
                       <p className="mt-3 break-all text-xs text-emerald-300">
