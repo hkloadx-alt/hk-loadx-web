@@ -25,6 +25,7 @@ import * as Location from "expo-location";
 import * as DocumentPicker from "expo-document-picker";
 import { isSupabaseConfigured, supabase } from "./src/lib/supabase";
 import QuickLoadRequest from "./QuickLoadRequest";
+import ConnectLoadWhatsApp from "./ConnectLoadWhatsApp";
 
 const LOCATION_TASK_NAME = "hk-loadx-active-trip-location";
 const ACTIVE_TRIP_STORAGE_KEY = "hkloadx.active-trip-id";
@@ -2789,6 +2790,7 @@ export default function App() {
                       <Text style={styles.note}>No driver or transporter contact details are shown. HK LOADX Admin manages quotation and dispatch.</Text>
                     </View>
                   ) : null}
+                  <ConnectLoadWhatsApp />
                   <Text style={[styles.sectionHeading, { marginTop: 16 }]}>My Transport Requests ({companyLoads.length})</Text>
                   {companyLoading && companyLoads.length === 0 ? <ActivityIndicator color={GOLD} style={{ marginVertical: 20 }} /> : companyLoads.length === 0 ? (
                     <Text style={styles.emptyState}>No transport requests yet. Submit your first load request above.</Text>
