@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Payment Policy",
   description:
-    "Read the HK LOADX payment policy for company advances, transporter payments, payment verification and settlement.",
+    "Read the HK LOADX payment policy for Shipper advances, transporter payments, payment verification and settlement.",
   alternates: {
     canonical: "/payment-policy",
   },
@@ -16,20 +16,20 @@ const sections = [
     text: "Payments must be made through bank transfer or UPI using payment details communicated through official HK LOADX channels. Do not rely on payment details received from unauthorized persons.",
   },
   {
-    title: "2. Company Advance Payment",
-    text: "The standard company advance is 30% of the approved order amount. Depending on the order, the Admin may set an advance of 20%, 30% or 50%. In specially approved cases, payment may be permitted after delivery. The applicable advance and payment schedule will be communicated for each order.",
+    title: "2. Shipper Advance Payment",
+    text: "The standard Shipper advance is 30% of the approved order amount. Depending on the order, the Admin may set an advance of 20%, 30% or 50%. In specially approved cases, payment may be permitted after delivery. The applicable advance and payment schedule will be communicated for each order.",
   },
   {
-    title: "3. Remaining Company Payment",
+    title: "3. Remaining Shipper Payment",
     text: "The remaining amount must be paid according to the approved order terms, generally after delivery and verification of the required delivery documents. Any different payment arrangement must be approved by the Admin.",
   },
   {
     title: "4. Payment Reference and Verification",
-    text: "Companies should submit the UTR number or payment reference through the authorized process. A screenshot, receipt or UTR reference alone does not confirm payment. Payment is treated as received only after the amount is verified as credited to the designated bank account.",
+    text: "Shippers should submit the UTR number or payment reference through the authorized process. A screenshot, receipt or UTR reference alone does not confirm payment. Payment is treated as received only after the amount is verified as credited to the designated bank account.",
   },
   {
     title: "5. Transporter Payments",
-    text: "Transporter payments are determined separately for each order by the Admin. Where a transporter advance applies, it will be released only after the applicable company advance has been received. The remaining transporter amount is settled after delivery and verification of the required documents, subject to the approved order terms.",
+    text: "Transporter payments are determined separately for each order by the Admin. Where a transporter advance applies, it will be released only after the applicable Shipper advance has been received. The remaining transporter amount is settled after delivery and verification of the required documents, subject to the approved order terms.",
   },
   {
     title: "6. Late or Pending Payments",
