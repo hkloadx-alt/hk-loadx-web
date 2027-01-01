@@ -84,7 +84,7 @@ type AdminTransporter = { id: string; business_name: string };
 type AdminIndependentDriver = { id: string; user_id: string; licence_number: string | null; verification_status: string; account_status: string; transporter_id: string | null };
 type AdminDriverVehicle = { id: string; driver_id: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; verification_status: string };
 type AdminInsuranceStatus = { load_id: string; verification_status: string; invoice_value: number; insured_value: number; policy_start_date: string; policy_expiry_date: string };
-type AdminLoad = { id: string; company_id: string | null; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; final_company_rate: number | null; rate_negotiation_status: string; negotiation_rounds: number };
+type AdminLoad = { id: string; company_id: string | null; shipper_name?: string | null; shipper_contact_person?: string | null; shipper_mobile?: string | null; booking_reference?: string | null; pickup_city: string; drop_city: string; material_type: string | null; truck_type: string | null; weight: string | null; pickup_date: string | null; status: string; company_rate: number | null; company_offer_rate: number | null; final_company_rate: number | null; rate_negotiation_status: string; negotiation_rounds: number };
 type AdminFleetVehicle = { id: string; transporter_id?: string; driver_id?: string; vehicle_type: string; registration_number: string; capacity_tonnes: number | null; verification_status: string; rc_document_path?: string | null; vehicle_photo_path?: string | null; availability?: boolean };
 type AdminVehicleKycDoc = { vehicle_id: string | null; document_type: string; storage_path: string; verification_status: string; expires_on: string | null; created_at: string };
 type AdminCompanyKycDocument = { id: string; company_id: string; document_type: string; storage_path: string; expires_on: string | null; verification_status: string; rejection_reason: string | null; created_at: string };
@@ -627,7 +627,7 @@ export default function App() {
     setMessage("");
     const [loadsResult, insuranceResult, proofResult, paymentResult, transporterKycResult, driverKycResult, insuranceStatusResult, transportersResult, payeesResult, payoutLoadsResult, outgoingPaymentsResult, incomingPaymentsResult, verifiedProofsResult, independentDriversResult, driverVehiclesResult, executivesResult, executivePermissionsResult, transporterKycAllResult, driverKycAllResult, pendingTransporterVehiclesResult, pendingDriverVehiclesResult, companyKycPendingResult, companyKycAllResult, transporterBusinessKycResult, driverPersonalKycResult, companiesResult, pendingTransportersResult, pendingDriversResult] = await Promise.all([
       supabase.from("loads")
-        .select("id,company_id,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,final_company_rate,rate_negotiation_status,negotiation_rounds")
+        .select("id,company_id,shipper_name,shipper_contact_person,shipper_mobile,booking_reference,pickup_city,drop_city,material_type,truck_type,weight,pickup_date,status,company_rate,company_offer_rate,final_company_rate,rate_negotiation_status,negotiation_rounds")
         .eq("status", "pending")
         .is("assigned_transporter_id", null)
         .is("assigned_to", null)
@@ -2390,6 +2390,8 @@ export default function App() {
                   {adminLoads.length === 0 ? <Text style={styles.emptyState}>No pending loads are waiting for quotation or review.</Text> : adminLoads.map((load) => (
                     <View key={load.id} style={styles.loadCard}>
                       <Text style={styles.loadRoute}>{load.pickup_city} → {load.drop_city}</Text>
+                      {load.shipper_name ? <Text style={styles.loadMeta}>Shipper: {load.shipper_name} • {load.shipper_contact_person || "Contact pending"} • {load.shipper_mobile || "—"}</Text> : null}
+                      {load.booking_reference ? <Text style={styles.loadMeta}>Reference: {load.booking_reference}</Text> : null}
                       <Text style={styles.loadMeta}>{[load.material_type, load.truck_type, load.weight].filter(Boolean).join(" • ") || "Load details"}</Text>
                       <Text style={styles.loadMeta}>Pickup: {load.pickup_date || "To be confirmed"}</Text>
                       <Text style={styles.loadMeta}>Order: {load.id.slice(0, 8).toUpperCase()} • {load.rate_negotiation_status.replaceAll("_", " ").toUpperCase()}</Text>
