@@ -10,11 +10,13 @@ export default function RateEditor({
   currentRate,
   assigned,
   negotiationStatus,
+  companyLinked,
 }: {
   loadId: string;
   currentRate: number | null;
   assigned: boolean;
   negotiationStatus: string;
+  companyLinked: boolean;
 }) {
   const router = useRouter();
   const [rate, setRate] = useState(
@@ -55,12 +57,15 @@ export default function RateEditor({
 
   return (
     <div className="min-w-44 space-y-2">
+      {!companyLinked ? (
+        <p className="max-w-48 text-xs text-amber-300">Link this Shipper to a Company record from Admin → Guest Bookings before sending a quote.</p>
+      ) : null}
       <input
         type="number"
         min="0.01"
         step="0.01"
         value={rate}
-        disabled={assigned || negotiationStatus !== "not_started" || saving}
+        disabled={!companyLinked || assigned || negotiationStatus !== "not_started" || saving}
         onChange={(event) => setRate(event.target.value)}
         placeholder="Enter ₹ rate"
         className="w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-yellow-400 disabled:opacity-50"
