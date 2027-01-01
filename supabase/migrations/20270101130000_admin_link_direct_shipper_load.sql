@@ -131,7 +131,7 @@ begin
     'success', true,
     'company_id', v_company_id,
     'load_id', v_booking.converted_load_id,
-    'message', 'Shipper details saved and the original Pending Load was linked. Company KYC approval and insurance verification remain separate Admin reviews.'
+    'message', 'Shipper details saved and the original Pending Load was linked. Shipper KYC approval and insurance verification remain separate Admin reviews.'
   );
 end;
 $function$;
@@ -177,14 +177,14 @@ begin
   if v_load.company_id is null then
     return jsonb_build_object(
       'success', false,
-      'message', 'Link this Shipper to a Company account in Admin Guest Bookings before sending a quote.'
+      'message', 'Complete Shipper account linking in Admin Guest Bookings before sending a quote.'
     );
   end if;
 
   if not exists (
     select 1 from public.companies c where c.id = v_load.company_id
   ) then
-    return jsonb_build_object('success', false, 'message', 'Linked Company record is unavailable. Contact Admin.');
+    return jsonb_build_object('success', false, 'message', 'Linked Shipper account record is unavailable. Contact Admin.');
   end if;
 
   if v_load.rate_negotiation_status <> 'not_started' then
