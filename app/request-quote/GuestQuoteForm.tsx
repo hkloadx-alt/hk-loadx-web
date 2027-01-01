@@ -62,7 +62,7 @@ export default function GuestQuoteForm() {
 
   async function verifyOtp() {
     setMessage("");
-    if (!/^\\d{6}$/.test(otp.trim())) return setMessage("Enter the 6-digit code sent to your email.");
+    if (!/^\d{6}$/.test(otp.trim())) return setMessage("Enter the 6-digit code sent to your email.");
     setBusy(true);
     try {
       const { error } = await supabase.auth.verifyOtp({
