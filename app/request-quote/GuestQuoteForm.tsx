@@ -212,7 +212,7 @@ export default function GuestQuoteForm() {
             disabled={otpSent || verified}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="name@company.com"
+            placeholder="name@example.com"
           />
         </label>
 
