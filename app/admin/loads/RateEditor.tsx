@@ -33,6 +33,11 @@ export default function RateEditor({
       return;
     }
 
+    if (!companyLinked) {
+      setMessage("Link this Shipper to a Company record before sending a quote.");
+      return;
+    }
+
     if (assigned) {
       setMessage("Initial quote has already been sent. Use negotiation controls.");
       return;
@@ -74,7 +79,7 @@ export default function RateEditor({
       <button
         type="button"
         onClick={handleSave}
-        disabled={assigned || negotiationStatus !== "not_started" || saving}
+        disabled={!companyLinked || assigned || negotiationStatus !== "not_started" || saving}
         className="w-full rounded-md bg-yellow-500 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-yellow-400 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {saving ? "Sending..." : "Send Initial Quote"}
