@@ -25,6 +25,11 @@ type NegotiationEvent = {
 type Load = {
   id: string;
   company_id: string | null;
+  shipper_name?: string | null;
+  shipper_contact_person?: string | null;
+  shipper_mobile?: string | null;
+  shipper_email?: string | null;
+  booking_reference?: string | null;
   pickup_city: string;
   drop_city: string;
   material_type: string | null;
@@ -187,6 +192,10 @@ export default function LoadFilters({
 
       const matchesSearch = [
         company?.company_name,
+        load.shipper_name,
+        load.shipper_contact_person,
+        load.shipper_mobile,
+        load.booking_reference,
         load.pickup_city,
         load.drop_city,
         load.material_type,
@@ -286,6 +295,9 @@ export default function LoadFilters({
                         <p className="text-xs text-slate-400">
                           to {load.drop_city}
                         </p>
+                        {load.shipper_name ? <p className="mt-2 text-xs text-amber-300">Shipper: {load.shipper_name}</p> : null}
+                        {load.shipper_contact_person ? <p className="text-xs text-slate-300">Contact: {load.shipper_contact_person} • {load.shipper_mobile || "—"}</p> : null}
+                        {load.booking_reference ? <p className="text-xs text-slate-500">Ref: {load.booking_reference}</p> : null}
                       </div>
                     </td>
 
