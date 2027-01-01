@@ -35,6 +35,7 @@ jobs:
         run: |
           mkdir -p assets
           cp ../../public/hk-loadx-final-logo.png assets/hk-loadx-final-logo.png
+          convert -size 1024x1024 xc:'#071426' \( ../../public/hk-loadx-final-logo.png -resize 900x900 \) -gravity center -composite assets/hk-loadx-app-icon.png
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Generate Android project
