@@ -302,10 +302,10 @@ export async function adminRespondToCompanyOffer(
     success: true,
     message:
       action === "accept"
-        ? "Company offer accepted. Final rate agreed."
+        ? "Shipper offer accepted. Final rate agreed."
         : action === "counter"
-          ? "Counter rate sent to company."
-          : "Company offer rejected.",
+          ? "Counter rate sent to Shipper."
+          : "Shipper offer rejected.",
   };
 }
 
