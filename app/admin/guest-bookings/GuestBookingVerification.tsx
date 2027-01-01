@@ -28,7 +28,7 @@ export default function GuestBookingVerification({ bookingId, status, initialWei
 
   if (status === "converted" && businessVerificationStatus === "verified") {
     return <div className="mt-4 rounded-xl border border-emerald-400/30 bg-emerald-950/20 p-4 text-sm text-emerald-200">
-      Shipper business verified. The original Pending Load is linked to the Company account. Insurance remains subject to the separate Admin review.{" "}
+      Shipper business details are saved and the original Pending Load is linked. The Company account remains pending Admin KYC approval; insurance is reviewed separately.{" "}
       {initialConvertedLoadId ? <span className="block break-all pt-2 text-xs">Load ID: {initialConvertedLoadId}</span> : null}
       <a className="mt-2 inline-block font-bold underline" href="/admin/loads">Open Admin Loads</a>
     </div>;
@@ -59,8 +59,8 @@ export default function GuestBookingVerification({ bookingId, status, initialWei
     }
 
     return <form onSubmit={submitDirectVerification} className="mt-5 rounded-xl border border-emerald-400/20 bg-slate-950/70 p-4">
-      <h3 className="text-lg font-bold text-emerald-300">Admin Business Verification</h3>
-      <p className="mt-1 text-xs text-slate-400">This load is already in Pending Loads. Verify the business and link that same load to the Shipper account. No duplicate load is created. Insurance is reviewed separately under Load Insurance.</p>
+      <h3 className="text-lg font-bold text-emerald-300">Admin Shipper Details & Load Linking</h3>
+      <p className="mt-1 text-xs text-slate-400">This load is already in Pending Loads. Save the verified business details and link that same load to the Shipper account. No duplicate load is created. Company KYC approval and insurance verification remain separate Admin reviews.</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="text-xs font-semibold text-slate-400 sm:col-span-2">Complete Business Address
           <textarea required minLength={8} value={businessAddress} onChange={e=>setBusinessAddress(e.target.value)} rows={2} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white" />
@@ -74,7 +74,7 @@ export default function GuestBookingVerification({ bookingId, status, initialWei
           </select>
         </label>
       </div>
-      <button type="submit" disabled={busy} className="mt-4 rounded-lg bg-emerald-400 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-50">{busy ? "Verifying..." : "Verify Shipper & Link Existing Load"}</button>
+      <button type="submit" disabled={busy} className="mt-4 rounded-lg bg-emerald-400 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-50">{busy ? "Saving..." : "Save Details & Link Existing Load"}</button>
       {message && <p role="status" className="mt-3 text-sm text-amber-200">{message}</p>}
       {convertedLoadId && <p className="mt-2 break-all text-xs text-emerald-300">Load ID: {convertedLoadId}</p>}
     </form>;
