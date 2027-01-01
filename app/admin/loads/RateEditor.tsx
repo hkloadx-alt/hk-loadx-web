@@ -34,7 +34,7 @@ export default function RateEditor({
     }
 
     if (!companyLinked) {
-      setMessage("Link this Shipper to a Company record before sending a quote.");
+      setMessage("Link this Shipper to a Shipper account record before sending a quote.");
       return;
     }
 
@@ -63,7 +63,7 @@ export default function RateEditor({
   return (
     <div className="min-w-44 space-y-2">
       {!companyLinked ? (
-        <p className="max-w-48 text-xs text-amber-300">Link this Shipper to a Company record from Admin → Guest Bookings before sending a quote.</p>
+        <p className="max-w-48 text-xs text-amber-300">Link this Shipper to a Shipper account record from Admin → Guest Bookings before sending a quote.</p>
       ) : null}
       <input
         type="number"
