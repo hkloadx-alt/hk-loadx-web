@@ -7,6 +7,7 @@ import CompanyPayments from "./CompanyPayments";
 import CompanyGuestBookings from "./CompanyGuestBookings";
 import CompanyInsurance from "./CompanyInsurance";
 import TripLocationViewer from "../components/TripLocationViewer";
+import ConnectLoadWhatsApp from "../ConnectLoadWhatsApp";
 export const instant = false;
 
 async function logout() {
@@ -318,6 +319,14 @@ export default async function CompanyDashboard() {
                   : "Not available"}
               </p>
             </div>
+          </div>
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-emerald-400/30 bg-[#10233b] p-6">
+          <h3 className="text-xl font-bold text-emerald-300">Connect My Load</h3>
+          <p className="mt-2 text-sm text-gray-300">Share your pickup, delivery and goods details directly with HK LOADX on WhatsApp.</p>
+          <div className="mt-4 max-w-sm">
+            <ConnectLoadWhatsApp />
           </div>
         </section>
 
