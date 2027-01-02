@@ -160,58 +160,123 @@ function BrandLaunchScreen() {
     };
   }, []);
 
-  const logoScale = useRef(new Animated.Value(0.94)).current;
-  const logoOpacity = useRef(new Animated.Value(0)).current;
-  const orbit = useRef(new Animated.Value(0)).current;
-  const glow = useRef(new Animated.Value(0.55)).current;
+  const partProgress = useRef([new Animated.Value(0), new Animated.Value(0), new Animated.Value(0)]).current;
+  const partOffset = useRef([
+    new Animated.Value(-1),
+    new Animated.Value(1),
+    new Animated.Value(-1),
+  ]).current;
+  const glow = useRef(new Animated.Value(0.48)).current;
+  const sweep = useRef(new Animated.Value(-1)).current;
+  const loadingDots = useRef([
+    new Animated.Value(0.28),
+    new Animated.Value(0.28),
+    new Animated.Value(0.28),
+  ]).current;
 
   useEffect(() => {
     if (reduceMotion) {
-      logoScale.setValue(1);
-      logoOpacity.setValue(1);
-      orbit.setValue(0);
-      glow.setValue(0.72);
+      partProgress.forEach((value) => value.setValue(1));
+      partOffset.forEach((value) => value.setValue(0));
+      glow.setValue(0.68);
+      sweep.setValue(1);
+      loadingDots.forEach((value) => value.setValue(0.8));
       return;
     }
 
-    const reveal = Animated.parallel([
-      Animated.spring(logoScale, { toValue: 1, friction: 8, tension: 58, useNativeDriver: true }),
-      Animated.timing(logoOpacity, { toValue: 1, duration: 850, useNativeDriver: true }),
-    ]);
-    const orbitLoop = Animated.loop(
-      Animated.timing(orbit, { toValue: 1, duration: 2200, easing: Easing.linear, useNativeDriver: true })
-    );
-    const glowLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glow, { toValue: 1, duration: 1150, useNativeDriver: true }),
-        Animated.timing(glow, { toValue: 0.58, duration: 1150, useNativeDriver: true }),
+    const revealParts = Animated.stagger(190, partProgress.map((progress, index) =>
+      Animated.parallel([
+        Animated.timing(progress, {
+          toValue: 1,
+          duration: 560,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.spring(partOffset[index], {
+          toValue: 0,
+          friction: 8,
+          tension: 62,
+          useNativeDriver: true,
+        }),
       ])
-    );
-    reveal.start();
-    orbitLoop.start();
-    glowLoop.start();
-    return () => {
-      orbitLoop.stop();
-      glowLoop.stop();
-    };
-  }, [glow, logoOpacity, logoScale, orbit, reduceMotion]);
+    ));
 
-  const orbitRotation = orbit.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
-  const glowScale = glow.interpolate({ inputRange: [0.55, 1], outputRange: [0.94, 1.08] });
+    const glowLoop = Animated.loop(Animated.sequence([
+      Animated.timing(glow, { toValue: 0.82, duration: 1150, useNativeDriver: true }),
+      Animated.timing(glow, { toValue: 0.48, duration: 1150, useNativeDriver: true }),
+    ]));
+    const sweepLoop = Animated.sequence([
+      Animated.delay(1150),
+      Animated.loop(Animated.timing(sweep, {
+        toValue: 1,
+        duration: 2100,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: true,
+      })),
+    ]);
+    const dotLoops = loadingDots.map((dot, index) => Animated.loop(Animated.sequence([
+      Animated.delay(index * 170),
+      Animated.timing(dot, { toValue: 1, duration: 360, useNativeDriver: true }),
+      Animated.timing(dot, { toValue: 0.28, duration: 520, useNativeDriver: true }),
+      Animated.delay(180),
+    ])));
+
+    revealParts.start();
+    glowLoop.start();
+    sweepLoop.start();
+    dotLoops.forEach((loop) => loop.start());
+
+    return () => {
+      revealParts.stop();
+      glowLoop.stop();
+      sweepLoop.stop();
+      dotLoops.forEach((loop) => loop.stop());
+    };
+  }, [glow, loadingDots, partOffset, partProgress, reduceMotion, sweep]);
+
+  const glowScale = glow.interpolate({ inputRange: [0.48, 0.82], outputRange: [0.96, 1.06] });
+  const sweepX = sweep.interpolate({ inputRange: [-1, 1], outputRange: [-230, 230] });
+  const logoSliceHeight = 170 / 3;
 
   return (
     <SafeAreaView style={styles.launch}>
       <StatusBar barStyle="light-content" />
       <View style={styles.launchLogoStage}>
         <Animated.View style={[styles.launchLogoGlow, { opacity: glow, transform: [{ scale: glowScale }] }]} />
-        {!reduceMotion ? (
-          <Animated.View style={[styles.launchLogoOrbit, { transform: [{ rotate: orbitRotation }] }]}>
-            <View style={styles.launchLogoOrbitSegment} />
-          </Animated.View>
-        ) : null}
-        <Animated.View style={[styles.launchLogoArtwork, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
-          <Image source={LOGO_URI} style={styles.launchLogoImage} resizeMode="contain" />
-        </Animated.View>
+        <View style={styles.launchLogoParts}>
+          {[0, 1, 2].map((index) => {
+            const translateX = partOffset[index].interpolate({ inputRange: [-1, 0, 1], outputRange: [-58, 0, 58] });
+            return (
+              <Animated.View
+                key={index}
+                style={[
+                  styles.launchLogoPartBand,
+                  {
+                    top: index * logoSliceHeight,
+                    opacity: partProgress[index],
+                    transform: [{ translateX }],
+                  },
+                ]}
+              >
+                <Image
+                  source={LOGO_URI}
+                  style={[styles.launchLogoPartImage, { top: -index * logoSliceHeight }]}
+                  resizeMode="stretch"
+                />
+              </Animated.View>
+            );
+          })}
+          {!reduceMotion ? (
+            <View pointerEvents="none" style={styles.launchLogoSweepClip}>
+              <Animated.View style={[styles.launchLightSweep, { transform: [{ translateX: sweepX }, { rotate: "18deg" }] }]} />
+            </View>
+          ) : null}
+        </View>
+      </View>
+      <View accessibilityLabel="Loading HK LOADX" accessibilityRole="progressbar" style={styles.launchLoadingRow}>
+        {loadingDots.map((dot, index) => (
+          <Animated.View key={index} style={[styles.launchLoadingDot, { opacity: dot, transform: [{ scale: dot.interpolate({ inputRange: [0.28, 1], outputRange: [0.78, 1.18] }) }] }]} />
+        ))}
       </View>
     </SafeAreaView>
   );
@@ -3507,11 +3572,14 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: NAVY },
   launch: { flex: 1, backgroundColor: NAVY, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   launchLogoStage: { width: "100%", minHeight: 280, alignItems: "center", justifyContent: "center" },
-  launchLogoGlow: { position: "absolute", width: 244, height: 244, borderRadius: 122, backgroundColor: "#D4AF57", shadowColor: "#D4AF57", shadowOpacity: 0.7, shadowRadius: 34, shadowOffset: { width: 0, height: 0 }, elevation: 16 },
-  launchLogoOrbit: { position: "absolute", width: 258, height: 258, borderRadius: 129, borderWidth: 1.5, borderColor: "#D4AF5730", borderTopColor: "#F4D98B", borderRightColor: "#D4AF57A0" },
-  launchLogoOrbitSegment: { position: "absolute", top: 22, right: 31, width: 7, height: 7, borderRadius: 4, backgroundColor: "#FFE7A3", shadowColor: "#D4AF57", shadowOpacity: 0.9, shadowRadius: 8, elevation: 5 },
-  launchLogoArtwork: { width: "82%", maxWidth: 330, height: 170, alignItems: "center", justifyContent: "center" },
-  launchLogoImage: { width: "100%", height: "100%" },
+  launchLogoGlow: { position: "absolute", width: 244, height: 190, borderRadius: 122, backgroundColor: "#D4AF57", shadowColor: "#D4AF57", shadowOpacity: 0.62, shadowRadius: 34, shadowOffset: { width: 0, height: 0 }, elevation: 14 },
+  launchLogoParts: { width: "82%", maxWidth: 330, height: 170, overflow: "hidden" },
+  launchLogoPartBand: { position: "absolute", left: 0, right: 0, height: 56.67, overflow: "hidden" },
+  launchLogoPartImage: { position: "absolute", left: 0, width: "100%", height: 170 },
+  launchLogoSweepClip: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
+  launchLightSweep: { position: "absolute", top: -12, left: 0, width: 24, height: 194, borderRadius: 12, backgroundColor: "#FFE6A0", opacity: 0.24 },
+  launchLoadingRow: { height: 24, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, marginTop: -28 },
+  launchLoadingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#E8C96F" },
   launchGridLine: { position: "absolute", width: "140%", height: 1, backgroundColor: "#D4AF570C", transform: [{ rotate: "-28deg" }] },
   launchGridLineVertical: { position: "absolute", width: 1, height: "140%", backgroundColor: "#D4AF5708", transform: [{ rotate: "28deg" }] },
   earthStage: { width: 310, height: 300, alignItems: "center", justifyContent: "center", marginBottom: 6 },
