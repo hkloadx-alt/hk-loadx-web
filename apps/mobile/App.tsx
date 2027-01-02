@@ -29,6 +29,7 @@ import QuickLoadRequest from "./QuickLoadRequest";
 import ConnectLoadWhatsApp from "./ConnectLoadWhatsApp";
 import { GOLD, NAVY, PANEL, HKX_COLORS } from "./src/theme/tokens";
 import LiveTripMap from "./src/components/LiveTripMap";
+import { getRoleNavigation, type RoleDestination } from "./src/navigation/roleNavigation";
 
 const LOCATION_TASK_NAME = "hk-loadx-active-trip-location";
 const ACTIVE_TRIP_STORAGE_KEY = "hkloadx.active-trip-id";
@@ -290,16 +291,34 @@ export default function App() {
   const [locationSettingsBusy, setLocationSettingsBusy] = useState(false);
   const [locationSettingsStatus, setLocationSettingsStatus] = useState<"unknown" | "enabled" | "disabled">("unknown");
   const [role, setRole] = useState<Role | null>(null);
+  const [activeDestination, setActiveDestination] = useState<RoleDestination>("overview");
+  const workspaceScrollRef = useRef<ScrollView | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(true);
   const [splashDone, setSplashDone] = useState(false);
+  const navigationItems = getRoleNavigation(role, {
+    manage_loads: executivePermissions.can_manage_loads,
+    manage_drivers: executivePermissions.can_manage_drivers,
+    verify_drivers: executivePermissions.can_verify_drivers,
+    manage_routes: executivePermissions.can_manage_routes,
+    manage_companies: executivePermissions.can_manage_companies,
+    manage_rates: executivePermissions.can_manage_rates,
+    manage_payments: executivePermissions.can_manage_payments,
+    manage_invoices: executivePermissions.can_manage_invoices,
+  });
+  const activeNavigationItem = navigationItems.find((item) => item.id === activeDestination) ?? navigationItems[0];
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [driverProfile, setDriverProfile] = useState<DriverProfile | null>(null);
   const [driverTripSession, setDriverTripSession] = useState<DriverTripSession | null>(null);
   const [driverTripSessionChecked, setDriverTripSessionChecked] = useState(false);
   const tripWatchRef = useRef<Location.LocationSubscription | null>(null);
+
+  useEffect(() => {
+    const firstDestination = getRoleNavigation(role)[0]?.id ?? "overview";
+    setActiveDestination(firstDestination);
+  }, [role]);
 
   useEffect(() => {
     let cancelled = false;
@@ -2368,7 +2387,7 @@ export default function App() {
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="light-content" />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={workspaceScrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.brand}>
             <Image source={LOGO_URI} style={styles.brandLogo} resizeMode="contain" />
             <Text style={styles.tagline}>CONNECTING INDIA. DELIVERING TRUST.</Text>
@@ -3562,6 +3581,24 @@ export default function App() {
           </View>
           <Text style={styles.footer}>HK LOADX • Secure Transport Network • India</Text>
         </ScrollView>
+        {session && role && navigationItems.length > 0 ? (
+          <View style={styles.mobileBottomNav} accessibilityLabel={roleCopy[role].title + " navigation"}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mobileBottomNavContent}>
+              {navigationItems.map((item) => {
+                const selected = activeNavigationItem?.id === item.id;
+                return (
+                  <TouchableOpacity key={item.id} accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={item.label} activeOpacity={0.82}
+                    onPress={() => { setActiveDestination(item.id); workspaceScrollRef.current?.scrollTo({ y: 0, animated: true }); }}
+                    style={[styles.mobileNavItem, selected && styles.mobileNavItemSelected]}>
+                    <Text style={[styles.mobileNavGlyph, selected && styles.mobileNavGlyphSelected]}>{item.icon === "home" ? "⌂" : item.icon === "truck" || item.icon === "package" ? "▣" : item.icon === "wallet" ? "₹" : item.icon === "files" || item.icon === "file-text" ? "▤" : item.icon === "headset" ? "◌" : item.icon === "user-round" ? "◉" : item.icon === "route" ? "⌁" : item.icon === "users" ? "♙" : item.icon === "shield-check" ? "✓" : item.icon === "layout-dashboard" ? "▦" : item.icon === "menu" ? "☰" : "•"}</Text>
+                    <Text numberOfLines={1} style={[styles.mobileNavLabel, selected && styles.mobileNavLabelSelected]}>{item.label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+            <Text style={styles.mobileNavContext} numberOfLines={1}>{activeNavigationItem?.label ?? "Workspace"} · Existing secure workspace modules remain available above</Text>
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -3647,6 +3684,15 @@ const styles = StyleSheet.create({
   launchStatus: { color: "#6F8299", fontSize: 8, letterSpacing: 1.5, marginTop: 12 },
   launchFooter: { position: "absolute", bottom: 28, color: "#6F8299", fontSize: 9, letterSpacing: 2 },
   content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 22, paddingVertical: 30 },
+  mobileBottomNav: { backgroundColor: "#09192B", borderTopWidth: 1, borderTopColor: "#D4AF5745", paddingTop: 7, paddingBottom: Platform.OS === "ios" ? 4 : 8 },
+  mobileBottomNavContent: { paddingHorizontal: 8, alignItems: "center", gap: 4 },
+  mobileNavItem: { minWidth: 68, maxWidth: 90, minHeight: 54, borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "transparent" },
+  mobileNavItemSelected: { backgroundColor: "#D4AF5718", borderColor: "#D4AF5760" },
+  mobileNavGlyph: { color: "#9BA9B9", fontSize: 19, lineHeight: 22, fontWeight: "800" },
+  mobileNavGlyphSelected: { color: GOLD },
+  mobileNavLabel: { color: "#9BA9B9", fontSize: 9, fontWeight: "700", marginTop: 2 },
+  mobileNavLabelSelected: { color: GOLD },
+  mobileNavContext: { color: "#71839A", fontSize: 8, textAlign: "center", marginTop: 2, paddingHorizontal: 12 },
   brand: { alignItems: "center", marginBottom: 28 },
   brandLogo: { width: 180, height: 92 },
   gold: { color: GOLD },
