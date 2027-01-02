@@ -297,17 +297,6 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(true);
   const [splashDone, setSplashDone] = useState(false);
-  const navigationItems = getRoleNavigation(role, {
-    manage_loads: executivePermissions.can_manage_loads,
-    manage_drivers: executivePermissions.can_manage_drivers,
-    verify_drivers: executivePermissions.can_verify_drivers,
-    manage_routes: executivePermissions.can_manage_routes,
-    manage_companies: executivePermissions.can_manage_companies,
-    manage_rates: executivePermissions.can_manage_rates,
-    manage_payments: executivePermissions.can_manage_payments,
-    manage_invoices: executivePermissions.can_manage_invoices,
-  });
-  const activeNavigationItem = navigationItems.find((item) => item.id === activeDestination) ?? navigationItems[0];
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [driverProfile, setDriverProfile] = useState<DriverProfile | null>(null);
@@ -404,6 +393,17 @@ export default function App() {
   const [executiveLoads, setExecutiveLoads] = useState<ExecutiveLoad[]>([]);
   const [executiveLoading, setExecutiveLoading] = useState(false);
   const [executivePermissions, setExecutivePermissions] = useState<Record<string, boolean>>({});
+  const navigationItems = getRoleNavigation(role, {
+    manage_loads: executivePermissions.can_manage_loads,
+    manage_drivers: executivePermissions.can_manage_drivers,
+    verify_drivers: executivePermissions.can_verify_drivers,
+    manage_routes: executivePermissions.can_manage_routes,
+    manage_companies: executivePermissions.can_manage_companies,
+    manage_rates: executivePermissions.can_manage_rates,
+    manage_payments: executivePermissions.can_manage_payments,
+    manage_invoices: executivePermissions.can_manage_invoices,
+  });
+  const activeNavigationItem = navigationItems.find((item) => item.id === activeDestination) ?? navigationItems[0];
   const [adminLoads, setAdminLoads] = useState<AdminLoad[]>([]);
   const [adminAuditLogs, setAdminAuditLogs] = useState<Array<{ id: string; load_id: string; admin_user_id: string; action_key: string; reason: string; created_at: string }>>([]);
   const [adminAuditError, setAdminAuditError] = useState("");
