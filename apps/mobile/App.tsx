@@ -289,7 +289,7 @@ function BrandLaunchScreen({ ready }: { ready: boolean }) {
         <Animated.View style={[styles.launchLogoHalo, { opacity: haloOpacity, transform: [{ scale: haloScale }] }]} />
         <Animated.View style={[styles.launchLogoGlow, { opacity: glow, transform: [{ scale: glowScale }] }]} />
         {!reduceMotion ? particles.map((particle, index) => (
-          <Animated.View key={`logo-particle-${index}`} pointerEvents="none" style={[styles.launchLogoParticle, styles[["launchParticleOne", "launchParticleTwo", "launchParticleThree", "launchParticleFour"][index] as keyof typeof styles], { opacity: particle.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0.9, 0] }), transform: [{ translateY: particle.interpolate({ inputRange: [0, 1], outputRange: [12, -24] }), scale: particle.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.45, 1.1, 0.2] }) }] }]} />
+          <Animated.View key={`logo-particle-${index}`} pointerEvents="none" style={[styles.launchLogoParticle, { left: index * 18 - 27, top: index % 2 === 0 ? -8 : 8, opacity: particle.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0.9, 0] }), transform: [{ translateY: particle.interpolate({ inputRange: [0, 1], outputRange: [12, -24] }) }, { scale: particle.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.45, 1.1, 0.2] }) }] }]} />
         )) : null}
         <View style={styles.launchLogoParts}>
           {[0, 1, 2].map((index) => {
