@@ -3576,7 +3576,7 @@ const styles = StyleSheet.create({
   launchLogoParts: { width: "82%", maxWidth: 330, height: 170, overflow: "hidden" },
   launchLogoPartBand: { position: "absolute", left: 0, right: 0, height: 56.67, overflow: "hidden" },
   launchLogoPartImage: { position: "absolute", left: 0, width: "100%", height: 170 },
-  launchLogoSweepClip: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
+  launchLogoSweepClip: { ...StyleSheet.absoluteFill, overflow: "hidden" },
   launchLightSweep: { position: "absolute", top: -12, left: 0, width: 24, height: 194, borderRadius: 12, backgroundColor: "#FFE6A0", opacity: 0.24 },
   launchLoadingRow: { height: 24, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, marginTop: -28 },
   launchLoadingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#E8C96F" },
