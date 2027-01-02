@@ -261,7 +261,7 @@ function BrandLaunchScreen() {
                 <Image
                   source={LOGO_URI}
                   style={[styles.launchLogoPartImage, { top: -index * logoSliceHeight }]}
-                  resizeMode="stretch"
+                  resizeMode="contain"
                 />
               </Animated.View>
             );
