@@ -148,7 +148,7 @@ const roleCopy: Record<Role, { title: string; subtitle: string; features: string
   pending: { title: "Account Under Review", subtitle: "Your account is awaiting HK LOADX verification.", features: ["Account status", "Contact HK LOADX support"] },
 };
 
-function BrandLaunchScreen() {
+function BrandLaunchScreen({ ready }: { ready: boolean }) {
   const [reduceMotion, setReduceMotion] = useState(false);
   useEffect(() => {
     let mounted = true;
@@ -171,6 +171,7 @@ function BrandLaunchScreen() {
   const glow = useRef(new Animated.Value(0.48)).current;
   const sweep = useRef(new Animated.Value(-1)).current;
   const loadingProgress = useRef(new Animated.Value(0)).current;
+  const brandReveal = useRef(new Animated.Value(0)).current;
   const loadingDots = useRef([
     new Animated.Value(0.28),
     new Animated.Value(0.28),
@@ -183,17 +184,11 @@ function BrandLaunchScreen() {
       partOffset.forEach((value) => value.setValue(0));
       glow.setValue(0.68);
       sweep.setValue(1);
-      loadingProgress.setValue(1);
+      brandReveal.setValue(1);
       loadingDots.forEach((value) => value.setValue(0.8));
       return;
     }
 
-    const progressAnimation = Animated.timing(loadingProgress, {
-      toValue: 1,
-      duration: 3200,
-      easing: Easing.inOut(Easing.cubic),
-      useNativeDriver: false,
-    });
     const revealParts = Animated.stagger(260, partProgress.map((progress, index) =>
       Animated.parallel([
         Animated.timing(progress, {
@@ -231,20 +226,37 @@ function BrandLaunchScreen() {
       Animated.delay(180),
     ])));
 
-    progressAnimation.start();
     revealParts.start();
+    Animated.sequence([
+      Animated.delay(1050),
+      Animated.timing(brandReveal, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+    ]).start();
     glowLoop.start();
     sweepLoop.start();
     dotLoops.forEach((loop) => loop.start());
 
     return () => {
-      progressAnimation.stop();
       revealParts.stop();
       glowLoop.stop();
       sweepLoop.stop();
       dotLoops.forEach((loop) => loop.stop());
     };
-  }, [glow, loadingDots, loadingProgress, partOffset, partProgress, reduceMotion, sweep]);
+  }, [brandReveal, glow, loadingDots, partOffset, partProgress, reduceMotion, sweep]);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      loadingProgress.setValue(ready ? 1 : 0.9);
+      return;
+    }
+    const progressAnimation = Animated.timing(loadingProgress, {
+      toValue: ready ? 1 : 0.9,
+      duration: ready ? 420 : 3200,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: false,
+    });
+    progressAnimation.start();
+    return () => progressAnimation.stop();
+  }, [loadingProgress, ready, reduceMotion]);
 
   const progressWidth = loadingProgress.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
   const glowScale = glow.interpolate({ inputRange: [0.48, 0.82], outputRange: [0.96, 1.06] });
@@ -286,6 +298,10 @@ function BrandLaunchScreen() {
           ) : null}
         </View>
       </View>
+      <Animated.View style={[styles.launchBrandReveal, { opacity: brandReveal, transform: [{ translateY: brandReveal.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }]}>
+        <Text style={styles.launchBrandName}>HK LOADX</Text>
+        <Text style={styles.launchBrandTagline}>CONNECTING INDIA. DELIVERING TRUST.</Text>
+      </Animated.View>
       <View style={styles.launchLoadingBlock}>
         <View accessibilityLabel="Loading HK LOADX" accessibilityRole="progressbar" style={styles.launchProgressTrack}>
           <Animated.View style={[styles.launchProgressFill, { width: progressWidth }]} />
@@ -2399,7 +2415,7 @@ export default function App() {
     }
   }, [role, session?.user.id]);
 
-  if (loading || !splashDone) return <BrandLaunchScreen />;
+  if (loading || !splashDone) return <BrandLaunchScreen ready={splashDone && !loading} />;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -3633,6 +3649,9 @@ const styles = StyleSheet.create({
   launchLogoPartImage: { position: "absolute", left: 0, width: "100%", height: 170 },
   launchLogoSweepClip: { ...StyleSheet.absoluteFill, overflow: "hidden" },
   launchLightSweep: { position: "absolute", top: -12, left: 0, width: 24, height: 194, borderRadius: 12, backgroundColor: "#FFE6A0", opacity: 0.24 },
+  launchBrandReveal: { alignItems: "center", marginTop: -8, marginBottom: 26 },
+  launchBrandName: { color: "#FFFFFF", fontSize: 25, fontWeight: "900", letterSpacing: 4 },
+  launchBrandTagline: { color: "#D4AF57", fontSize: 8, fontWeight: "800", letterSpacing: 1.45, marginTop: 8 },
   launchLoadingBlock: { width: "72%", maxWidth: 280, alignItems: "center", marginTop: -18 },
   launchProgressTrack: { width: "100%", height: 4, borderRadius: 4, overflow: "hidden", backgroundColor: "#FFFFFF24", borderWidth: 1, borderColor: "#D4AF5740" },
   launchProgressFill: { height: 4, borderRadius: 4, backgroundColor: GOLD, shadowColor: GOLD, shadowOpacity: 0.9, shadowRadius: 8, elevation: 5 },
