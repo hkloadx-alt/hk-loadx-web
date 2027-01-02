@@ -1492,40 +1492,27 @@ export default async function Home() {
             0%,100% { opacity:.4; }
             50% { opacity:1; }
           }
-          /* Keep mobile CTAs in normal flow, clear of the animated route glow. */
-          .lx-mobile-process {
-            position:relative;
-            left:auto;
-            right:auto;
-            bottom:auto;
-            margin:22px 0 0;
-          }
-          .lx-hero-inner::before,
-          .lx-hero-inner::after {
-            display:none;
-          }
           .lx-hero-actions {
-            position:relative;
+            position:absolute;
             top:auto;
-            bottom:auto;
-            left:auto;
-            right:auto;
+            bottom:18px;
+            left:0;
+            right:0;
             width:100%;
-            margin:18px auto 0 !important;
+            margin:0 auto !important;
             display:flex;
-            flex-direction:column !important;
-            flex-wrap:nowrap;
-            justify-content:flex-start;
-            align-items:stretch;
+            flex-direction:row !important;
+            flex-wrap:wrap;
+            justify-content:center;
+            align-items:center;
             z-index:3;
             gap:10px;
-            animation:none !important;
           }
           .lx-hero-actions .lx-btn {
-            width:100% !important;
+            width:auto !important;
             min-height:48px;
-            padding:0 16px;
-            font-size:13px;
+            padding:0 13px;
+            font-size:12px;
           }
         }
         /* HK LOADX DESKTOP HERO - seamless website blend */
