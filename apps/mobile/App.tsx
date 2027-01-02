@@ -281,12 +281,12 @@ function BrandLaunchScreen() {
               <View style={styles.truckShadow} />
             </Animated.View>
           </View>
+          <Animated.View style={[styles.logoPlate, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
+            <Image source={LOGO_URI} style={styles.launchLogo} resizeMode="contain" />
+          </Animated.View>
           <View style={styles.earthHudTop}><Text style={styles.earthHudText}>INDIA • CONNECTED</Text></View>
           <View style={styles.earthHudBottom}><View style={styles.hudLiveDot} /><Text style={styles.earthHudText}>NATIONAL LOGISTICS NETWORK</Text></View>
         </View>
-        <Animated.View style={[styles.logoPlate, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
-          <Image source={LOGO_URI} style={styles.launchLogo} resizeMode="contain" />
-        </Animated.View>
         <Animated.View style={{ opacity: taglineOpacity, alignItems: "center", marginTop: 18 }}>
           <Text style={styles.launchBrand}>HK <Text style={styles.gold}>LOADX</Text></Text>
           <Text style={styles.launchTagline}>CONNECTING INDIA. DELIVERING TRUST.</Text>
@@ -3632,7 +3632,7 @@ const styles = StyleSheet.create({
   earthHudBottom: { position: "absolute", bottom: 5, right: 8, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: "#D4AF5740", backgroundColor: "#071426CC", borderRadius: 5, paddingHorizontal: 8, paddingVertical: 5 },
   earthHudText: { color: "#D6E5F0", fontSize: 7, fontWeight: "800", letterSpacing: 1.1 },
   hudLiveDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: "#5BE0A0" },
-  logoPlate: { width: 92, height: 92, borderRadius: 46, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", padding: 9, borderWidth: 1.5, borderColor: GOLD, shadowColor: GOLD, shadowOpacity: 0.35, shadowRadius: 16, elevation: 12 },
+  logoPlate: { position: "absolute", top: 104, left: 109, zIndex: 12, width: 92, height: 92, borderRadius: 46, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", padding: 9, borderWidth: 1.5, borderColor: GOLD, shadowColor: GOLD, shadowOpacity: 0.55, shadowRadius: 22, elevation: 18 },
 
   launchBackdrop: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   backdropRingOne: { position: "absolute", width: 390, height: 390, borderRadius: 195, borderWidth: 1, borderColor: "#D4AF5710" },
