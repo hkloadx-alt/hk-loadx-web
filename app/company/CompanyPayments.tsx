@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase/client";
 
 type Load = { id:string; pickup_city:string; drop_city:string; final_company_rate:number|null; company_advance_percent:number; status:string; deliveryProofVerified:boolean };
-type Payment = { load_id:string; amount:number; status:string; payment_stage:string|null };
+type Payment = { id:string; load_id:string; amount:number; status:string; payment_stage:string|null; payment_method:string|null; transaction_reference:string|null; created_at:string; receiptUrl:string|null };
 const money=(n:number)=>`₹${n.toLocaleString("en-IN",{maximumFractionDigits:2})}`;
 
 export default function CompanyPayments({loads,payments,userId}:{loads:Load[];payments:Payment[];userId:string}) {
@@ -89,6 +89,32 @@ export default function CompanyPayments({loads,payments,userId}:{loads:Load[];pa
  return <section className="mt-6 rounded-2xl border border-[#d4af57]/25 bg-[#10233b] p-6">
   <h3 className="text-xl font-bold text-[#d4af57]">Payments & Receipts</h3>
   <p className="mt-2 text-sm text-gray-300">Bank transfer / UPI payment submit kara. Receipt Admin verification nantarach payment count hoil.</p>
+  <div className="mt-5 rounded-xl border border-white/10 bg-[#071426] p-4">
+   <h4 className="font-semibold text-white">Payment History</h4>
+   {payments.length ? (
+    <div className="mt-3 space-y-3">
+     {payments.map(payment=>{
+      const relatedLoad=loads.find(x=>x.id===payment.load_id);
+      const statusLabel=payment.status==="paid"?"Verified / Paid":payment.status==="pending"?"Pending Admin verification":payment.status==="failed"?"Rejected / Failed":payment.status;
+      const statusClass=payment.status==="paid"?"text-emerald-300":payment.status==="pending"?"text-amber-300":"text-red-300";
+      return <div key={payment.id} className="rounded-lg border border-white/10 p-3">
+       <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-medium">{relatedLoad?relatedLoad.pickup_city+" → "+relatedLoad.drop_city:"Transport order"}</p>
+        <span className={"text-xs font-semibold "+statusClass}>{statusLabel}</span>
+       </div>
+       <div className="mt-2 grid gap-1 text-xs text-gray-400 sm:grid-cols-2">
+        <p>Amount: <span className="text-gray-200">{money(Number(payment.amount))}</span></p>
+        <p>Stage: <span className="capitalize text-gray-200">{payment.payment_stage||"—"}</span></p>
+        <p>Date: <span className="text-gray-200">{new Date(payment.created_at).toLocaleString("en-IN")}</span></p>
+        <p>Method: <span className="text-gray-200">{payment.payment_method||"—"}</span></p>
+        <p className="sm:col-span-2">UTR / Reference: <span className="text-gray-200">{payment.transaction_reference||"—"}</span></p>
+       </div>
+       {payment.receiptUrl ? <a href={payment.receiptUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-semibold text-[#e8c66f] underline underline-offset-4">View submitted receipt</a> : <p className="mt-2 text-xs text-gray-500">Receipt link unavailable</p>}
+      </div>;
+     })}
+    </div>
+   ) : <p className="mt-2 text-sm text-gray-400">No payment transactions yet.</p>}
+  </div>
   <div className="mt-4 grid gap-3 sm:grid-cols-2">
    {loads.filter(x=>x.final_company_rate!==null).map(x=>{
     const ps=payments.filter(p=>p.load_id===x.id);
