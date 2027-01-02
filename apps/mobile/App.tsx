@@ -172,6 +172,8 @@ function BrandLaunchScreen({ ready }: { ready: boolean }) {
   const sweep = useRef(new Animated.Value(-1)).current;
   const loadingProgress = useRef(new Animated.Value(0)).current;
   const brandReveal = useRef(new Animated.Value(0)).current;
+  const halo = useRef(new Animated.Value(0)).current;
+  const particles = useRef([0,1,2,3].map(() => new Animated.Value(0))).current;
   const loadingDots = useRef([
     new Animated.Value(0.28),
     new Animated.Value(0.28),
@@ -185,6 +187,8 @@ function BrandLaunchScreen({ ready }: { ready: boolean }) {
       glow.setValue(0.68);
       sweep.setValue(1);
       brandReveal.setValue(1);
+      halo.setValue(1);
+      particles.forEach((value) => value.setValue(1));
       loadingDots.forEach((value) => value.setValue(0.8));
       return;
     }
@@ -219,6 +223,15 @@ function BrandLaunchScreen({ ready }: { ready: boolean }) {
         useNativeDriver: true,
       })),
     ]);
+    const haloLoop = Animated.loop(Animated.sequence([
+      Animated.timing(halo, { toValue: 1, duration: 1900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.timing(halo, { toValue: 0, duration: 1900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+    ]));
+    const particleLoops = particles.map((particle, index) => Animated.loop(Animated.sequence([
+      Animated.delay(index * 260),
+      Animated.timing(particle, { toValue: 1, duration: 1500, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.timing(particle, { toValue: 0, duration: 700, useNativeDriver: true }),
+    ])));
     const dotLoops = loadingDots.map((dot, index) => Animated.loop(Animated.sequence([
       Animated.delay(index * 170),
       Animated.timing(dot, { toValue: 1, duration: 360, useNativeDriver: true }),
@@ -232,16 +245,20 @@ function BrandLaunchScreen({ ready }: { ready: boolean }) {
       Animated.timing(brandReveal, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
     ]).start();
     glowLoop.start();
+    haloLoop.start();
+    particleLoops.forEach((loop) => loop.start());
     sweepLoop.start();
     dotLoops.forEach((loop) => loop.start());
 
     return () => {
       revealParts.stop();
       glowLoop.stop();
+      haloLoop.stop();
+      particleLoops.forEach((loop) => loop.stop());
       sweepLoop.stop();
       dotLoops.forEach((loop) => loop.stop());
     };
-  }, [brandReveal, glow, loadingDots, partOffset, partProgress, reduceMotion, sweep]);
+  }, [brandReveal, glow, halo, loadingDots, particles, partOffset, partProgress, reduceMotion, sweep]);
 
   useEffect(() => {
     if (reduceMotion) {
@@ -260,6 +277,8 @@ function BrandLaunchScreen({ ready }: { ready: boolean }) {
 
   const progressWidth = loadingProgress.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
   const glowScale = glow.interpolate({ inputRange: [0.48, 0.82], outputRange: [0.96, 1.06] });
+  const haloScale = halo.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1.22] });
+  const haloOpacity = halo.interpolate({ inputRange: [0, 1], outputRange: [0.06, 0.22] });
   const sweepX = sweep.interpolate({ inputRange: [-1, 1], outputRange: [-230, 230] });
   const logoSliceHeight = 170 / 3;
 
@@ -267,7 +286,11 @@ function BrandLaunchScreen({ ready }: { ready: boolean }) {
     <SafeAreaView style={styles.launch}>
       <StatusBar barStyle="light-content" />
       <View style={styles.launchLogoStage}>
+        <Animated.View style={[styles.launchLogoHalo, { opacity: haloOpacity, transform: [{ scale: haloScale }] }]} />
         <Animated.View style={[styles.launchLogoGlow, { opacity: glow, transform: [{ scale: glowScale }] }]} />
+        {!reduceMotion ? particles.map((particle, index) => (
+          <Animated.View key={`logo-particle-${index}`} pointerEvents="none" style={[styles.launchLogoParticle, styles[["launchParticleOne", "launchParticleTwo", "launchParticleThree", "launchParticleFour"][index] as keyof typeof styles], { opacity: particle.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 0.9, 0] }), transform: [{ translateY: particle.interpolate({ inputRange: [0, 1], outputRange: [12, -24] }), scale: particle.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.45, 1.1, 0.2] }) }] }]} />
+        )) : null}
         <View style={styles.launchLogoParts}>
           {[0, 1, 2].map((index) => {
             const translateX = partOffset[index].interpolate({ inputRange: [-1, 0, 1], outputRange: [-58, 0, 58] });
@@ -3643,6 +3666,12 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: NAVY },
   launch: { flex: 1, backgroundColor: NAVY, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   launchLogoStage: { width: "100%", minHeight: 280, alignItems: "center", justifyContent: "center" },
+  launchLogoHalo: { position: "absolute", width: 270, height: 210, borderRadius: 135, borderWidth: 1, borderColor: "#E8C96F90", backgroundColor: "#D4AF5708" },
+  launchLogoParticle: { position: "absolute", width: 4, height: 4, borderRadius: 2, backgroundColor: "#FFE6A0", shadowColor: "#D4AF57", shadowOpacity: 0.9, shadowRadius: 7, elevation: 4 },
+  launchParticleOne: { top: 52, left: "20%" },
+  launchParticleTwo: { top: 72, right: "18%" },
+  launchParticleThree: { bottom: 54, left: "25%" },
+  launchParticleFour: { bottom: 42, right: "24%" },
   launchLogoGlow: { position: "absolute", width: 244, height: 190, borderRadius: 122, backgroundColor: "#D4AF57", shadowColor: "#D4AF57", shadowOpacity: 0.62, shadowRadius: 34, shadowOffset: { width: 0, height: 0 }, elevation: 14 },
   launchLogoParts: { width: "82%", maxWidth: 330, height: 170, overflow: "hidden" },
   launchLogoPartBand: { position: "absolute", left: 0, right: 0, height: 56.67, overflow: "hidden" },
