@@ -2732,7 +2732,7 @@ export default function App() {
                       {location.latitude !== null && location.longitude !== null ? (
                         <>
                           <TouchableOpacity style={styles.secondaryButton} onPress={() => setExpandedAdminTripMapId((current) => current === location.trip_id ? null : location.trip_id)}>
-                            <Text style={styles.secondaryText}>{expandedAdminTripMapId === location.trip_id ? "Hide Live Map" : "View Live Map"}</Text>
+                            <Text style={styles.secondaryText}>{expandedAdminTripMapId === location.trip_id ? "Hide Live Location" : "View Live Location"}</Text>
                           </TouchableOpacity>
                           {expandedAdminTripMapId === location.trip_id ? (
                             <LiveTripMap latitude={location.latitude} longitude={location.longitude} title="HK LOADX vehicle location" subtitle={location.pickup_city + " to " + location.drop_city} />
@@ -3075,7 +3075,7 @@ export default function App() {
                       {location.latitude !== null && location.longitude !== null ? (
                         <>
                           <TouchableOpacity style={styles.secondaryButton} onPress={() => setExpandedCompanyTripMapId((current) => current === location.trip_id ? null : location.trip_id)}>
-                            <Text style={styles.secondaryText}>{expandedCompanyTripMapId === location.trip_id ? "Hide Live Map" : "View Live Map"}</Text>
+                            <Text style={styles.secondaryText}>{expandedCompanyTripMapId === location.trip_id ? "Hide Live Location" : "View Live Location"}</Text>
                           </TouchableOpacity>
                           {expandedCompanyTripMapId === location.trip_id ? (
                             <LiveTripMap latitude={location.latitude} longitude={location.longitude} title="HK LOADX vehicle location" subtitle={location.pickup_city + " to " + location.drop_city} />
