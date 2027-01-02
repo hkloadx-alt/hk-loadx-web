@@ -44,7 +44,7 @@ export default function ConnectLoadWhatsApp() {
   return (
     <>
       <TouchableOpacity accessibilityRole="button" onPress={() => setVisible(true)} style={{ flex: 1, minHeight: 48, justifyContent: "center", alignItems: "center", backgroundColor: "#168C58", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 12 }}>
-        <Text style={{ color: "#FFFFFF", textAlign: "center", fontWeight: "800", fontSize: 12 }}>CONNECT LOAD WHATSAPP</Text>
+        <Text style={{ color: "#FFFFFF", textAlign: "center", fontWeight: "800", fontSize: 12 }}>CONNECT ON WHATSAPP</Text>
       </TouchableOpacity>
       <Modal visible={visible} animationType="slide" transparent onRequestClose={() => setVisible(false)}>
         <View style={{ flex: 1, justifyContent: "center", backgroundColor: "#000000CC", padding: 14 }}>
