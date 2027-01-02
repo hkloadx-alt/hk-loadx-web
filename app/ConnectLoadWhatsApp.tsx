@@ -87,7 +87,35 @@ export default function ConnectLoadWhatsApp() {
                   <input className={fieldClass} name="weight" maxLength={40} placeholder="e.g. 10 MT" />
                 </label>
                 <label className="text-sm text-gray-200">Truck Type
-                  <input className={fieldClass} name="truck" maxLength={80} placeholder="e.g. 32 ft" />
+                  <select className={fieldClass} name="truck" defaultValue="">
+                    <option value="">Select truck / vehicle type</option>
+                    <optgroup label="Mini & Light Vehicles">
+                      <option value="Tata Ace / Chota Hathi">Tata Ace / Chota Hathi</option>
+                      <option value="Pickup (8–10 ft)">Pickup (8–10 ft)</option>
+                      <option value="407 / 14 ft">407 / 14 ft</option>
+                    </optgroup>
+                    <optgroup label="Medium & Heavy Trucks">
+                      <option value="17 ft truck">17 ft truck</option>
+                      <option value="19 ft truck">19 ft truck</option>
+                      <option value="20 ft truck">20 ft truck</option>
+                      <option value="22 ft truck">22 ft truck</option>
+                      <option value="24 ft truck">24 ft truck</option>
+                      <option value="28 ft truck">28 ft truck</option>
+                      <option value="32 ft SXL">32 ft SXL (Single Axle)</option>
+                      <option value="32 ft MXL">32 ft MXL (Multi Axle)</option>
+                      <option value="40 ft / 45 ft trailer">40 ft / 45 ft Trailer</option>
+                    </optgroup>
+                    <optgroup label="Special Vehicles">
+                      <option value="20 ft container">20 ft Container</option>
+                      <option value="40 ft container">40 ft Container</option>
+                      <option value="Open body truck">Open Body Truck</option>
+                      <option value="Flatbed / Platform">Flatbed / Platform</option>
+                      <option value="Refrigerated truck">Refrigerated Truck</option>
+                      <option value="Taurus / Dumper">Taurus / Dumper</option>
+                      <option value="Tractor trolley">Tractor Trolley</option>
+                    </optgroup>
+                    <option value="Other / Need guidance">Other / Need guidance</option>
+                  </select>
                 </label>
               </div>
               <label className="text-sm text-gray-200">Pickup Date
