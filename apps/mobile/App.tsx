@@ -170,6 +170,7 @@ function BrandLaunchScreen() {
   ]).current;
   const glow = useRef(new Animated.Value(0.48)).current;
   const sweep = useRef(new Animated.Value(-1)).current;
+  const loadingProgress = useRef(new Animated.Value(0)).current;
   const loadingDots = useRef([
     new Animated.Value(0.28),
     new Animated.Value(0.28),
@@ -182,15 +183,22 @@ function BrandLaunchScreen() {
       partOffset.forEach((value) => value.setValue(0));
       glow.setValue(0.68);
       sweep.setValue(1);
+      loadingProgress.setValue(1);
       loadingDots.forEach((value) => value.setValue(0.8));
       return;
     }
 
-    const revealParts = Animated.stagger(190, partProgress.map((progress, index) =>
+    const progressAnimation = Animated.timing(loadingProgress, {
+      toValue: 1,
+      duration: 3200,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: false,
+    });
+    const revealParts = Animated.stagger(260, partProgress.map((progress, index) =>
       Animated.parallel([
         Animated.timing(progress, {
           toValue: 1,
-          duration: 560,
+          duration: 760,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
@@ -223,19 +231,22 @@ function BrandLaunchScreen() {
       Animated.delay(180),
     ])));
 
+    progressAnimation.start();
     revealParts.start();
     glowLoop.start();
     sweepLoop.start();
     dotLoops.forEach((loop) => loop.start());
 
     return () => {
+      progressAnimation.stop();
       revealParts.stop();
       glowLoop.stop();
       sweepLoop.stop();
       dotLoops.forEach((loop) => loop.stop());
     };
-  }, [glow, loadingDots, partOffset, partProgress, reduceMotion, sweep]);
+  }, [glow, loadingDots, loadingProgress, partOffset, partProgress, reduceMotion, sweep]);
 
+  const progressWidth = loadingProgress.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
   const glowScale = glow.interpolate({ inputRange: [0.48, 0.82], outputRange: [0.96, 1.06] });
   const sweepX = sweep.interpolate({ inputRange: [-1, 1], outputRange: [-230, 230] });
   const logoSliceHeight = 170 / 3;
@@ -275,10 +286,16 @@ function BrandLaunchScreen() {
           ) : null}
         </View>
       </View>
-      <View accessibilityLabel="Loading HK LOADX" accessibilityRole="progressbar" style={styles.launchLoadingRow}>
-        {loadingDots.map((dot, index) => (
-          <Animated.View key={index} style={[styles.launchLoadingDot, { opacity: dot, transform: [{ scale: dot.interpolate({ inputRange: [0.28, 1], outputRange: [0.78, 1.18] }) }] }]} />
-        ))}
+      <View style={styles.launchLoadingBlock}>
+        <View accessibilityLabel="Loading HK LOADX" accessibilityRole="progressbar" style={styles.launchProgressTrack}>
+          <Animated.View style={[styles.launchProgressFill, { width: progressWidth }]} />
+        </View>
+        <Text style={styles.launchLoadingLabel}>PREPARING YOUR WORKSPACE</Text>
+        <View style={styles.launchLoadingRow}>
+          {loadingDots.map((dot, index) => (
+            <Animated.View key={index} style={[styles.launchLoadingDot, { opacity: dot, transform: [{ scale: dot.interpolate({ inputRange: [0.28, 1], outputRange: [0.78, 1.18] }) }] }]} />
+          ))}
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -3616,7 +3633,11 @@ const styles = StyleSheet.create({
   launchLogoPartImage: { position: "absolute", left: 0, width: "100%", height: 170 },
   launchLogoSweepClip: { ...StyleSheet.absoluteFill, overflow: "hidden" },
   launchLightSweep: { position: "absolute", top: -12, left: 0, width: 24, height: 194, borderRadius: 12, backgroundColor: "#FFE6A0", opacity: 0.24 },
-  launchLoadingRow: { height: 24, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, marginTop: -28 },
+  launchLoadingBlock: { width: "72%", maxWidth: 280, alignItems: "center", marginTop: -18 },
+  launchProgressTrack: { width: "100%", height: 4, borderRadius: 4, overflow: "hidden", backgroundColor: "#FFFFFF24", borderWidth: 1, borderColor: "#D4AF5740" },
+  launchProgressFill: { height: 4, borderRadius: 4, backgroundColor: GOLD, shadowColor: GOLD, shadowOpacity: 0.9, shadowRadius: 8, elevation: 5 },
+  launchLoadingLabel: { color: "#B8C6D5", fontSize: 9, fontWeight: "800", letterSpacing: 2, marginTop: 13 },
+  launchLoadingRow: { height: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 5 },
   launchLoadingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#E8C96F" },
   launchGridLine: { position: "absolute", width: "140%", height: 1, backgroundColor: "#D4AF570C", transform: [{ rotate: "-28deg" }] },
   launchGridLineVertical: { position: "absolute", width: 1, height: "140%", backgroundColor: "#D4AF5708", transform: [{ rotate: "28deg" }] },
