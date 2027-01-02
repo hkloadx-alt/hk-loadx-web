@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { ElementRef } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as TaskManager from "expo-task-manager";
 import {
@@ -292,7 +293,7 @@ export default function App() {
   const [locationSettingsStatus, setLocationSettingsStatus] = useState<"unknown" | "enabled" | "disabled">("unknown");
   const [role, setRole] = useState<Role | null>(null);
   const [activeDestination, setActiveDestination] = useState<RoleDestination>("overview");
-  const workspaceScrollRef = useRef<ScrollView | null>(null);
+  const workspaceScrollRef = useRef<ElementRef<typeof ScrollView>>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(true);
