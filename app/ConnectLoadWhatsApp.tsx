@@ -50,7 +50,7 @@ export default function ConnectLoadWhatsApp() {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="lx-btn lx-btn-whatsapp">
-        <span aria-hidden="true">◉</span> Connect Load WhatsApp
+        <span aria-hidden="true">◉</span> Connect on WhatsApp
       </button>
       {open && typeof document !== "undefined" && createPortal(
         <div
