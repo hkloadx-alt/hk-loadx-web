@@ -160,143 +160,59 @@ function BrandLaunchScreen() {
     };
   }, []);
 
-  const logoScale = useRef(new Animated.Value(0.92)).current;
-  const logoOpacity = useRef(new Animated.Value(1)).current;
+  const logoScale = useRef(new Animated.Value(0.94)).current;
+  const logoOpacity = useRef(new Animated.Value(0)).current;
   const orbit = useRef(new Animated.Value(0)).current;
-  const globeSpin = useRef(new Animated.Value(0)).current;
-  const longitude = useRef(new Animated.Value(0.12)).current;
-  const pulse = useRef(new Animated.Value(0.72)).current;
-  const taglineOpacity = useRef(new Animated.Value(0)).current;
-  const truckOpacity = useRef(new Animated.Value(0)).current;
-  const truckBob = useRef(new Animated.Value(0)).current;
-  const wheelSpin = useRef(new Animated.Value(0)).current;
-  const roadMove = useRef(new Animated.Value(0)).current;
-  const progress = useRef(new Animated.Value(0)).current;
+  const glow = useRef(new Animated.Value(0.55)).current;
 
   useEffect(() => {
     if (reduceMotion) {
       logoScale.setValue(1);
       logoOpacity.setValue(1);
       orbit.setValue(0);
-      globeSpin.setValue(0);
-      longitude.setValue(0.12);
-      pulse.setValue(0.72);
-      taglineOpacity.setValue(1);
-      truckOpacity.setValue(1);
-      truckBob.setValue(0);
-      wheelSpin.setValue(0);
-      roadMove.setValue(0);
-      progress.setValue(1);
-      return () => undefined;
+      glow.setValue(0.72);
+      return;
     }
 
-    const intro = Animated.parallel([
-      Animated.spring(logoScale, { toValue: 1, friction: 7, tension: 62, useNativeDriver: true }),
-      Animated.timing(logoOpacity, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(taglineOpacity, { toValue: 1, duration: 700, delay: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(truckOpacity, { toValue: 1, duration: 620, delay: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+    const reveal = Animated.parallel([
+      Animated.spring(logoScale, { toValue: 1, friction: 8, tension: 58, useNativeDriver: true }),
+      Animated.timing(logoOpacity, { toValue: 1, duration: 850, useNativeDriver: true }),
     ]);
-    const spin = Animated.loop(Animated.timing(orbit, { toValue: 1, duration: 9000, easing: Easing.linear, useNativeDriver: true }));
-    const earth = Animated.loop(Animated.timing(globeSpin, { toValue: 1, duration: 14000, easing: Easing.linear, useNativeDriver: true }));
-    const longitudeLoop = Animated.loop(Animated.sequence([
-      Animated.timing(longitude, { toValue: 1, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(longitude, { toValue: 0.12, duration: 1700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-    ]));
-    const pulseLoop = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 1.12, duration: 1800, useNativeDriver: true }),
-      Animated.timing(pulse, { toValue: 0.72, duration: 1800, useNativeDriver: true }),
-    ]));
-    const truckMotion = Animated.loop(Animated.sequence([
-      Animated.timing(truckBob, { toValue: -2.5, duration: 420, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(truckBob, { toValue: 0, duration: 420, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-    ]));
-    const wheels = Animated.loop(Animated.timing(wheelSpin, { toValue: 1, duration: 700, easing: Easing.linear, useNativeDriver: true }));
-    const road = Animated.loop(Animated.timing(roadMove, { toValue: 1, duration: 1250, easing: Easing.linear, useNativeDriver: true }));
-    intro.start();
-    spin.start();
-    earth.start();
-    longitudeLoop.start();
-    pulseLoop.start();
-    truckMotion.start();
-    wheels.start();
-    road.start();
-    Animated.timing(progress, { toValue: 1, duration: 3200, easing: Easing.inOut(Easing.quad), useNativeDriver: false }).start();
+    const orbitLoop = Animated.loop(
+      Animated.timing(orbit, { toValue: 1, duration: 2200, easing: Easing.linear, useNativeDriver: true })
+    );
+    const glowLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glow, { toValue: 1, duration: 1150, useNativeDriver: true }),
+        Animated.timing(glow, { toValue: 0.58, duration: 1150, useNativeDriver: true }),
+      ])
+    );
+    reveal.start();
+    orbitLoop.start();
+    glowLoop.start();
     return () => {
-      intro.stop();
-      spin.stop();
-      earth.stop();
-      longitudeLoop.stop();
-      pulseLoop.stop();
-      truckMotion.stop();
-      wheels.stop();
-      road.stop();
+      orbitLoop.stop();
+      glowLoop.stop();
     };
-  }, [globeSpin, longitude, logoOpacity, logoScale, orbit, progress, pulse, reduceMotion, roadMove, taglineOpacity, truckBob, truckOpacity, wheelSpin]);
+  }, [glow, logoOpacity, logoScale, orbit, reduceMotion]);
 
   const orbitRotation = orbit.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
-  const globeRotation = globeSpin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
-  const longitudeWidth = longitude.interpolate({ inputRange: [0.12, 1], outputRange: ["12%", "92%"] });
-  const progressWidth = progress.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] });
-  const wheelRotation = wheelSpin.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
-  const roadTranslation = roadMove.interpolate({ inputRange: [0, 1], outputRange: [0, -72] });
+  const glowScale = glow.interpolate({ inputRange: [0.55, 1], outputRange: [0.94, 1.08] });
 
   return (
     <SafeAreaView style={styles.launch}>
       <StatusBar barStyle="light-content" />
-      <View style={styles.launchBackdrop}>
-        <View style={styles.backdropRingOne} />
-        <View style={styles.backdropRingTwo} />
-        <View style={styles.launchGridLine} />
-        <View style={styles.launchGridLineVertical} />
-      </View>
-      <View style={styles.launchCenter}>
-        <View style={styles.earthStage}>
-          <Animated.View style={[styles.earthGlow, { transform: [{ scale: pulse }] }]} />
-          <Animated.View style={[styles.earthOrbit, { transform: [{ rotate: orbitRotation }] }]}>
-            <View style={styles.earthOrbitDot} />
-            <View style={styles.earthOrbitDotTwo} />
-
+      <View style={styles.launchLogoStage}>
+        <Animated.View style={[styles.launchLogoGlow, { opacity: glow, transform: [{ scale: glowScale }] }]} />
+        {!reduceMotion ? (
+          <Animated.View style={[styles.launchLogoOrbit, { transform: [{ rotate: orbitRotation }] }]}>
+            <View style={styles.launchLogoOrbitSegment} />
           </Animated.View>
-          <View style={styles.earthSphere}>
-            <View style={styles.earthLandOne} />
-            <View style={styles.earthLandTwo} />
-            <View style={styles.earthLandThree} />
-            <View style={styles.earthEquator} />
-            <Animated.View style={[styles.earthLongitude, { width: longitudeWidth, transform: [{ rotate: globeRotation }] }]} />
-            <View style={styles.earthLatitudeOne} />
-            <View style={styles.earthLatitudeTwo} />
-            <View style={styles.earthShine} />
-          </View>
-          <View style={styles.highwayScene}>
-            <View style={styles.highwayDeck} />
-            <Animated.View style={[styles.roadDashTrack, { transform: [{ translateX: roadTranslation }] }]}>
-              {Array.from({ length: 8 }, (_, index) => <View key={index} style={styles.roadDash} />)}
-            </Animated.View>
-            <Animated.View style={[styles.heroTruck, { opacity: truckOpacity, transform: [{ translateY: truckBob }] }]}>
-              <View style={styles.truckCargo}><View style={styles.truckCargoLine} /><View style={styles.truckCargoLineTwo} /><Text style={styles.truckBrandMark}>HK LOADX</Text></View>
-              <View style={styles.truckCab}><View style={styles.truckWindshield} /><View style={styles.truckDoorLine} /><View style={styles.truckHeadlight} /><View style={styles.truckBumper} /></View>
-              <View style={styles.truckChassis} />
-              <Animated.View style={[styles.truckWheel, { transform: [{ rotate: wheelRotation }] }]}><View style={styles.truckWheelHub} /></Animated.View>
-              <Animated.View style={[styles.truckWheel, styles.truckRearWheel, { transform: [{ rotate: wheelRotation }] }]}><View style={styles.truckWheelHub} /></Animated.View>
-              <View style={styles.truckShadow} />
-            </Animated.View>
-          </View>
-          <Animated.View style={[styles.logoPlate, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
-            <Image source={LOGO_URI} style={styles.launchLogo} resizeMode="contain" />
-          </Animated.View>
-          <View style={styles.earthHudTop}><Text style={styles.earthHudText}>INDIA • CONNECTED</Text></View>
-          <View style={styles.earthHudBottom}><View style={styles.hudLiveDot} /><Text style={styles.earthHudText}>NATIONAL LOGISTICS NETWORK</Text></View>
-        </View>
-        <Animated.View style={{ opacity: taglineOpacity, alignItems: "center", marginTop: 18 }}>
-          <Text style={styles.launchBrand}>HK <Text style={styles.gold}>LOADX</Text></Text>
-          <Text style={styles.launchTagline}>CONNECTING INDIA. DELIVERING TRUST.</Text>
-          <View style={styles.launchProgressTrack}>
-            <Animated.View style={[styles.launchProgressFill, { width: progressWidth }]} />
-          </View>
-          <Text style={styles.launchStatus}>POWERING INDIA'S MOVEMENT</Text>
+        ) : null}
+        <Animated.View style={[styles.launchLogoArtwork, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
+          <Image source={LOGO_URI} style={styles.launchLogo} resizeMode="contain" />
         </Animated.View>
       </View>
-      <Text style={styles.launchFooter}>A SMARTER WAY TO MOVE INDIA</Text>
     </SafeAreaView>
   );
 }
@@ -3590,6 +3506,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   safe: { flex: 1, backgroundColor: NAVY },
   launch: { flex: 1, backgroundColor: NAVY, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  launchLogoStage: { width: "100%", minHeight: 280, alignItems: "center", justifyContent: "center" },
+  launchLogoGlow: { position: "absolute", width: 244, height: 244, borderRadius: 122, backgroundColor: "#D4AF57", shadowColor: "#D4AF57", shadowOpacity: 0.7, shadowRadius: 34, shadowOffset: { width: 0, height: 0 }, elevation: 16 },
+  launchLogoOrbit: { position: "absolute", width: 258, height: 258, borderRadius: 129, borderWidth: 1.5, borderColor: "#D4AF5730", borderTopColor: "#F4D98B", borderRightColor: "#D4AF57A0" },
+  launchLogoOrbitSegment: { position: "absolute", top: 22, right: 31, width: 7, height: 7, borderRadius: 4, backgroundColor: "#FFE7A3", shadowColor: "#D4AF57", shadowOpacity: 0.9, shadowRadius: 8, elevation: 5 },
+  launchLogoArtwork: { width: "82%", maxWidth: 330, height: 170, alignItems: "center", justifyContent: "center" },
+  launchLogo: { width: "100%", height: "100%" },
   launchGridLine: { position: "absolute", width: "140%", height: 1, backgroundColor: "#D4AF570C", transform: [{ rotate: "-28deg" }] },
   launchGridLineVertical: { position: "absolute", width: 1, height: "140%", backgroundColor: "#D4AF5708", transform: [{ rotate: "28deg" }] },
   earthStage: { width: 310, height: 300, alignItems: "center", justifyContent: "center", marginBottom: 6 },
