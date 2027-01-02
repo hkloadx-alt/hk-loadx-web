@@ -210,7 +210,7 @@ function BrandLaunchScreen() {
           </Animated.View>
         ) : null}
         <Animated.View style={[styles.launchLogoArtwork, { opacity: logoOpacity, transform: [{ scale: logoScale }] }]}>
-          <Image source={LOGO_URI} style={styles.launchLogo} resizeMode="contain" />
+          <Image source={LOGO_URI} style={styles.launchLogoImage} resizeMode="contain" />
         </Animated.View>
       </View>
     </SafeAreaView>
@@ -3511,7 +3511,7 @@ const styles = StyleSheet.create({
   launchLogoOrbit: { position: "absolute", width: 258, height: 258, borderRadius: 129, borderWidth: 1.5, borderColor: "#D4AF5730", borderTopColor: "#F4D98B", borderRightColor: "#D4AF57A0" },
   launchLogoOrbitSegment: { position: "absolute", top: 22, right: 31, width: 7, height: 7, borderRadius: 4, backgroundColor: "#FFE7A3", shadowColor: "#D4AF57", shadowOpacity: 0.9, shadowRadius: 8, elevation: 5 },
   launchLogoArtwork: { width: "82%", maxWidth: 330, height: 170, alignItems: "center", justifyContent: "center" },
-  launchLogo: { width: "100%", height: "100%" },
+  launchLogoImage: { width: "100%", height: "100%" },
   launchGridLine: { position: "absolute", width: "140%", height: 1, backgroundColor: "#D4AF570C", transform: [{ rotate: "-28deg" }] },
   launchGridLineVertical: { position: "absolute", width: 1, height: "140%", backgroundColor: "#D4AF5708", transform: [{ rotate: "28deg" }] },
   earthStage: { width: 310, height: 300, alignItems: "center", justifyContent: "center", marginBottom: 6 },
