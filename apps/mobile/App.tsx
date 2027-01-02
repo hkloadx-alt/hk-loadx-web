@@ -3701,8 +3701,6 @@ const styles = StyleSheet.create({
   stageCornerBottom: { position: "absolute", bottom: 10, right: 34, width: 18, height: 18, borderBottomWidth: 1, borderRightWidth: 1, borderColor: "#D4AF5780" },
   launchBrand: { color: "#FFFFFF", fontSize: 30, fontWeight: "900", letterSpacing: 2 },
   launchTagline: { color: "#C7D0DC", fontSize: 10, letterSpacing: 2, marginTop: 8 },
-  launchProgressTrack: { width: 116, height: 2, backgroundColor: "#FFFFFF22", borderRadius: 2, overflow: "hidden", marginTop: 22 },
-  launchProgressFill: { height: 2, backgroundColor: GOLD, borderRadius: 2 },
   launchStatus: { color: "#6F8299", fontSize: 8, letterSpacing: 1.5, marginTop: 12 },
   launchFooter: { position: "absolute", bottom: 28, color: "#6F8299", fontSize: 9, letterSpacing: 2 },
   content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 22, paddingVertical: 30 },
