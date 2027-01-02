@@ -28,6 +28,6 @@
 
 ## Cost and provider notes
 
-- The Android map handoff uses a standard URL and does not call the Google Maps SDK or Google Maps Platform Maps API.
+- The Android map handoff uses a standard URL and does not call the Google Maps SDK or Google Maps Platform Maps API. No Google Cloud project, API key, or Billing setup is required for this flow.
 - Opening a third-party map app may use the user's mobile data and is subject to that app's own terms.
 - This design avoids introducing a paid tile-hosting dependency. Embedded, unlimited, commercial map tiles cannot be promised at zero cost without a separately verified provider or self-hosting plan.
